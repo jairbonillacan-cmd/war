@@ -16,6 +16,7 @@ var last_snapshot_version: int = -1
 var last_lut_version: int = -1
 var last_labels_version: int = -1
 var last_selected_location: int = -2
+var last_tick_count: int = -1
 
 var top_bar_cache: Dictionary = {}
 var selected_location_cache: Dictionary = {}
@@ -27,6 +28,8 @@ var map_info_cache: Dictionary = {}
 var current_lang: String = "en"
 var l10n_dict: Dictionary = {}
 var debug_ids_enabled: bool = false
+var _console_visible: bool = false
+var _console_dirty: bool = true
 
 func _ready() -> void:
 	if ClassDB.class_exists("KuroBridge"):
@@ -49,15 +52,22 @@ func _poll_now(force: bool) -> void:
 	if force or ver != last_snapshot_version:
 		last_snapshot_version = ver
 		top_bar_cache = bridge.call("get_top_bar_dict")
-		console_lines_cache = bridge.call("get_console_lines")
 		top_bar_updated.emit(top_bar_cache)
-		console_updated.emit(console_lines_cache)
+
+		if _console_visible:
+			console_lines_cache = bridge.call("get_console_lines")
+			_console_dirty = false
+			console_updated.emit(console_lines_cache)
+		else:
+			_console_dirty = true
 
 		var lut_ver: int = int(top_bar_cache.get("lut_version", 0))
 		if force or lut_ver != last_lut_version:
 			last_lut_version = lut_ver
 			map_lut_cache = bridge.call("get_map_lut_bytes")
-			var loc_count: int = int(top_bar_cache.get("location_count", 84))
+			var loc_count: int = int(top_bar_cache.get("location_count", map_info_cache.get("location_count", 84)))
+			if map_lut_cache.size() > 0 and map_lut_cache.size() != loc_count * 3 * 4 and map_lut_cache.size() % 12 == 0:
+				loc_count = map_lut_cache.size() / 12
 			lut_updated.emit(map_lut_cache, loc_count, lut_ver)
 
 		var labels_ver: int = int(top_bar_cache.get("labels_version", 0))
@@ -67,10 +77,19 @@ func _poll_now(force: bool) -> void:
 			labels_updated.emit(map_labels_cache, labels_ver)
 
 		var sel_id: int = int(top_bar_cache.get("selected_location", -1))
-		if force or sel_id != last_selected_location or sel_id >= 0:
+		var tick_count: int = int(top_bar_cache.get("tick_count", 0))
+		if force or sel_id != last_selected_location or (sel_id >= 0 and tick_count != last_tick_count):
 			last_selected_location = sel_id
 			selected_location_cache = bridge.call("get_selected_location_dict")
 			selected_location_updated.emit(selected_location_cache)
+		last_tick_count = tick_count
+
+func set_console_visible(is_visible: bool) -> void:
+	_console_visible = is_visible
+	if is_visible and _console_dirty and bridge != null:
+		console_lines_cache = bridge.call("get_console_lines")
+		_console_dirty = false
+		console_updated.emit(console_lines_cache)
 
 func tr_key(key: String) -> String:
 	if l10n_dict.has(key):
@@ -90,9 +109,8 @@ func set_language(lang: String) -> void:
 	language_changed.emit(current_lang)
 	if not top_bar_cache.is_empty():
 		top_bar_updated.emit(top_bar_cache)
-	selected_location_updated.emit(selected_location_cache)
-	if not map_labels_cache.is_empty():
-		labels_updated.emit(map_labels_cache, last_labels_version)
+	if not selected_location_cache.is_empty():
+		selected_location_updated.emit(selected_location_cache)
 
 func _reload_localization(lang: String) -> void:
 	if bridge == null:
@@ -137,6 +155,21 @@ func pick_location_at_uv(u: float, v: float) -> int:
 	if bridge == null:
 		return -1
 	return bridge.call("pick_location_at_uv", u, v)
+
+func pick_location_at_lon_lat(lon_deg: float, lat_deg: float) -> int:
+	if bridge == null:
+		return -1
+	if bridge.has_method("pick_location_at_lon_lat"):
+		return int(bridge.call("pick_location_at_lon_lat", lon_deg, lat_deg))
+	var lon_min: float = float(map_info_cache.get("mexico_lon_min", -118.5))
+	var lon_max: float = float(map_info_cache.get("mexico_lon_max", -86.5))
+	var lat_min: float = float(map_info_cache.get("mexico_lat_min", 14.0))
+	var lat_max: float = float(map_info_cache.get("mexico_lat_max", 33.0))
+	if lon_deg < lon_min or lon_deg > lon_max or lat_deg < lat_min or lat_deg > lat_max:
+		return -1
+	var u: float = (lon_deg - lon_min) / maxf(lon_max - lon_min, 0.001)
+	var v: float = (lat_max - lat_deg) / maxf(lat_max - lat_min, 0.001)
+	return pick_location_at_uv(u, v)
 
 func exec_debug_command(line: String) -> String:
 	var trimmed := line.strip_edges()

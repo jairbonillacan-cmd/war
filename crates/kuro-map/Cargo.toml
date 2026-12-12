@@ -6,9 +6,13 @@ authors.workspace = true
 
 [dependencies]
 kuro-types.workspace = true
+png.workspace = true
 ron.workspace = true
 serde.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true

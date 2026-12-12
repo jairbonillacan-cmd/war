@@ -1,14 +1,25 @@
-//! GPU 3-row Color LUT builder, cached map label centroids, and location inspector payloads (`T-11`, `T-12`).
+//! GPU 3-row Color LUT builder and palette lookup helpers (`T-11`, `T-12`).
+
+pub use crate::map_views::{build_map_labels, build_selected_location_view};
 
 use crate::WorldState;
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{LocationId, MapLabelView, MapMode, NationId, SelectedLocationView, TerrainId};
+use kuro_types::{LocationId, MapMode, NationId, TerrainId};
 
-/// Builds the 3-row RGBA8 `Color LUT` (`N x 3`) following Imperator/Intel indirection (ADR-004):
-/// - Row 0: Primary color (Political 8 Blocs / Terrain Biomes / Supply gradient)
-/// - Row 1: Secondary military controller color (occupation stripes)
-/// - Row 2: Highlight mask (`R` = selected, `G` = hovered, `B` = same State as selected, `A` = impassable mask)
+/// Neutral muted slate used for foreign nations in Map Mode 3 (Supply) so Mexico's active supply pops.
+const FOREIGN_SUPPLY_SLATE_RGB: [u8; 3] = [66, 78, 94];
+
+/// Muted polar ice tint used for Antarctica (`terrain_id == 6`) in Map Mode 2 (Terrain).
+const ANTARCTICA_TERRAIN_ICE_RGB: [u8; 3] = [204, 214, 224];
+
+/// Builds the unified 3-row RGBA8 `Color LUT` (`total_n x 3`) following Imperator/Intel indirection (ADR-004):
+/// - Columns `0..mexico_count`: high-detail Mexican locations (84)
+/// - Columns `mexico_count..total_n`: foreign Simple World nations (196 -> 280 total when `world_overlay` loaded)
+/// - Row 0: Primary color (Political / Terrain / Supply), `A = 255`
+/// - Row 1: Military occupation stripe color — `A = 255` ONLY for Mexican `Political && !impassable && controller != owner`;
+///   otherwise `A = 0` and `RGB = Row 0 RGB` (foreign countries are never occupation-striped)
+/// - Row 2: Highlight mask (`R` = selected, `G` = hovered, `B` = same State as selected, `A` = impassable mask; binary `0`/`255`)
 pub fn build_color_lut_rgba8(
     world: &WorldState,
     map: &MapStaticData,
@@ -17,12 +28,17 @@ pub fn build_color_lut_rgba8(
     selected_loc: Option<LocationId>,
     hovered_loc: Option<LocationId>,
 ) -> Vec<u8> {
-    let n = world.locations.len();
-    let mut lut = vec![0u8; n * 3 * 4];
+    let mex_n = world.locations.len();
+    let countries = map
+        .world_overlay
+        .as_ref()
+        .map_or(&[][..], |ov| ov.countries.as_slice());
+    let total_n = mex_n.saturating_add(countries.len());
+    let mut lut = vec![0u8; total_n * 3 * 4];
     let selected_state =
         selected_loc.and_then(|loc| world.locations.state_id.get(loc.0 as usize).copied());
 
-    for i in 0..n {
+    for i in 0..mex_n {
         let loc_id = LocationId(i as u32);
         let impassable = map.graph.is_node_impassable(loc_id);
         let owner = world.locations.owner[i];
@@ -50,19 +66,12 @@ pub fn build_color_lut_rgba8(
             ];
         }
 
-        let ctrl_rgb = faction_color_rgb(catalog, controller);
-
-        let p0 = i * 4;
-        lut[p0] = primary_rgb[0];
-        lut[p0 + 1] = primary_rgb[1];
-        lut[p0 + 2] = primary_rgb[2];
-        lut[p0 + 3] = 255;
-
-        let p1 = (n + i) * 4;
-        lut[p1] = ctrl_rgb[0];
-        lut[p1 + 1] = ctrl_rgb[1];
-        lut[p1 + 2] = ctrl_rgb[2];
-        lut[p1 + 3] = 255;
+        let show_occupation = map_mode == MapMode::Political && !impassable && controller != owner;
+        let ctrl_rgb = if show_occupation {
+            faction_color_rgb(catalog, controller)
+        } else {
+            primary_rgb
+        };
 
         let is_selected = selected_loc == Some(loc_id);
         let is_hovered = hovered_loc == Some(loc_id);
@@ -70,115 +79,85 @@ pub fn build_color_lut_rgba8(
             && !is_selected
             && world.locations.state_id.get(i).copied() == selected_state;
 
-        let p2 = (2 * n + i) * 4;
-        lut[p2] = if is_selected { 255 } else { 0 };
-        lut[p2 + 1] = if is_hovered { 255 } else { 0 };
-        lut[p2 + 2] = if same_state { 160 } else { 0 };
-        lut[p2 + 3] = if impassable { 255 } else { 0 };
+        write_lut_column(
+            &mut lut,
+            total_n,
+            i,
+            primary_rgb,
+            ctrl_rgb,
+            show_occupation,
+            is_selected,
+            is_hovered,
+            same_state,
+            impassable,
+        );
     }
+
+    for (c_idx, country) in countries.iter().enumerate() {
+        let col = mex_n + c_idx;
+        let loc_id = LocationId(u32::from(country.id));
+        let is_impassable = country.terrain_id == 6;
+
+        let primary_rgb = match map_mode {
+            MapMode::Political => country.color_rgb,
+            MapMode::Terrain => {
+                if is_impassable {
+                    ANTARCTICA_TERRAIN_ICE_RGB
+                } else {
+                    terrain_color_rgb(TerrainId(country.terrain_id))
+                }
+            }
+            MapMode::Supply => FOREIGN_SUPPLY_SLATE_RGB,
+        };
+
+        write_lut_column(
+            &mut lut,
+            total_n,
+            col,
+            primary_rgb,
+            primary_rgb,
+            false,
+            selected_loc == Some(loc_id),
+            hovered_loc == Some(loc_id),
+            false,
+            is_impassable,
+        );
+    }
+
     lut
 }
 
-/// Builds cached faction map label anchors (recomputed ONLY when `labels_version` changes, Vic3 DD #76).
-pub fn build_map_labels(
-    world: &WorldState,
-    map: &MapStaticData,
-    catalog: &DataCatalog,
-) -> Vec<MapLabelView> {
-    let nation_count = world.nations.len();
-    let mut sum_u = vec![0u64; nation_count];
-    let mut sum_v = vec![0u64; nation_count];
-    let mut counts = vec![0u32; nation_count];
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn write_lut_column(
+    lut: &mut [u8],
+    total_n: usize,
+    col: usize,
+    row0_rgb: [u8; 3],
+    row1_rgb: [u8; 3],
+    row1_occupied: bool,
+    is_selected: bool,
+    is_hovered: bool,
+    same_state: bool,
+    impassable: bool,
+) {
+    let p0 = col * 4;
+    lut[p0] = row0_rgb[0];
+    lut[p0 + 1] = row0_rgb[1];
+    lut[p0 + 2] = row0_rgb[2];
+    lut[p0 + 3] = 255;
 
-    for (i, owner) in world.locations.owner.iter().enumerate() {
-        let loc_id = LocationId(i as u32);
-        if map.graph.is_node_impassable(loc_id) {
-            continue;
-        }
-        let owner_idx = owner.0 as usize;
-        if owner_idx >= nation_count {
-            continue;
-        }
-        let u = map.loc_centroid_u_bp.get(i).copied().unwrap_or(5_000);
-        let v = map.loc_centroid_v_bp.get(i).copied().unwrap_or(5_000);
-        sum_u[owner_idx] = sum_u[owner_idx].saturating_add(u64::from(u));
-        sum_v[owner_idx] = sum_v[owner_idx].saturating_add(u64::from(v));
-        counts[owner_idx] = counts[owner_idx].saturating_add(1);
-    }
+    let p1 = (total_n + col) * 4;
+    lut[p1] = row1_rgb[0];
+    lut[p1 + 1] = row1_rgb[1];
+    lut[p1 + 2] = row1_rgb[2];
+    lut[p1 + 3] = if row1_occupied { 255 } else { 0 };
 
-    let mut labels = Vec::with_capacity(nation_count);
-    for n in 0..nation_count {
-        if counts[n] == 0 {
-            continue;
-        }
-        let nation = NationId(n as u16);
-        let u_bp = (sum_u[n] / u64::from(counts[n])) as u32;
-        let v_bp = (sum_v[n] / u64::from(counts[n])) as u32;
-        labels.push(MapLabelView {
-            nation_id: nation,
-            text_key: faction_key(catalog, nation),
-            u_bp,
-            v_bp,
-            color_rgb: faction_color_rgb(catalog, nation),
-            location_count: counts[n],
-        });
-    }
-    labels
-}
-
-/// Builds the Inspector view payload for the currently selected location (`T-12`).
-pub fn build_selected_location_view(
-    world: &WorldState,
-    map: &MapStaticData,
-    catalog: &DataCatalog,
-    loc: LocationId,
-) -> Option<SelectedLocationView> {
-    let idx = loc.0 as usize;
-    if idx >= world.locations.len() {
-        return None;
-    }
-    let state_id = world.locations.state_id[idx];
-    let s_idx = (state_id.0 as usize).min(world.states.len().saturating_sub(1));
-    let owner_nation = world.locations.owner[idx];
-    let terrain_id = map.loc_terrain.get(idx).copied().unwrap_or(TerrainId(0));
-
-    let (terrain_key, defense_bonus_bp) = catalog
-        .terrains
-        .iter()
-        .find(|t| t.id == terrain_id)
-        .map_or_else(
-            || ("terrain_plains".to_string(), 0),
-            |t| (format!("terrain_{}", t.key), t.defense_bonus_bp),
-        );
-
-    let location_key = map
-        .loc_keys
-        .get(idx)
-        .cloned()
-        .unwrap_or_else(|| format!("loc_{idx}"));
-    let state_key = map
-        .state_keys
-        .get(s_idx)
-        .cloned()
-        .unwrap_or_else(|| format!("state_{s_idx}"));
-
-    Some(SelectedLocationView {
-        location_id: loc,
-        location_key,
-        state_id,
-        state_key,
-        terrain_id,
-        terrain_key,
-        defense_bonus_bp,
-        is_state_capital: map.loc_is_capital.get(idx).copied().unwrap_or(false),
-        impassable: map.graph.is_node_impassable(loc),
-        owner_nation,
-        owner_key: faction_key(catalog, owner_nation),
-        owner_trait_key: faction_trait_key(catalog, owner_nation),
-        owner_color_rgb: faction_color_rgb(catalog, owner_nation),
-        control_bp: world.states.control_bp[s_idx],
-        supply_bp: world.locations.supply_bp[idx],
-    })
+    let p2 = (2 * total_n + col) * 4;
+    lut[p2] = if is_selected { 255 } else { 0 };
+    lut[p2 + 1] = if is_hovered { 255 } else { 0 };
+    lut[p2 + 2] = if same_state { 255 } else { 0 };
+    lut[p2 + 3] = if impassable { 255 } else { 0 };
 }
 
 pub fn faction_color_rgb(catalog: &DataCatalog, nation: NationId) -> [u8; 3] {
@@ -199,7 +178,7 @@ pub fn faction_color_rgb(catalog: &DataCatalog, nation: NationId) -> [u8; 3] {
     }
 }
 
-fn faction_key(catalog: &DataCatalog, nation: NationId) -> String {
+pub(crate) fn faction_key(catalog: &DataCatalog, nation: NationId) -> String {
     if let Some(scen) = catalog.scenarios.first() {
         if let Some(f) = scen.factions.iter().find(|f| f.nation_id == nation) {
             return f.key.clone();
@@ -208,7 +187,7 @@ fn faction_key(catalog: &DataCatalog, nation: NationId) -> String {
     format!("bloc_{}", nation.0)
 }
 
-fn faction_trait_key(catalog: &DataCatalog, nation: NationId) -> String {
+pub(crate) fn faction_trait_key(catalog: &DataCatalog, nation: NationId) -> String {
     if let Some(scen) = catalog.scenarios.first() {
         if let Some(f) = scen.factions.iter().find(|f| f.nation_id == nation) {
             return f.trait_key.clone();

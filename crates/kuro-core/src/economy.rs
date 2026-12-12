@@ -5,6 +5,17 @@ use crate::PAR_THRESHOLD;
 use kuro_types::{NationId, SimDate, StateId};
 use rayon::prelude::*;
 
+/// Disjoint zero-cost split-borrow view for daily control recovery (ADR-013).
+pub struct DailyControlView<'a> {
+    pub state_owner: &'a [NationId],
+    pub state_control_bp: &'a mut [u16],
+    pub state_infra_level: &'a [u8],
+    pub state_active_control: &'a mut Vec<StateId>,
+    pub state_is_active_control: &'a mut [bool],
+    pub state_mods_dirty: &'a mut [bool],
+    pub nation_stability_bp: &'a [u16],
+}
+
 /// Disjoint zero-cost split-borrow view for daily control recovery and monthly economy ticks (ADR-013).
 pub struct EconomyView<'a> {
     pub date: SimDate,
@@ -29,17 +40,27 @@ pub struct EconomyView<'a> {
 /// and monthly deterministic Gather-Compute-Scatter economy aggregation.
 /// Returns the number of awake states processed on the daily control pass.
 pub fn step_economy(view: &mut EconomyView<'_>) -> usize {
-    let active_processed = step_daily_active_control(view);
+    let mut ctrl = DailyControlView {
+        state_owner: view.state_owner,
+        state_control_bp: view.state_control_bp,
+        state_infra_level: view.state_infra_level,
+        state_active_control: view.state_active_control,
+        state_is_active_control: view.state_is_active_control,
+        state_mods_dirty: view.state_mods_dirty,
+        nation_stability_bp: view.nation_stability_bp,
+    };
+    let (active_processed, _) = step_daily_active_control(&mut ctrl);
     if view.date.is_first_of_month() {
         step_monthly_nation_economy(view);
     }
     active_processed
 }
 
-fn step_daily_active_control(view: &mut EconomyView<'_>) -> usize {
+/// Advances recovering states by one day. Returns `(active_processed, states_whose_control_changed)`.
+pub fn step_daily_active_control(view: &mut DailyControlView<'_>) -> (usize, Vec<StateId>) {
     let active_len = view.state_active_control.len();
     if active_len == 0 {
-        return 0;
+        return (0, Vec::new());
     }
 
     let state_owner = view.state_owner;
@@ -74,10 +95,12 @@ fn step_daily_active_control(view: &mut EconomyView<'_>) -> usize {
             .collect()
     };
 
+    let mut changed_states = Vec::new();
     for (s, next_bp) in updates {
         if view.state_control_bp[s] != next_bp {
             view.state_control_bp[s] = next_bp;
             view.state_mods_dirty[s] = true;
+            changed_states.push(StateId(s as u16));
         }
         if next_bp >= MAX_BP {
             view.state_is_active_control[s] = false;
@@ -89,10 +112,10 @@ fn step_daily_active_control(view: &mut EconomyView<'_>) -> usize {
     view.state_active_control
         .retain(|st| is_active[st.0 as usize]);
 
-    active_len
+    (active_len, changed_states)
 }
 
-fn step_monthly_nation_economy(view: &mut EconomyView<'_>) {
+pub fn step_monthly_nation_economy(view: &mut EconomyView<'_>) {
     let state_count = view.state_owner.len();
     let nation_count = view.nation_money.len();
     if state_count == 0 || nation_count == 0 {

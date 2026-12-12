@@ -7,6 +7,7 @@
 //! `Arc<DataCatalog>`. Has ZERO dependencies on Godot, Bevy, wgpu, or any UI framework.
 
 pub mod debug_console;
+mod snapshot;
 mod worker;
 
 pub use debug_console::{parse_debug_command, DebugCommandAction};
@@ -15,18 +16,43 @@ use arc_swap::ArcSwap;
 use crossbeam_channel::{bounded, Sender};
 use kuro_core::{ConsoleLog, SimSessionState, WorldState};
 use kuro_data::DataCatalog;
-use kuro_map::{find_mexico_map_dir, MapStaticData};
+use kuro_map::{MapLoadError, MapStaticData, MexicoInsetBounds};
 use kuro_types::{FrameSnapshot, LocationId, RuntimeControl, RuntimeMessage, SimCommand};
+use snapshot::{build_snapshot, SnapshotCache};
 use std::collections::BTreeMap;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use worker::{build_snapshot, SimWorker, SnapshotCache};
+use worker::SimWorker;
 
 const COMMAND_CHANNEL_CAPACITY: usize = 256;
 
+/// Presentation-ready static map and world-overlay metadata exposed by `SimRuntime`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MapRuntimeInfo {
+    pub width: u32,
+    pub height: u32,
+    pub location_count: u32,
+    pub mexico_location_count: u32,
+    pub world_country_count: u32,
+    pub state_count: u16,
+    pub map_dir: String,
+    pub world_dir: String,
+    pub world_width: u32,
+    pub world_height: u32,
+    pub mexico_lon_min_x100: i32,
+    pub mexico_lon_max_x100: i32,
+    pub mexico_lat_min_x100: i32,
+    pub mexico_lat_max_x100: i32,
+}
+
 /// Presentation-agnostic handle to the live simulation worker thread.
 pub struct SimRuntime {
-    cmd_tx: Sender<RuntimeMessage>,
+    cmd_tx: Option<Sender<RuntimeMessage>>,
+    shutdown_flag: Arc<AtomicBool>,
+    debug_ids_enabled: AtomicBool,
     snapshot: Arc<ArcSwap<FrameSnapshot>>,
     map_static: Arc<MapStaticData>,
     map_dir: String,
@@ -34,20 +60,124 @@ pub struct SimRuntime {
     worker: Option<JoinHandle<()>>,
 }
 
+fn resolve_map_load(
+    result: Result<(PathBuf, MapStaticData), MapLoadError>,
+    console: &mut ConsoleLog,
+) -> (String, Arc<MapStaticData>) {
+    match result {
+        Ok((dir, map)) => (dir.display().to_string(), Arc::new(map)),
+        Err(err) => {
+            let msg = format!(
+                "[kuro][error] compiled map load failed ({err}); falling back to synthetic map"
+            );
+            eprintln!("{msg}");
+            console.push(msg);
+            (
+                String::new(),
+                Arc::new(MapStaticData::synthetic_mexico_placeholder()),
+            )
+        }
+    }
+}
+
+fn resolve_initial_catalog(data_root: Option<&Path>, console: &mut ConsoleLog) -> Arc<DataCatalog> {
+    let loaded = match data_root {
+        Some(dir) => DataCatalog::try_load_reloaded_from(dir, 0),
+        None => DataCatalog::try_load_reloaded(0),
+    };
+    match loaded {
+        Ok(cat) => Arc::new(cat),
+        Err(err) => {
+            let msg = format!(
+                "[kuro][error] initial data load failed ({err}); falling back to default catalog"
+            );
+            eprintln!("{msg}");
+            console.push(msg);
+            Arc::new(DataCatalog::load_default())
+        }
+    }
+}
+
 impl SimRuntime {
+    /// Starts the simulation worker thread, propagating OS thread-spawn errors cleanly.
+    pub fn try_start_phase0() -> Result<Self, io::Error> {
+        Self::try_start_with_options(
+            MapStaticData::load_mexico_compiled(),
+            None,
+            |worker_state| {
+                thread::Builder::new()
+                    .name("kuro-sim-worker".to_string())
+                    .spawn(move || worker_state.run())
+            },
+        )
+    }
+
+    /// Starts the simulation runtime; if worker thread spawning fails, logs loudly and returns
+    /// a stopped degraded runtime rather than silently swallowing the error or panicking.
     pub fn start_phase0() -> Self {
-        let map_dir = find_mexico_map_dir()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
-        let map_static = Arc::new(MapStaticData::load_mexico_or_synthetic());
-        let initial_catalog = Arc::new(DataCatalog::load_default());
+        match Self::try_start_phase0() {
+            Ok(rt) => rt,
+            Err(err) => Self::start_degraded(&err),
+        }
+    }
+
+    /// Builds a stopped, non-panicking degraded runtime recording a worker-spawn failure.
+    pub fn start_degraded(spawn_err: &io::Error) -> Self {
+        let mut console = ConsoleLog::default();
+        let (map_dir, map_static) =
+            resolve_map_load(MapStaticData::load_mexico_compiled(), &mut console);
+        let initial_catalog = resolve_initial_catalog(None, &mut console);
+        let err_line = format!("[kuro][error] failed to spawn simulation worker: {spawn_err}");
+        eprintln!("{err_line}");
+        console.push(err_line);
+
         let data_catalog = Arc::new(ArcSwap::from(Arc::clone(&initial_catalog)));
         let world = WorldState::new_from_scenario(&map_static, &initial_catalog);
         let session = SimSessionState::default();
+        let mut cache =
+            SnapshotCache::new(&world, &map_static, &initial_catalog, &session, &console);
+        let initial_snapshot = build_snapshot(
+            &world,
+            &map_static,
+            &initial_catalog,
+            &session,
+            &console,
+            &mut cache,
+        );
+
+        Self {
+            cmd_tx: None,
+            shutdown_flag: Arc::new(AtomicBool::new(true)),
+            debug_ids_enabled: AtomicBool::new(false),
+            snapshot: Arc::new(ArcSwap::from_pointee(initial_snapshot)),
+            map_static,
+            map_dir,
+            data_catalog,
+            worker: None,
+        }
+    }
+
+    pub(crate) fn try_start_with_options<F>(
+        map_result: Result<(PathBuf, MapStaticData), MapLoadError>,
+        data_root: Option<PathBuf>,
+        spawn_worker: F,
+    ) -> Result<Self, io::Error>
+    where
+        F: FnOnce(SimWorker) -> Result<JoinHandle<()>, io::Error>,
+    {
         let mut console = ConsoleLog::default();
+        let (map_dir, map_static) = resolve_map_load(map_result, &mut console);
+        let initial_catalog = resolve_initial_catalog(data_root.as_deref(), &mut console);
+        let data_catalog = Arc::new(ArcSwap::from(Arc::clone(&initial_catalog)));
+        let world = WorldState::new_from_scenario(&map_static, &initial_catalog);
+        let session = SimSessionState::default();
+        let world_countries = map_static
+            .world_overlay
+            .as_ref()
+            .map_or(0, |ov| ov.countries.len());
         console.push(format!(
-            "Kuro Engine v0.1 (Phase 2) initialized — Mexico ({} states, {} locs)",
-            map_static.state_count, map_static.location_count
+            "Kuro Engine v0.1 (Phase 2) initialized — Mexico ({} states, {} locs) + World ({} nations)",
+            map_static.state_count, map_static.location_count, world_countries
         ));
         console.push("Type 'help' in the F1 debug console to list available commands.");
 
@@ -63,6 +193,7 @@ impl SimRuntime {
         );
         let snapshot = Arc::new(ArcSwap::from_pointee(initial_snapshot));
         let (cmd_tx, cmd_rx) = bounded::<RuntimeMessage>(COMMAND_CHANNEL_CAPACITY);
+        let shutdown_flag = Arc::new(AtomicBool::new(false));
 
         let worker_state = SimWorker {
             world,
@@ -72,27 +203,44 @@ impl SimRuntime {
             cache,
             data_catalog: initial_catalog,
             catalog_slot: Arc::clone(&data_catalog),
+            data_root,
             cmd_rx,
             snapshot_slot: Arc::clone(&snapshot),
+            shutdown_flag: Arc::clone(&shutdown_flag),
         };
-        let worker = thread::Builder::new()
-            .name("kuro-sim-worker".to_string())
-            .spawn(move || worker_state.run())
-            .ok();
+        let worker = spawn_worker(worker_state)?;
 
-        Self {
-            cmd_tx,
+        Ok(Self {
+            cmd_tx: Some(cmd_tx),
+            shutdown_flag,
+            debug_ids_enabled: AtomicBool::new(false),
             snapshot,
             map_static,
             map_dir,
             data_catalog,
-            worker,
-        }
+            worker: Some(worker),
+        })
+    }
+
+    /// Returns true if the background simulation worker thread is spawned and active.
+    pub fn is_worker_alive(&self) -> bool {
+        self.worker.is_some() && !self.shutdown_flag.load(Ordering::Acquire)
+    }
+
+    /// Returns whether the runtime F1 `toggle_debug_ids` presentation overlay flag is active.
+    pub fn debug_ids_enabled(&self) -> bool {
+        self.debug_ids_enabled.load(Ordering::Acquire)
     }
 
     /// Enqueues any `RuntimeMessage`, `SimCommand`, or `RuntimeControl` non-blockingly.
     pub fn enqueue(&self, msg: impl Into<RuntimeMessage>) -> bool {
-        self.cmd_tx.try_send(msg.into()).is_ok()
+        if self.shutdown_flag.load(Ordering::Acquire) {
+            return false;
+        }
+        match &self.cmd_tx {
+            Some(tx) => tx.try_send(msg.into()).is_ok(),
+            None => false,
+        }
     }
 
     /// Enqueues a deterministic gameplay `SimCommand` non-blockingly.
@@ -115,14 +263,57 @@ impl SimRuntime {
         self.data_catalog.load_full()
     }
 
-    /// Returns static map raster dimensions `(width, height, location_count)` and resolved asset dir.
+    /// Returns static map raster dimensions `(width, height, total_location_count)` and resolved asset dir.
     pub fn map_info(&self) -> (u32, u32, u32, &str) {
         (
             self.map_static.width,
             self.map_static.height,
-            self.map_static.location_count,
+            self.map_static.total_location_count() as u32,
             &self.map_dir,
         )
+    }
+
+    /// Returns resolved `data/maps/world_mvp/` directory when the Simple World overlay is loaded.
+    #[inline]
+    pub fn world_map_dir(&self) -> Option<&Path> {
+        self.map_static
+            .world_overlay
+            .as_ref()
+            .and_then(|ov| ov.world_dir.as_deref())
+    }
+
+    /// Returns full presentation metadata for Mexico inset + Simple World overlay.
+    pub fn map_runtime_info(&self) -> MapRuntimeInfo {
+        let defaults = MexicoInsetBounds::default();
+        let (world_dir, world_width, world_height, world_country_count, bounds) =
+            match &self.map_static.world_overlay {
+                Some(ov) => (
+                    ov.world_dir
+                        .as_ref()
+                        .map_or_else(String::new, |p| p.display().to_string()),
+                    ov.width,
+                    ov.height,
+                    ov.countries.len() as u32,
+                    ov.mexico_inset,
+                ),
+                None => (String::new(), 0, 0, 0, defaults),
+            };
+        MapRuntimeInfo {
+            width: self.map_static.width,
+            height: self.map_static.height,
+            location_count: self.map_static.total_location_count() as u32,
+            mexico_location_count: self.map_static.location_count,
+            world_country_count,
+            state_count: self.map_static.state_count,
+            map_dir: self.map_dir.clone(),
+            world_dir,
+            world_width,
+            world_height,
+            mexico_lon_min_x100: bounds.lon_min_x100,
+            mexico_lon_max_x100: bounds.lon_max_x100,
+            mexico_lat_min_x100: bounds.lat_min_x100,
+            mexico_lat_max_x100: bounds.lat_max_x100,
+        }
     }
 
     /// Returns cloned localization key-value map for `"en"` or `"es"` without touching the worker.
@@ -136,13 +327,31 @@ impl SimRuntime {
         self.map_static.pick_location_bp(u_bp, v_bp)
     }
 
+    /// O(1) lock-free unified geographic picking (`lon_x100`, `lat_x100` in hundredths of a degree).
+    #[inline]
+    pub fn pick_location_at_lon_lat_x100(
+        &self,
+        lon_x100: i32,
+        lat_x100: i32,
+    ) -> Option<LocationId> {
+        self.map_static
+            .pick_location_at_lon_lat_x100(lon_x100, lat_x100)
+    }
+
     /// Parses and executes a Jomini-style F1 debug console command in pure Rust.
     pub fn exec_debug_command(&self, line: &str) -> String {
         match parse_debug_command(line) {
             DebugCommandAction::Reply(text) => text,
             DebugCommandAction::Enqueue { message, reply } => {
-                let _ = self.enqueue(message);
-                reply
+                if self.enqueue(message) {
+                    reply
+                } else {
+                    "[error] command queue full or runtime stopped; command dropped".to_string()
+                }
+            }
+            DebugCommandAction::ToggleDebugIds => {
+                let enabled = !self.debug_ids_enabled.fetch_xor(true, Ordering::AcqRel);
+                format!("-> debug_ids = {}", if enabled { "ON" } else { "OFF" })
             }
             DebugCommandAction::PickUvBp {
                 u_bp,
@@ -150,23 +359,23 @@ impl SimRuntime {
                 raw_u,
                 raw_v,
             } => {
-                let loc = match (u_bp, v_bp) {
-                    (Some(u), Some(v)) => match self.pick_location_bp(u, v) {
-                        Some(id) => id.0 as i32,
-                        None => -1,
-                    },
-                    _ => -1,
+                let loc = match self.pick_location_bp(u_bp, v_bp) {
+                    Some(id) => id.0 as i32,
+                    None => -1,
                 };
                 format!("-> pick_location_at_uv({raw_u}, {raw_v}) = {loc}")
             }
         }
     }
 
-    /// Cleanly signals worker shutdown and joins the thread.
+    /// Cleanly signals worker shutdown, disconnects the channel so `recv()` always wakes,
+    /// and joins the thread without deadlocking even when the bounded channel is full.
     pub fn shutdown(&mut self) {
-        let _ = self
-            .cmd_tx
-            .try_send(RuntimeMessage::Control(RuntimeControl::Shutdown));
+        self.shutdown_flag.store(true, Ordering::Release);
+        if let Some(tx) = self.cmd_tx.take() {
+            let _ = tx.try_send(RuntimeMessage::Control(RuntimeControl::Shutdown));
+            drop(tx);
+        }
         if let Some(handle) = self.worker.take() {
             let _ = handle.join();
         }
@@ -180,198 +389,10 @@ impl Drop for SimRuntime {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use kuro_types::{MapMode, UiTab};
-    use std::time::{Duration, Instant};
-
-    fn wait_until<F: Fn(&FrameSnapshot) -> bool>(
-        rt: &SimRuntime,
-        timeout: Duration,
-        pred: F,
-    ) -> Option<Arc<FrameSnapshot>> {
-        let deadline = Instant::now() + timeout;
-        while Instant::now() < deadline {
-            let snap = rt.load_snapshot();
-            if pred(&snap) {
-                return Some(snap);
-            }
-            thread::sleep(Duration::from_millis(1));
-        }
-        None
-    }
-
-    #[test]
-    fn worker_handles_ping_low_latency_while_paused() {
-        let mut rt = SimRuntime::start_phase0();
-        let t0 = Instant::now();
-        assert!(rt.enqueue_control(RuntimeControl::Ping { nonce: 42 }));
-
-        let seen = wait_until(&rt, Duration::from_millis(200), |s| s.ping_nonce == 42);
-        let elapsed = t0.elapsed();
-        assert!(seen.is_some(), "Ping was not reflected in FrameSnapshot");
-        assert!(
-            elapsed < Duration::from_millis(50),
-            "Excessive ping round-trip latency: {elapsed:?}"
-        );
-        rt.shutdown();
-    }
-
-    #[test]
-    fn runtime_toggle_observe_and_map_mode_keep_checksum_identical() {
-        let mut rt = SimRuntime::start_phase0();
-        let initial_checksum = rt.load_snapshot().checksum_short.clone();
-
-        assert!(rt.enqueue_control(RuntimeControl::ToggleObserve));
-        assert!(rt.enqueue_control(RuntimeControl::SetMapMode { mode: 2 }));
-        assert!(rt.enqueue_control(RuntimeControl::DumpChecksum));
-
-        let snap = wait_until(&rt, Duration::from_millis(200), |s| {
-            s.observe_mode
-                && s.map_mode == MapMode::Supply
-                && s.console_lines.iter().any(|l| l.contains("checksum="))
-        });
-        assert!(snap.is_some(), "Runtime controls were not processed");
-        if let Some(s) = snap {
-            assert_eq!(s.checksum_short, initial_checksum);
-        }
-        rt.shutdown();
-    }
-
-    #[test]
-    fn snapshot_caches_lut_labels_console_and_defers_checksum_until_requested() {
-        let mut rt = SimRuntime::start_phase0();
-        let snap0 = rt.load_snapshot();
-        let initial_checksum = snap0.checksum_short.clone();
-
-        // Tab-only focus update without changing selected_location reuses LUT, labels, and console Arcs.
-        assert!(rt.enqueue_control(RuntimeControl::SetUiFocus {
-            tab: UiTab::Country,
-            selected_location: None,
-            selected_state: None,
-        }));
-        let snap1 = wait_until(&rt, Duration::from_millis(200), |s| {
-            s.active_tab == UiTab::Country
-        });
-        assert!(snap1.is_some(), "SetUiFocus was not applied");
-        if let Some(s1) = snap1 {
-            assert!(Arc::ptr_eq(&snap0.map_lut, &s1.map_lut));
-            assert!(Arc::ptr_eq(&snap0.map_labels, &s1.map_labels));
-            assert!(Arc::ptr_eq(&snap0.console_lines, &s1.console_lines));
-            assert_eq!(s1.checksum_short, initial_checksum);
-
-            // Selecting CDMX (or location 6) populates selected_location_view and updates LUT Row 2.
-            assert!(rt.enqueue_control(RuntimeControl::SetUiFocus {
-                tab: UiTab::Country,
-                selected_location: Some(LocationId(6)),
-                selected_state: None,
-            }));
-            let snap_sel = wait_until(&rt, Duration::from_millis(200), |s| {
-                s.selected_location == Some(LocationId(6))
-            });
-            assert!(snap_sel.is_some());
-            if let Some(ss) = snap_sel {
-                assert!(ss.selected_location_view.is_some());
-                assert!(!Arc::ptr_eq(&s1.map_lut, &ss.map_lut));
-                assert!(Arc::ptr_eq(&s1.map_labels, &ss.map_labels));
-            }
-
-            // Mutating resources must NOT hash checksum until DumpChecksum is requested.
-            assert!(rt.enqueue_sim(SimCommand::GiveResources {
-                money: 500,
-                material: 100,
-            }));
-            let snap2 = wait_until(&rt, Duration::from_millis(200), |s| {
-                s.player_money == snap0.player_money + 500
-            });
-            assert!(snap2.is_some(), "GiveResources was not applied");
-            if let Some(s2) = snap2 {
-                assert!(!Arc::ptr_eq(&s1.console_lines, &s2.console_lines));
-                assert_eq!(
-                    s2.checksum_short, initial_checksum,
-                    "Checksum should remain cached until explicit DumpChecksum"
-                );
-
-                assert!(rt.enqueue_control(RuntimeControl::DumpChecksum));
-                let snap3 = wait_until(&rt, Duration::from_millis(200), |s| {
-                    s.checksum_short != initial_checksum
-                });
-                assert!(snap3.is_some(), "DumpChecksum did not refresh checksum");
-
-                assert!(rt.enqueue_control(RuntimeControl::SetMapMode { mode: 2 }));
-                let snap4 = wait_until(&rt, Duration::from_millis(200), |s| {
-                    s.map_mode == MapMode::Supply
-                });
-                assert!(snap4.is_some(), "SetMapMode was not applied");
-                if let Some(s4) = snap4 {
-                    assert!(!Arc::ptr_eq(&s2.map_lut, &s4.map_lut));
-                }
-            }
-        }
-        rt.shutdown();
-    }
-
-    #[test]
-    fn speed4_ticks_are_not_starved_by_continuous_ui_commands() {
-        let mut rt = SimRuntime::start_phase0();
-        assert!(rt.enqueue_control(RuntimeControl::SetSpeed { speed: 4 }));
-
-        let end = Instant::now() + Duration::from_millis(220);
-        let mut loc_idx: u32 = 0;
-        while Instant::now() < end {
-            let _ = rt.enqueue_control(RuntimeControl::SetHoverLocation {
-                location: Some(LocationId(loc_idx % 80)),
-            });
-            loc_idx = loc_idx.saturating_add(1);
-            thread::sleep(Duration::from_millis(5));
-        }
-
-        assert!(rt.enqueue_control(RuntimeControl::SetPaused { paused: true }));
-        let snap = wait_until(&rt, Duration::from_millis(200), |s| s.paused);
-        assert!(snap.is_some(), "Pause was not observed");
-        if let Some(s) = snap {
-            assert!(
-                s.tick_count >= 2,
-                "Continuous UI commands starved Speed 4 ticks (tick_count={})",
-                s.tick_count
-            );
-        }
-        rt.shutdown();
-    }
-
-    #[test]
-    fn speed5_batches_many_ticks_per_frame_budget_and_handles_debug_commands() {
-        let mut rt = SimRuntime::start_phase0();
-        let _ = rt.exec_debug_command("observe");
-        let _ = rt.exec_debug_command("reload_data");
-        assert!(rt.enqueue_control(RuntimeControl::SetSpeed { speed: 5 }));
-
-        thread::sleep(Duration::from_millis(70));
-        assert!(rt.enqueue_control(RuntimeControl::SetPaused { paused: true }));
-        let _ = rt.exec_debug_command("dump_checksum");
-
-        let snap = wait_until(&rt, Duration::from_millis(200), |s| {
-            s.paused && s.console_lines.iter().any(|l| l.contains("checksum="))
-        });
-        assert!(
-            snap.is_some(),
-            "Post-Speed5 pause/checksum snapshot missing"
-        );
-        if let Some(s) = snap {
-            assert!(s.observe_mode);
-            assert!(
-                s.tick_count >= 50,
-                "Speed 5 failed to batch significantly faster than 1 tick/16ms (ticks={})",
-                s.tick_count
-            );
-            assert!(
-                s.snapshot_version < s.tick_count,
-                "Speed 5 should publish batched snapshots, not 1 per tick (ver={}, ticks={})",
-                s.snapshot_version,
-                s.tick_count
-            );
-            assert_eq!(rt.load_data_catalog().reload_generation, 2);
-        }
-        rt.shutdown();
-    }
-}
+mod tests_controls;
+#[cfg(test)]
+mod tests_hardening;
+#[cfg(test)]
+mod tests_proptest;
+#[cfg(test)]
+mod tests_runtime;

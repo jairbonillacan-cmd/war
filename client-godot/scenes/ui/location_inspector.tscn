@@ -4,11 +4,12 @@
 
 [node name="LocationInspector" type="PanelContainer"]
 visible = false
+custom_minimum_size = Vector2(360, 0)
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -310.0
+offset_top = -42.0
 offset_right = 376.0
 offset_bottom = -42.0
 grow_vertical = 0
@@ -39,6 +40,7 @@ text = ""
 [node name="CloseBtn" type="Button" parent="Margin/VBox/HeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 text = "X"
 
 [node name="BadgeRow" type="HBoxContainer" parent="Margin/VBox"]
@@ -70,6 +72,7 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
+size_flags_vertical = 4
 color = Color(0.5, 0.5, 0.5, 1)
 
 [node name="OwnerLabel" type="Label" parent="Margin/VBox/OwnerRow"]
@@ -95,6 +98,7 @@ layout_mode = 2
 text = ""
 
 [node name="ControlRow" type="HBoxContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -106,12 +110,15 @@ text = ""
 
 [node name="ControlBar" type="ProgressBar" parent="Margin/VBox/ControlRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 max_value = 100.0
 show_percentage = false
 
 [node name="SupplyRow" type="HBoxContainer" parent="Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -123,8 +130,10 @@ text = ""
 
 [node name="SupplyBar" type="ProgressBar" parent="Margin/VBox/SupplyRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 max_value = 100.0
 show_percentage = false
 

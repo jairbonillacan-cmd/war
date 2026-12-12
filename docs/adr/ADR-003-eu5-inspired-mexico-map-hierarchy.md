@@ -39,6 +39,8 @@
 
 ## Progressive Rollout (`v0.1` → `v0.2` → `v1.0`)
 
-- **Lean MVP `v0.1`:** **~80 tactical land locations** (1–4 per state) + **~4 Sierra Madre impassable ridges**, no sea zones (Baja California connected via Sonora land border).
+- **Lean MVP `v0.1` (Dual-Resolution Simple World + High-Detail Mexico Inset):**
+  - **High-Detail Mexico Inset (`data/maps/mexico/`):** **80 playable tactical locations** (1–4 per state across all **32 INEGI states**) + **4 Sierra Madre impassable ridges (`84` total, `id: 0..83`)**, `lon -118.5°..-86.5°`, `lat 14.0°..33.0°`, no sea zones (Baja California connected via Sonora land border). `WorldState` simulation tables (`LocationHot`, `StateTable`, `NationTable`) stay strictly scoped to these 84 locations so `step_day` remains `< 0.002 ms`.
+  - **Simple World Overlay (`data/maps/world_mvp/`):** **196 Natural Earth sovereign nations (`id: 84..279`, `4096×2048` lossless RGBA8 `world_ids.png` + `world_meta.ron`)** surrounding Mexico with seam-free border dilation (`0` ocean slivers) for global 3D Globe ↔ Flat Map navigation, unified O(1) geographic picking (`pick_location_at_lon_lat_x100`), unified `280 × 3` GPU Color LUT, and foreign country inspection.
 - **`v0.2`:** Pure data swap in `data/maps/mexico/` to **~195 locations + ~30 sea zones + Sea of Cortez crossings (`BIT_STRAIT`)**.
-- **`v1.0`:** Pure data swap to `data/maps/world/` (**~12,000–15,000 locations** compiled from CShapes 2.1 + Natural Earth + GEBCO).
+- **`v1.0`:** Pure data swap to `data/maps/world/` (**~12,000–15,000 playable locations** compiled from CShapes 2.1 + Natural Earth + GEBCO), promoting Simple World nations into full tactical multi-location states.

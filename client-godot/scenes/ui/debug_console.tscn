@@ -29,6 +29,7 @@ text = "Kuro Engine — Debug Console (F1)"
 [node name="CloseBtn" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 text = "X"
 
 [node name="OutputLog" type="RichTextLabel" parent="VBox"]
@@ -53,4 +54,5 @@ placeholder_text = "help | observe | reload_data | dump_checksum | speed 5 | pic
 [node name="RunBtn" type="Button" parent="VBox/InputRow"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 text = "Run"

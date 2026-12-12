@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$SkipGodotSmoke
 )
 
@@ -17,34 +17,78 @@ try {
     cargo fmt --all -- --check
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host "[2/7] Architecture gates (Crate DAG walls + forbidden imports)" -ForegroundColor Cyan
+    Write-Host "[2/7] Architecture gates (DAG allowlist, HashMap/HashSet, Box<dyn>, MiMalloc, #![deny], LOC < 450)" -ForegroundColor Cyan
     $metaJson = cargo metadata --no-deps --format-version 1
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $meta = $metaJson | ConvertFrom-Json
 
     $violations = New-Object System.Collections.Generic.List[string]
-    $forbiddenGodotDeps = @("kuro-core", "kuro-map", "kuro-ai", "kuro-data", "kuro-script", "kuro-save")
-    $simCrates = @("kuro-types", "kuro-map", "kuro-core", "kuro-ai", "kuro-script", "kuro-runtime")
+    $simCrates = @("kuro-types", "kuro-map", "kuro-data", "kuro-core", "kuro-ai", "kuro-script", "kuro-runtime")
+    $dagAllowlist = @{
+        "kuro-types"    = @()
+        "kuro-map"      = @("kuro-types")
+        "kuro-data"     = @("kuro-types")
+        "kuro-script"   = @("kuro-types")
+        "kuro-core"     = @("kuro-types", "kuro-map", "kuro-data")
+        "kuro-ai"       = @("kuro-types", "kuro-core")
+        "kuro-save"     = @("kuro-types", "kuro-core")
+        "kuro-runtime"  = @("kuro-types", "kuro-map", "kuro-data", "kuro-core")
+        "kuro-godot"    = @("kuro-types", "kuro-runtime")
+        "kuro-headless" = @("kuro-types", "kuro-map", "kuro-data", "kuro-core")
+    }
+    $forbiddenGodotDeps = @("kuro-core", "kuro-map", "kuro-ai", "kuro-data", "kuro-script", "kuro-save", "mimalloc")
 
     foreach ($pkg in $meta.packages) {
-        if ($pkg.name -eq "kuro-godot") {
-            foreach ($dep in $pkg.dependencies) {
+        $allowedInternal = $dagAllowlist[$pkg.name]
+        foreach ($dep in $pkg.dependencies) {
+            if ($pkg.name -eq "kuro-godot") {
                 if ($forbiddenGodotDeps -contains $dep.name) {
-                    $violations.Add("DAG violation: 'kuro-godot' MUST NOT depend directly on '$($dep.name)'")
+                    $violations.Add("DAG/ABI violation: 'kuro-godot' MUST NOT depend on '$($dep.name)'")
                 }
+            } elseif ($dep.name -eq "godot") {
+                $violations.Add("DAG violation: non-adapter crate '$($pkg.name)' MUST NOT depend on 'godot'")
             }
-        } else {
-            foreach ($dep in $pkg.dependencies) {
-                if ($dep.name -eq "godot") {
-                    $violations.Add("DAG violation: non-adapter crate '$($pkg.name)' MUST NOT depend on 'godot'")
+
+            if ($null -eq $dep.kind -and $dep.name -like "kuro-*" -and $null -ne $allowedInternal) {
+                if ($allowedInternal -notcontains $dep.name) {
+                    $violations.Add("DAG violation: '$($pkg.name)' MUST NOT depend on '$($dep.name)' (allowed: $($allowedInternal -join ', '))")
                 }
             }
         }
     }
 
+    # Check MiMalloc / #[global_allocator] forbidden inside reloadable cdylib kuro-godot (Windows 0xC0000005).
+    $godotDir = Join-Path $RepoRoot "crates\kuro-godot"
+    if (Test-Path $godotDir) {
+        foreach ($file in (Get-ChildItem -Path $godotDir -Recurse -Filter *.rs)) {
+            $raw = Get-Content -Raw -Path $file.FullName -Encoding UTF8
+            $noBlock = [regex]::Replace($raw, '(?s)/\*.*?\*/', { param($m) "`n" * ([regex]::Matches($m.Value, "`n").Count) })
+            $lines = $noBlock -split "`r?`n"
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+                $codeLine = $lines[$i] -replace '//.*$', ''
+                if ($codeLine -match '\bglobal_allocator\b|\bMiMalloc\b|\bmimalloc\b') {
+                    $relPath = $file.FullName.Replace($RepoRoot + '\', '')
+                    $violations.Add("Forbidden allocator in cdylib 'kuro-godot': ${relPath}:$($i + 1)")
+                }
+            }
+        }
+    }
+
+    # Check simulation crates: required #![deny(...)], zero HashMap/HashSet, zero Box<dyn>.
     foreach ($crate in $simCrates) {
         $crateDir = Join-Path $RepoRoot "crates\$crate"
         if (-not (Test-Path $crateDir)) { continue }
+        $libRs = Join-Path $crateDir "src\lib.rs"
+        if (Test-Path $libRs) {
+            $libRaw = Get-Content -Raw -Path $libRs -Encoding UTF8
+            $hasDeny = ($libRaw -match '#!\[deny\([^\]]*clippy::unwrap_used') -and
+                       ($libRaw -match '#!\[deny\([^\]]*clippy::expect_used') -and
+                       ($libRaw -match '#!\[deny\([^\]]*clippy::float_arithmetic')
+            if (-not $hasDeny) {
+                $violations.Add("Missing required #![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)] in crates\$crate\src\lib.rs")
+            }
+        }
+
         $rsFiles = Get-ChildItem -Path $crateDir -Recurse -Filter *.rs
         foreach ($file in $rsFiles) {
             $raw = Get-Content -Raw -Path $file.FullName -Encoding UTF8
@@ -52,11 +96,23 @@ try {
             $lines = $noBlockComments -split "`r?`n"
             for ($i = 0; $i -lt $lines.Count; $i++) {
                 $codeLine = $lines[$i] -replace '//.*$', ''
-                if ($codeLine -match 'std::collections::.*HashMap|\buse\b.*\bHashMap\b|\bHashMap\s*[<(:]') {
-                    $relPath = $file.FullName.Replace($RepoRoot + '\', '')
-                    $violations.Add("Forbidden import in '$crate': ${relPath}:$($i + 1) references HashMap")
+                $relPath = $file.FullName.Replace($RepoRoot + '\', '')
+                if ($codeLine -match 'std::collections::.*(HashMap|HashSet)|\buse\b.*\b(HashMap|HashSet)\b|\b(HashMap|HashSet)\s*[<(:]') {
+                    $violations.Add("Forbidden non-deterministic collection in '$crate': ${relPath}:$($i + 1) references HashMap/HashSet")
+                }
+                if ($codeLine -match '\bBox\s*<\s*dyn\b') {
+                    $violations.Add("Forbidden dynamic dispatch in '$crate': ${relPath}:$($i + 1) uses Box<dyn>")
                 }
             }
+        }
+    }
+
+    # Enforce < 450 LOC per .rs module across all workspace crates (AGENTS.md §2).
+    foreach ($file in (Get-ChildItem -Path (Join-Path $RepoRoot "crates") -Recurse -Filter *.rs)) {
+        $lineCount = (Get-Content -Path $file.FullName -Encoding UTF8).Count
+        if ($lineCount -ge 450) {
+            $relPath = $file.FullName.Replace($RepoRoot + '\', '')
+            $violations.Add("Module size ceiling exceeded (< 450 LOC): $relPath has $lineCount LOC")
         }
     }
 
@@ -66,7 +122,7 @@ try {
         }
         exit 1
     }
-    Write-Host "  OK: Crate DAG walls, zero godot leakage, zero HashMap in simulation crates" -ForegroundColor DarkGreen
+    Write-Host "  OK: DAG allowlist, zero godot/MiMalloc leakage, zero HashMap/HashSet/Box<dyn>, #![deny] headers, all .rs < 450 LOC" -ForegroundColor DarkGreen
 
     Write-Host "[3/7] cargo clippy --workspace --all-targets -- -D warnings" -ForegroundColor Cyan
     cargo clippy --workspace --all-targets -- -D warnings
@@ -76,19 +132,22 @@ try {
     cargo test --workspace
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host "[5/7] Build kuro-headless (--release) + 10-year headless run" -ForegroundColor Cyan
+    Write-Host "[5/7] Build kuro-headless (--release) + 10-year headless run + compiled Mexico run" -ForegroundColor Cyan
     cargo build -p kuro-headless --release
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $RepoRoot "target" }
     $headlessRelease = Join-Path $targetDir "release\kuro-headless.exe"
     & $headlessRelease --world-size mvp --days 3650
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & $headlessRelease --world-size mexico --days 365 --active
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host "[6/7] Multi-core determinism gate (RAYON_NUM_THREADS=1 == 2 == 4 == 8, MVP 80 & World 15k)" -ForegroundColor Cyan
+    Write-Host "[6/7] Multi-core determinism gate (RAYON_NUM_THREADS=1 == 2 == 4 == 8, MVP 80, Mexico 84 & World 15k)" -ForegroundColor Cyan
     $prevRayon = $env:RAYON_NUM_THREADS
     try {
         foreach ($cfg in @(
             @{ Size = "mvp"; Days = 365 },
+            @{ Size = "mexico"; Days = 365 },
             @{ Size = "world"; Days = 180 }
         )) {
             $expected = $null
@@ -119,22 +178,25 @@ try {
         }
     }
 
-    Write-Host "[7/7] Release performance gates (step_day < 0.20 ms, step_day_world < 1.50 ms, pathfind < 0.20 ms)" -ForegroundColor Cyan
+    Write-Host "[7/7] Release performance gates (step_day < 0.20 ms, step_day_world < 1.50 ms, lut < 1.00 ms, pathfind < 0.20 ms)" -ForegroundColor Cyan
     $benchSpecs = @(
         @{ Module = "step_day"; MaxP99Ns = 200000 },
         @{ Module = "step_day_world"; MaxP99Ns = 1500000 },
+        @{ Module = "lut"; MaxP99Ns = 1000000 },
         @{ Module = "pathfind"; MaxP99Ns = 200000 }
     )
     foreach ($spec in $benchSpecs) {
         $bOut = & $headlessRelease --bench-module $spec.Module
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         Write-Host "  $bOut"
-        if ($bOut -match 'p99_ns=(\d+)') {
-            $p99 = [int64]$Matches[1]
-            if ($p99 -gt $spec.MaxP99Ns) {
-                Write-Error "PERF GATE FAILED for $($spec.Module): p99_ns=$p99 exceeds limit $($spec.MaxP99Ns) ns"
-                exit 1
-            }
+        if ($bOut -notmatch 'p99_ns=(\d+)') {
+            Write-Error "PERF GATE PARSE FAILURE for $($spec.Module): output missing 'p99_ns=<digits>': $bOut"
+            exit 1
+        }
+        $p99 = [int64]$Matches[1]
+        if ($p99 -gt $spec.MaxP99Ns) {
+            Write-Error "PERF GATE FAILED for $($spec.Module): p99_ns=$p99 exceeds limit $($spec.MaxP99Ns) ns"
+            exit 1
         }
     }
 
@@ -142,28 +204,62 @@ try {
         $godotExe = Get-Command "Godot_v4.7.2-stable_win64_console.exe","godot4","godot" -ErrorAction SilentlyContinue | Select-Object -First 1
         $smokeScript = Join-Path $RepoRoot "client-godot\scripts\tests\phase0_smoke.gd"
         $dllPath = Join-Path $RepoRoot "client-godot\bin\kuro_godot.dll"
-        if ($godotExe -and (Test-Path $smokeScript) -and (Test-Path $dllPath)) {
-            $clientDir = Join-Path $RepoRoot "client-godot"
-            $extCfg = Join-Path $clientDir ".godot\extension_list.cfg"
-            if (-not (Test-Path $extCfg)) {
-                Write-Host "[godot 0/2] Registering GDExtension (--import)..." -ForegroundColor Cyan
-                & $godotExe.Source --headless --path $clientDir --import
-                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            }
-            Write-Host "[godot 1/2] Godot 4 headless smoke test (KuroBridge API)" -ForegroundColor Cyan
-            & $godotExe.Source --headless --path $clientDir --script res://scripts/tests/phase0_smoke.gd
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if (-not $godotExe) {
+            Write-Error "Godot 4 executable not found in PATH (pass -SkipGodotSmoke only for Rust-only checks)"
+            exit 1
+        }
+        if (-not (Test-Path $smokeScript)) {
+            Write-Error "Godot smoke test script missing at '$smokeScript'"
+            exit 1
+        }
+        if (-not (Test-Path $dllPath)) {
+            Write-Error "GDExtension DLL missing at '$dllPath' (run tools/dev-build.ps1 first)"
+            exit 1
+        }
 
-            Write-Host "[godot 2/2] Godot 4 main.tscn boot test (UiStore + HUD + DebugConsole, 10 frames)" -ForegroundColor Cyan
-            $bootOut = & $godotExe.Source --headless --path $clientDir --quit-after 10 2>&1
-            $bootCode = $LASTEXITCODE
-            $bootOut | ForEach-Object { Write-Host $_ }
-            if ($bootCode -ne 0) { exit $bootCode }
-            if (($bootOut | Out-String) -match 'SCRIPT ERROR|Failed to load script') {
-                Write-Error "GDScript errors detected while booting main.tscn"
+        # Explicit allowlist for known-benign Godot headless loader lines (empty unless proven benign).
+        $benignGodotErrorPatterns = @()
+        $checkGodotErrors = {
+            param([object[]]$Lines, [string]$Stage)
+            $bad = New-Object System.Collections.Generic.List[string]
+            foreach ($entry in $Lines) {
+                $s = "$entry"
+                if ($s -match '(^|\s)(ERROR:|SHADER ERROR|SCRIPT ERROR)|Failed to load script') {
+                    $ignored = $false
+                    foreach ($pat in $benignGodotErrorPatterns) {
+                        if ($s -match $pat) { $ignored = $true; break }
+                    }
+                    if (-not $ignored) { $bad.Add($s) }
+                }
+            }
+            if ($bad.Count -gt 0) {
+                Write-Host "  Godot error lines detected in ${Stage}:" -ForegroundColor Red
+                foreach ($b in $bad) { Write-Host "    $b" -ForegroundColor Red }
+                Write-Error "Godot errors detected during $Stage"
                 exit 1
             }
         }
+
+        $clientDir = Join-Path $RepoRoot "client-godot"
+        $extCfg = Join-Path $clientDir ".godot\extension_list.cfg"
+        if (-not (Test-Path $extCfg)) {
+            Write-Host "[godot 0/2] Registering GDExtension (--import)..." -ForegroundColor Cyan
+            & $godotExe.Source --headless --path $clientDir --import
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        Write-Host "[godot 1/2] Godot 4 headless smoke test (KuroBridge API)" -ForegroundColor Cyan
+        $smokeOut = & $godotExe.Source --headless --path $clientDir --script res://scripts/tests/phase0_smoke.gd 2>&1
+        $smokeCode = $LASTEXITCODE
+        $smokeOut | ForEach-Object { Write-Host $_ }
+        if ($smokeCode -ne 0) { exit $smokeCode }
+        & $checkGodotErrors $smokeOut "phase0_smoke.gd"
+
+        Write-Host "[godot 2/2] Godot 4 main.tscn boot test (UiStore + HUD + DebugConsole, 10 frames)" -ForegroundColor Cyan
+        $bootOut = & $godotExe.Source --headless --path $clientDir --quit-after 10 2>&1
+        $bootCode = $LASTEXITCODE
+        $bootOut | ForEach-Object { Write-Host $_ }
+        if ($bootCode -ne 0) { exit $bootCode }
+        & $checkGodotErrors $bootOut "main.tscn boot"
     }
 
     $sw.Stop()

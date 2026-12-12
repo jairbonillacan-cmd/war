@@ -23,6 +23,7 @@ pub struct LocationHot {
     pub supply_bp: Vec<u16>,
     pub fort_level: Vec<u8>,
     pub infra_level: Vec<u8>,
+    pub impassable: Vec<bool>,
     pub active_flags: Vec<u8>,
     /// Compact active list of awake locations (`active_flags[loc] != 0`).
     pub active_locations: Vec<LocationId>,
@@ -37,10 +38,14 @@ impl LocationHot {
         self.owner.is_empty()
     }
 
-    /// Wakes a sleeping location deterministically and sets the requested active bit.
+    /// Wakes a sleeping playable location deterministically and sets the requested active bit.
+    /// Impassable locations are always exempt and remain asleep.
     pub fn wake_location(&mut self, loc: LocationId, bit: u8) {
         let idx = loc.0 as usize;
-        if idx >= self.active_flags.len() || bit == 0 {
+        if idx >= self.active_flags.len()
+            || bit == 0
+            || self.impassable.get(idx).copied().unwrap_or(false)
+        {
             return;
         }
         let was_sleeping = self.active_flags[idx] == 0;

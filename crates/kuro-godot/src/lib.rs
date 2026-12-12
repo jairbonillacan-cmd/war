@@ -4,12 +4,14 @@
 //!
 //! Architectural invariant (ADR-001, ADR-009, ADR-013):
 //! - Depends ONLY on `kuro-types` and `kuro-runtime` (FORBIDDEN from importing `kuro-core` or `kuro-ai`).
-//! - Zero simulation logic, zero debug command parsing, and zero locks on read paths.
+//! - Zero simulation logic, zero debug command parsing, and single-snapshot latching per frame.
 
+mod bridge_core;
+
+use bridge_core::BridgeCore;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
-use kuro_runtime::SimRuntime;
-use kuro_types::{LocationId, RuntimeControl, RuntimeMessage, UiTab};
+use kuro_types::{LocationId, RuntimeControl, RuntimeMessage};
 
 struct KuroExtension;
 
@@ -21,47 +23,59 @@ unsafe impl ExtensionLibrary for KuroExtension {}
 #[class(base = Node)]
 pub struct KuroBridge {
     base: Base<Node>,
-    runtime: SimRuntime,
+    core: BridgeCore,
 }
 
 #[godot_api]
 impl INode for KuroBridge {
     fn init(base: Base<Node>) -> Self {
-        Self {
-            base,
-            runtime: SimRuntime::start_phase0(),
+        let (core, spawn_err) = BridgeCore::new();
+        if let Some(err) = spawn_err {
+            godot_error!("[kuro] Failed to start simulation worker thread: {err}");
         }
+        Self { base, core }
     }
 
     fn exit_tree(&mut self) {
-        self.runtime.shutdown();
+        self.core.shutdown();
     }
 }
 
 #[godot_api]
 impl KuroBridge {
-    /// Lock-free atomic read of the current `FrameSnapshot` version.
+    /// Latches one consistent `Arc<FrameSnapshot>` for the current frame and returns its version.
+    /// All getter methods read exclusively from this latched snapshot until the next poll.
     #[func]
-    fn poll_snapshot_version(&self) -> i64 {
-        self.runtime.load_snapshot().snapshot_version as i64
+    fn poll_snapshot_version(&mut self) -> i64 {
+        self.core.poll_snapshot_version()
     }
 
-    /// Returns static map raster metadata (`width`, `height`, `location_count`, `map_dir`).
+    /// Returns static map and world-overlay metadata for Godot shader and camera setup.
     #[func]
     fn get_map_info_dict(&self) -> VarDictionary {
-        let (width, height, location_count, map_dir) = self.runtime.map_info();
+        let info = self.core.map_runtime_info();
         vdict! {
-            "width" => i64::from(width),
-            "height" => i64::from(height),
-            "location_count" => i64::from(location_count),
-            "map_dir" => map_dir,
+            "width" => i64::from(info.width),
+            "height" => i64::from(info.height),
+            "location_count" => i64::from(info.location_count),
+            "mexico_location_count" => i64::from(info.mexico_location_count),
+            "world_country_count" => i64::from(info.world_country_count),
+            "state_count" => i64::from(info.state_count),
+            "map_dir" => info.map_dir.as_str(),
+            "world_dir" => info.world_dir.as_str(),
+            "world_width" => i64::from(info.world_width),
+            "world_height" => i64::from(info.world_height),
+            "mexico_lon_min" => f64::from(info.mexico_lon_min_x100) / 100.0,
+            "mexico_lon_max" => f64::from(info.mexico_lon_max_x100) / 100.0,
+            "mexico_lat_min" => f64::from(info.mexico_lat_min_x100) / 100.0,
+            "mexico_lat_max" => f64::from(info.mexico_lat_max_x100) / 100.0,
         }
     }
 
-    /// Returns top-bar metrics and clock state from the latest immutable snapshot.
+    /// Returns top-bar metrics and clock state from the latched frame snapshot.
     #[func]
     fn get_top_bar_dict(&self) -> VarDictionary {
-        let snap = self.runtime.load_snapshot();
+        let snap = self.core.snapshot();
         vdict! {
             "snapshot_version" => snap.snapshot_version as i64,
             "location_count" => i64::from(snap.location_count),
@@ -86,10 +100,10 @@ impl KuroBridge {
         }
     }
 
-    /// Returns pre-computed Inspector fields for the currently selected location (empty dict if none).
+    /// Returns pre-computed Inspector fields for the selected location from the latched snapshot.
     #[func]
     fn get_selected_location_dict(&self) -> VarDictionary {
-        let snap = self.runtime.load_snapshot();
+        let snap = self.core.snapshot();
         let Some(view) = &snap.selected_location_view else {
             return VarDictionary::new();
         };
@@ -111,13 +125,16 @@ impl KuroBridge {
             "owner_color_b" => i64::from(view.owner_color_rgb[2]),
             "control_bp" => i64::from(view.control_bp),
             "supply_bp" => i64::from(view.supply_bp),
+            "is_foreign" => view.is_foreign,
+            "iso_a3" => view.iso_a3.as_str(),
+            "continent_key" => view.continent_key.as_str(),
         }
     }
 
-    /// Returns cached faction map label anchors (updated ONLY when `labels_version` increments).
+    /// Returns cached 3-tier map label anchors from the latched snapshot.
     #[func]
     fn get_map_labels_array(&self) -> Array<VarDictionary> {
-        let snap = self.runtime.load_snapshot();
+        let snap = self.core.snapshot();
         let mut out = Array::new();
         for lbl in snap.map_labels.iter() {
             out.push(&vdict! {
@@ -125,6 +142,9 @@ impl KuroBridge {
                 "text_key" => lbl.text_key.as_str(),
                 "u" => (lbl.u_bp as f64) / 10_000.0,
                 "v" => (lbl.v_bp as f64) / 10_000.0,
+                "lon" => f64::from(lbl.lon_x100) / 100.0,
+                "lat" => f64::from(lbl.lat_x100) / 100.0,
+                "tier" => i64::from(lbl.tier),
                 "color_r" => i64::from(lbl.color_rgb[0]),
                 "color_g" => i64::from(lbl.color_rgb[1]),
                 "color_b" => i64::from(lbl.color_rgb[2]),
@@ -137,7 +157,7 @@ impl KuroBridge {
     /// Returns localized string dictionary for `"en"` or `"es"` loaded from `data/localization/*.ron`.
     #[func]
     fn get_localization_dict(&self, lang: GString) -> VarDictionary {
-        let entries = self.runtime.localization_map(&lang.to_string());
+        let entries = self.core.localization_map(&lang.to_string());
         let mut dict = VarDictionary::new();
         for (k, v) in entries {
             dict.set(k.as_str(), v.as_str());
@@ -145,17 +165,17 @@ impl KuroBridge {
         dict
     }
 
-    /// Returns the flat 3-row RGBA8 `Color LUT` buffer for the GPU map shader.
+    /// Returns the flat 3-row RGBA8 `Color LUT` buffer from the latched snapshot.
     #[func]
     fn get_map_lut_bytes(&self) -> PackedByteArray {
-        let snap = self.runtime.load_snapshot();
+        let snap = self.core.snapshot();
         PackedByteArray::from(snap.map_lut.as_slice())
     }
 
-    /// Returns recent log lines for the F1 Debug Console.
+    /// Returns recent log lines for the F1 Debug Console from the latched snapshot.
     #[func]
     fn get_console_lines(&self) -> PackedStringArray {
-        let snap = self.runtime.load_snapshot();
+        let snap = self.core.snapshot();
         let mut arr = PackedStringArray::new();
         for line in snap.console_lines.iter() {
             arr.push(line);
@@ -171,8 +191,24 @@ impl KuroBridge {
         }
         let u_bp = (u * 10_000.0).round().clamp(0.0, 10_000.0) as u32;
         let v_bp = (v * 10_000.0).round().clamp(0.0, 10_000.0) as u32;
-        match self.runtime.pick_location_bp(u_bp, v_bp) {
+        match self.core.pick_location_bp(u_bp, v_bp) {
             Some(loc) => loc.0 as i32,
+            None => -1,
+        }
+    }
+
+    /// O(1) lock-free unified geographic picking (`0..83` Mexico, `84..279` foreign nation, `-1` ocean).
+    #[func]
+    fn pick_location_at_lon_lat(&self, lon_deg: f64, lat_deg: f64) -> i64 {
+        if !lon_deg.is_finite() || !lat_deg.is_finite() {
+            return -1;
+        }
+        let wrapped_lon = (lon_deg + 180.0).rem_euclid(360.0) - 180.0;
+        let clamped_lat = lat_deg.clamp(-90.0, 90.0);
+        let lon_x100 = (wrapped_lon * 100.0).round() as i32;
+        let lat_x100 = (clamped_lat * 100.0).round() as i32;
+        match self.core.pick_location_at_lon_lat_x100(lon_x100, lat_x100) {
+            Some(loc) => i64::from(loc.0),
             None => -1,
         }
     }
@@ -182,33 +218,33 @@ impl KuroBridge {
     fn enqueue_command_json(&self, cmd_json: GString) -> bool {
         let raw = cmd_json.to_string();
         match serde_json::from_str::<RuntimeMessage>(&raw) {
-            Ok(msg) => self.runtime.enqueue(msg),
+            Ok(msg) => self.core.enqueue(msg),
             Err(_) => false,
         }
     }
 
     #[func]
     fn toggle_pause(&self) -> bool {
-        self.runtime.enqueue_control(RuntimeControl::TogglePause)
+        self.core.enqueue_control(RuntimeControl::TogglePause)
     }
 
     #[func]
     fn set_paused(&self, paused: bool) -> bool {
-        self.runtime
+        self.core
             .enqueue_control(RuntimeControl::SetPaused { paused })
     }
 
     #[func]
     fn set_speed(&self, speed: i32) -> bool {
         let clamped = speed.clamp(0, 5) as u8;
-        self.runtime
+        self.core
             .enqueue_control(RuntimeControl::SetSpeed { speed: clamped })
     }
 
     #[func]
     fn set_map_mode(&self, mode: i32) -> bool {
         let clamped = mode.clamp(0, 2) as u8;
-        self.runtime
+        self.core
             .enqueue_control(RuntimeControl::SetMapMode { mode: clamped })
     }
 
@@ -219,32 +255,24 @@ impl KuroBridge {
         } else {
             Some(LocationId(loc_id as u32))
         };
-        self.runtime
+        self.core
             .enqueue_control(RuntimeControl::SetHoverLocation { location })
     }
 
+    /// Selects a map location while preserving the active UI tab from the latched snapshot.
     #[func]
     fn select_location(&self, loc_id: i32) -> bool {
-        let selected_location = if loc_id < 0 {
-            None
-        } else {
-            Some(LocationId(loc_id as u32))
-        };
-        self.runtime.enqueue_control(RuntimeControl::SetUiFocus {
-            tab: UiTab::None,
-            selected_location,
-            selected_state: None,
-        })
+        self.core.select_location(loc_id)
     }
 
     /// Dispatches a Jomini-style F1 debug console line directly to `kuro-runtime`.
     #[func]
     fn exec_debug_command(&self, line: GString) -> GString {
-        GString::from(&self.runtime.exec_debug_command(&line.to_string()))
+        GString::from(&self.core.exec_debug_command(&line.to_string()))
     }
 
     #[func]
     fn shutdown_sim(&mut self) {
-        self.runtime.shutdown();
+        self.core.shutdown();
     }
 }

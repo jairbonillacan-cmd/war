@@ -30,6 +30,8 @@ blake3 = "1.8"
 crossbeam-channel = "0.5"
 godot = { version = "0.5.6", features = ["api-4-7"] }
 mimalloc = "0.1"
+png = "0.17"
+proptest = { version = "1.12", default-features = false, features = ["std", "bit-set"] }
 rayon = "1.12"
 ron = "0.12"
 serde = { version = "1.0", features = ["derive"] }
@@ -46,6 +48,33 @@ all = { level = "warn", priority = -1 }
 opt-level = 2
 
 [profile.dev.package.blake3]
+opt-level = 3
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.fdeflate]
+opt-level = 3
+
+[profile.dev.package.flate2]
+opt-level = 3
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+
+[profile.dev.package.simd-adler32]
+opt-level = 3
+
+[profile.dev.package.zlib-rs]
+opt-level = 3
+
+[profile.dev.package."miniz_oxide:0.8.9"]
+opt-level = 3
+
+[profile.dev.package."miniz_oxide:0.9.1"]
+opt-level = 3
+
+[profile.dev.package.ron]
 opt-level = 3
 
 [profile.release]

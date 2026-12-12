@@ -27,43 +27,46 @@ pub struct ModifierCacheView<'a> {
 pub fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) -> usize {
     let mut recomputed: usize = 0;
     let nation_count = view.nation_mods.dirty.len();
-    let mut dirty_nations = vec![false; nation_count];
-    let mut any_nation_dirty = false;
+    let any_nation_dirty = view.nation_mods.dirty.iter().any(|&d| d);
 
-    for n in 0..nation_count {
-        if !view.nation_mods.dirty[n] {
-            continue;
-        }
-        any_nation_dirty = true;
-        dirty_nations[n] = true;
-        recomputed += 1;
-
-        // Stability in [0, 10_000] scales tax/industry efficiency cleanly in [7_500, 12_500] bp.
-        let stab = Fx64::from_bp(i64::from(view.nation_stability_bp[n]));
-        let tax_eff = Fx64::from_bp(7_500)
-            .lerp(Fx64::from_bp(12_500), stab)
-            .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
-        let ind_eff = Fx64::from_bp(8_000)
-            .lerp(Fx64::from_bp(12_000), stab)
-            .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
-        let mp_eff = Fx64::from_bp(8_500)
-            .lerp(Fx64::from_bp(11_500), stab)
-            .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
-
-        view.nation_mods.tax_efficiency_bp[n] = tax_eff.to_bp() as u16;
-        view.nation_mods.industry_efficiency_bp[n] = ind_eff.to_bp() as u16;
-        view.nation_mods.manpower_recovery_bp[n] = mp_eff.to_bp() as u16;
-        view.nation_mods.dirty[n] = false;
-    }
-
-    // Propagate dirty nation modifiers down to owned states.
     if any_nation_dirty {
+        let mut dirty_nations = vec![false; nation_count];
+        for n in 0..nation_count {
+            if !view.nation_mods.dirty[n] {
+                continue;
+            }
+            dirty_nations[n] = true;
+            recomputed += 1;
+
+            // Stability in [0, 10_000] scales tax/industry efficiency cleanly in [7_500, 12_500] bp.
+            let stab = Fx64::from_bp(i64::from(view.nation_stability_bp[n]));
+            let tax_eff = Fx64::from_bp(7_500)
+                .lerp(Fx64::from_bp(12_500), stab)
+                .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
+            let ind_eff = Fx64::from_bp(8_000)
+                .lerp(Fx64::from_bp(12_000), stab)
+                .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
+            let mp_eff = Fx64::from_bp(8_500)
+                .lerp(Fx64::from_bp(11_500), stab)
+                .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
+
+            view.nation_mods.tax_efficiency_bp[n] = tax_eff.to_bp() as u16;
+            view.nation_mods.industry_efficiency_bp[n] = ind_eff.to_bp() as u16;
+            view.nation_mods.manpower_recovery_bp[n] = mp_eff.to_bp() as u16;
+            view.nation_mods.dirty[n] = false;
+        }
+
+        // Propagate dirty nation modifiers down to owned states.
         for (s, owner) in view.state_owner.iter().enumerate() {
             let n = owner.0 as usize;
             if n < dirty_nations.len() && dirty_nations[n] {
                 view.state_mods.dirty[s] = true;
             }
         }
+    }
+
+    if !view.state_mods.dirty.iter().any(|&d| d) {
+        return recomputed;
     }
 
     // Gather dirty state indices in strictly ascending deterministic order.
@@ -74,10 +77,6 @@ pub fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) -> usize {
         .enumerate()
         .filter_map(|(idx, &is_dirty)| if is_dirty { Some(idx) } else { None })
         .collect();
-
-    if dirty_states.is_empty() {
-        return recomputed;
-    }
 
     recomputed += dirty_states.len();
 
@@ -101,13 +100,13 @@ pub fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) -> usize {
             .saturating_mul(infra_mult)
             .clamp_range(Fx64::ZERO, Fx64::from_bp(20_000));
 
-        // Monthly tax from population (in 100k units) * tax rate * control * national tax efficiency.
+        // Monthly tax from population (in 50k units) * tax rate * control * national tax efficiency.
         let pop_units = Fx64::from_int((state_population[s].max(0)) / 50_000);
         let tax_base = pop_units
             .apply_bp(i64::from(nation_tax_rate_bp[owner_idx]))
             .saturating_mul(control)
             .apply_bp(i64::from(tax_eff_bp[owner_idx]));
-        let monthly_tax = tax_base.to_int_trunc().max(1);
+        let monthly_tax = tax_base.to_int_trunc().max(0);
 
         // Monthly industrial material from civilian factories * effective output.
         let civ = Fx64::from_int(i64::from(state_civ_factories[s]).saturating_mul(8));

@@ -13,20 +13,22 @@ mouse_filter = 2
 script = ExtResource("1_hud")
 
 [node name="TopBarPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 48.0
+offset_bottom = 44.0
 grow_horizontal = 2
 
 [node name="HBox" type="HBoxContainer" parent="TopBarPanel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="BrandLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.89, 0.66, 0.25, 1)
+theme_override_font_sizes/font_size = 13
 text = "TOTAL HORIZON"
 
 [node name="Sep1" type="VSeparator" parent="TopBarPanel/HBox"]
@@ -35,26 +37,31 @@ layout_mode = 2
 [node name="MoneyLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = ""
 
 [node name="MaterialLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = ""
 
 [node name="ManpowerLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = ""
 
 [node name="StabilityLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = ""
 
 [node name="PpLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = ""
 
 [node name="ObserveBadge" type="Label" parent="TopBarPanel/HBox"]
@@ -62,6 +69,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32, 0.88, 0.56, 1)
+theme_override_font_sizes/font_size = 12
 text = ""
 
 [node name="Spacer" type="Control" parent="TopBarPanel/HBox"]
@@ -70,32 +78,40 @@ size_flags_horizontal = 3
 
 [node name="PerfLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.75, 0.84, 1)
-text = "FPS: 0  |  Tick: 0 us"
+theme_override_font_sizes/font_size = 12
+text = ""
 
 [node name="ChecksumLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.64, 0.74, 1)
-text = "CHK: --------"
+theme_override_font_sizes/font_size = 12
+text = ""
 
 [node name="Sep2" type="VSeparator" parent="TopBarPanel/HBox"]
 layout_mode = 2
 
 [node name="DateLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.96, 0.86, 1)
+theme_override_font_sizes/font_size = 13
 text = "1900-01-01"
 
 [node name="ClockControls" type="HBoxContainer" parent="TopBarPanel/HBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="PauseBtn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
 button_pressed = true
 text = "||"
@@ -103,41 +119,55 @@ text = "||"
 [node name="Speed1Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
 text = "1"
 
 [node name="Speed2Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
 text = "2"
 
 [node name="Speed3Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
 text = "3"
 
 [node name="Speed4Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
 text = "4"
 
 [node name="Speed5Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
 text = "5"
 
 [node name="LangBtn" type="Button" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 text = "EN"
 
 [node name="DebugBtn" type="Button" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
 text = "F1 Debug"
 
 [node name="MapModePanel" type="PanelContainer" parent="."]
@@ -162,6 +192,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
 toggle_mode = true
 button_pressed = true
 text = ""
@@ -170,6 +201,7 @@ text = ""
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
 toggle_mode = true
 text = ""
 
@@ -177,6 +209,7 @@ text = ""
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
 toggle_mode = true
 text = ""
 

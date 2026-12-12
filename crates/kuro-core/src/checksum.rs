@@ -1,0 +1,101 @@
+//! Deterministic BLAKE3 checksum covering every persistent column of `WorldState` (R-07).
+
+use crate::WorldState;
+
+impl WorldState {
+    /// Computes the deterministic BLAKE3 checksum strictly over all persistent simulation state.
+    /// UI/session fields (`map_mode`, `observe_mode`, etc.) are excluded by construction.
+    pub fn compute_checksum(&self) -> [u8; 32] {
+        let mut h = blake3::Hasher::new();
+        h.update(&self.date.day_index.to_le_bytes());
+        h.update(&self.tick_count.to_le_bytes());
+        h.update(&self.world_seed.to_le_bytes());
+
+        h.update(&(self.nations.len() as u64).to_le_bytes());
+        for &v in &self.nations.money {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.nations.material {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.nations.manpower {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.nations.stability_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.nations.political_power {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.nations.tax_rate_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.nations.conscription_bp {
+            h.update(&v.to_le_bytes());
+        }
+
+        h.update(&(self.states.len() as u64).to_le_bytes());
+        for &v in &self.states.owner {
+            h.update(&v.0.to_le_bytes());
+        }
+        for &v in &self.states.capital {
+            h.update(&v.0.to_le_bytes());
+        }
+        for &v in &self.states.population {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.states.control_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.states.civ_factories {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.states.mil_factories {
+            h.update(&v.to_le_bytes());
+        }
+        h.update(&self.states.infra_level);
+        for &b in &self.states.is_active_control {
+            h.update(&[u8::from(b)]);
+        }
+        h.update(&(self.states.active_control_states.len() as u64).to_le_bytes());
+        for &st in &self.states.active_control_states {
+            h.update(&st.0.to_le_bytes());
+        }
+
+        h.update(&(self.locations.len() as u64).to_le_bytes());
+        for &v in &self.locations.owner {
+            h.update(&v.0.to_le_bytes());
+        }
+        for &v in &self.locations.controller {
+            h.update(&v.0.to_le_bytes());
+        }
+        for &v in &self.locations.state_id {
+            h.update(&v.0.to_le_bytes());
+        }
+        for &v in &self.locations.supply_bp {
+            h.update(&v.to_le_bytes());
+        }
+        h.update(&self.locations.fort_level);
+        h.update(&self.locations.infra_level);
+        for &b in &self.locations.impassable {
+            h.update(&[u8::from(b)]);
+        }
+        h.update(&self.locations.active_flags);
+        h.update(&(self.locations.active_locations.len() as u64).to_le_bytes());
+        for &loc in &self.locations.active_locations {
+            h.update(&loc.0.to_le_bytes());
+        }
+
+        *h.finalize().as_bytes()
+    }
+
+    pub fn compute_checksum_short_hex(&self) -> String {
+        let bytes = self.compute_checksum();
+        let mut out = String::with_capacity(16);
+        for b in bytes.iter().take(8) {
+            use std::fmt::Write;
+            let _ = write!(&mut out, "{b:02x}");
+        }
+        out
+    }
+}

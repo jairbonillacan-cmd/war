@@ -1,4 +1,5 @@
 use super::*;
+use kuro_types::MapMode;
 
 #[test]
 fn peaceful_locations_sleep_and_do_zero_daily_work() {
@@ -54,7 +55,9 @@ fn world_step_day_matches_golden_checksum() {
     }
     assert_eq!(w1.compute_checksum(), w2.compute_checksum());
     assert_eq!(w1.date.to_string(), "1909-12-30");
-    assert_eq!(w1.compute_checksum_short_hex(), "cf9590a276db074e");
+    // Updated for R-07 (full persistent-state checksum) + R-16 (impassable supply=0):
+    // previous golden was "cf9590a276db074e".
+    assert_eq!(w1.compute_checksum_short_hex(), "98e40dd32ebafd9f");
 }
 
 /// Toggling UI/session flags (`map_mode`, `observe_mode`) MUST NEVER alter the simulation checksum.
@@ -140,6 +143,8 @@ fn mexico_scenario_loads_all_32_states_8_blocs_3_modes_and_inspector() {
     assert!(cat_res.is_ok(), "Failed to load data catalog: {cat_res:?}");
 
     if let (Ok(map), Ok(catalog)) = (map_res, cat_res) {
+        let strict = WorldState::try_new_from_scenario(&map, &catalog);
+        assert!(strict.is_ok(), "strict scenario load failed: {strict:?}");
         let world = WorldState::new_from_scenario(&map, &catalog);
         assert_eq!(world.states.len(), 32);
         assert_eq!(world.nations.len(), 8);

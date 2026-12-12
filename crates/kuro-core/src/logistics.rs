@@ -17,6 +17,7 @@ pub struct LogisticsView<'a> {
     pub loc_controller: &'a [NationId],
     pub loc_state: &'a [StateId],
     pub loc_infra: &'a [u8],
+    pub loc_impassable: &'a [bool],
     pub loc_supply_bp: &'a mut [u16],
     pub loc_active_flags: &'a mut [u8],
     pub active_locations: &'a mut Vec<LocationId>,
@@ -36,12 +37,16 @@ pub fn step_logistics(view: &mut LogisticsView<'_>) -> usize {
     let loc_controller = view.loc_controller;
     let loc_state = view.loc_state;
     let loc_infra = view.loc_infra;
+    let loc_impassable = view.loc_impassable;
     let loc_supply_bp = &*view.loc_supply_bp;
     let state_control_bp = view.state_control_bp;
     let state_cap = state_control_bp.len().saturating_sub(1);
 
-    let compute_loc = |loc: LocationId| -> (usize, u16, bool, bool) {
+    let compute_loc = |loc: LocationId| -> (usize, u16, bool, bool, bool) {
         let idx = loc.0 as usize;
+        if loc_impassable[idx] {
+            return (idx, 0, true, false, true);
+        }
         let occupied = loc_owner[idx] != loc_controller[idx];
         let s = (loc_state[idx].0 as usize).min(state_cap);
         let control_bonus = state_control_bp[s] / 10; // up to +1_000 bp
@@ -66,11 +71,11 @@ pub fn step_logistics(view: &mut LogisticsView<'_>) -> usize {
         };
 
         let supply_converged = next == target_bp;
-        (idx, next, supply_converged, occupied)
+        (idx, next, supply_converged, occupied, false)
     };
 
     // Gather-Compute phase: parallel above PAR_THRESHOLD, preserving exact deterministic order.
-    let updates: Vec<(usize, u16, bool, bool)> = if active_len >= PAR_THRESHOLD {
+    let updates: Vec<(usize, u16, bool, bool, bool)> = if active_len >= PAR_THRESHOLD {
         view.active_locations
             .par_iter()
             .map(|&loc| compute_loc(loc))
@@ -83,8 +88,12 @@ pub fn step_logistics(view: &mut LogisticsView<'_>) -> usize {
     };
 
     // Ordered Scatter phase: update supply and put converged peaceful locations back to sleep.
-    for (idx, next_supply, supply_converged, occupied) in updates {
+    for (idx, next_supply, supply_converged, occupied, impassable) in updates {
         view.loc_supply_bp[idx] = next_supply;
+        if impassable {
+            view.loc_active_flags[idx] = 0;
+            continue;
+        }
         if supply_converged {
             view.loc_active_flags[idx] &= !ACTIVE_SUPPLY;
         }

@@ -40,6 +40,16 @@ impl PathfindWorkspace {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn allocated_nodes(&self) -> usize {
+        self.nodes.len()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_generation_for_test(&mut self, generation: u32) {
+        self.generation = generation;
+    }
+
     fn prepare(&mut self, node_count: usize) -> u32 {
         if self.nodes.len() < node_count {
             self.nodes.resize(node_count, NodeState::default());
@@ -96,20 +106,15 @@ impl MapGraphCsr {
                 total_cost: 0,
             });
         }
-        if !can_enter(goal, 0) {
-            return None;
-        }
 
         let gen = ws.prepare(n);
-        let goal_x = self.node_x[g];
-        let goal_y = self.node_y[g];
         let goal_lm = self
             .landmark_dist
             .get(g)
             .copied()
             .unwrap_or([u32::MAX; NUM_LANDMARKS]);
 
-        let h_start = self.admissible_heuristic(s, goal_x, goal_y, goal_lm);
+        let h_start = self.admissible_heuristic(s, goal_lm);
 
         ws.nodes[s] = NodeState {
             seen_gen: gen,
@@ -132,9 +137,6 @@ impl MapGraphCsr {
                 let mut cur = g as u32;
                 while cur != u32::MAX {
                     rev_path.push(LocationId(cur));
-                    if cur == start.0 {
-                        break;
-                    }
                     cur = ws.nodes[cur as usize].came_from;
                 }
                 rev_path.reverse();
@@ -166,7 +168,7 @@ impl MapGraphCsr {
                     node_v.seen_gen = gen;
                     node_v.g_score = tentative_g;
                     node_v.came_from = u_raw;
-                    let h = self.admissible_heuristic(v, goal_x, goal_y, goal_lm);
+                    let h = self.admissible_heuristic(v, goal_lm);
                     let f = tentative_g.saturating_add(h);
                     ws.open.push(Reverse((f, h, next.0)));
                 }
@@ -177,26 +179,19 @@ impl MapGraphCsr {
     }
 
     #[inline]
-    fn admissible_heuristic(
+    pub(crate) fn admissible_heuristic(
         &self,
         node_idx: usize,
-        goal_x: i32,
-        goal_y: i32,
         goal_lm: [u32; NUM_LANDMARKS],
     ) -> u32 {
-        let dx = self.node_x[node_idx].abs_diff(goal_x);
-        let dy = self.node_y[node_idx].abs_diff(goal_y);
-        let mut h = dx.saturating_add(dy).saturating_mul(self.min_edge_cost);
+        let mut h = 0u32;
 
         if let Some(node_lm) = self.landmark_dist.get(node_idx) {
             for k in 0..NUM_LANDMARKS {
                 let du = node_lm[k];
                 let dg = goal_lm[k];
                 if du != u32::MAX && dg != u32::MAX {
-                    let diff = du.abs_diff(dg);
-                    if diff > h {
-                        h = diff;
-                    }
+                    h = h.max(du.abs_diff(dg));
                 }
             }
         }

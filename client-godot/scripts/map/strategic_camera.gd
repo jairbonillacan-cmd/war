@@ -1,32 +1,44 @@
 extends Camera3D
 
-## Strategic Grand Strategy Camera (T-11 / ADR-004):
-## - Smooth WASD / arrow panning and middle/right-mouse drag panning
-## - Zoom-to-cursor scroll wheel driving hybrid 3D (-42 deg) <-> 2D (-85 deg) pitch & shader morph
-## - Clamped Mexico theater bounds + 2-step 3D terrain hover/click picking via KuroBridge
+## Stage A Globe <-> Flat Strategic Grand Strategy Camera (ADR-004):
+## - Focus-centered tangent frame: Earth smoothly rotates/translates beneath (0, 0, 0) for zero deep-zoom jitter
+## - Altitude 0.75 (deep Mexico state close-up) <-> 42.0 (full 3D Planet Earth)
+## - 1:1 MMB drag pan (RMB reserved for Phase 3 army orders), altitude-scaled WASD, multiplicative zoom-to-cursor
 
-const MIN_ALTITUDE: float = 4.5
-const MAX_ALTITUDE: float = 28.5
-const MIN_PITCH_DEG: float = -42.0
-const MAX_PITCH_DEG: float = -85.0
-const BOUND_X: float = 15.8
-const BOUND_Z: float = 10.2
+const GLOBE_RADIUS: float = 20.0
+const MIN_ALTITUDE: float = 0.75
+const MAX_ALTITUDE: float = 42.0
+const DEFAULT_LON_DEG: float = -102.0
+const DEFAULT_LAT_DEG: float = 23.5
+const DEFAULT_ALTITUDE: float = 9.5
+const MIN_LAT_DEG: float = -72.0
+const MAX_LAT_DEG: float = 72.0
+
+const GLOBE_TRANSITION_START_ALT: float = 11.5
+const GLOBE_TRANSITION_END_ALT: float = 27.0
 const SMOOTH_SPEED: float = 11.0
 const DRAG_CLICK_THRESHOLD_PX: float = 6.0
+const ZOOM_IN_FACTOR: float = 0.82
+const ZOOM_OUT_FACTOR: float = 1.2195122
 
 @export var map_renderer_path: NodePath
 
 var _map_renderer: Node3D = null
-var _target_pos: Vector3 = Vector3(1.5, 0.0, 0.6)
-var _current_pos: Vector3 = Vector3(1.5, 0.0, 0.6)
-var _target_altitude: float = 19.0
-var _current_altitude: float = 19.0
+var _target_lon_deg: float = DEFAULT_LON_DEG
+var _current_lon_deg: float = DEFAULT_LON_DEG
+var _target_lat_deg: float = DEFAULT_LAT_DEG
+var _current_lat_deg: float = DEFAULT_LAT_DEG
+var _target_altitude: float = DEFAULT_ALTITUDE
+var _current_altitude: float = DEFAULT_ALTITUDE
 
 var _is_panning: bool = false
-var _pan_anchor_world: Vector3 = Vector3.ZERO
+var _pan_has_anchor: bool = false
+var _pan_anchor_geo: Vector2 = Vector2.ZERO
 var _left_press_pos: Vector2 = Vector2.ZERO
 var _left_pressed: bool = false
 var _last_hover_loc: int = -2
+var _pending_hover_pos: Vector2 = Vector2.ZERO
+var _hover_dirty: bool = false
 var _console_open: bool = false
 
 func _ready() -> void:
@@ -36,47 +48,129 @@ func _ready() -> void:
 
 func set_console_open(is_open: bool) -> void:
 	_console_open = is_open
+	if is_open:
+		_reset_pointer_state()
+
+func set_view_geo_immediate(lon_deg: float, lat_deg: float, altitude: float) -> void:
+	var wrapped_lon := _wrap_lon_deg(lon_deg)
+	var clamped_lat := clampf(lat_deg, MIN_LAT_DEG, MAX_LAT_DEG)
+	var clamped_alt := clampf(altitude, MIN_ALTITUDE, MAX_ALTITUDE)
+	_target_lon_deg = wrapped_lon
+	_current_lon_deg = wrapped_lon
+	_target_lat_deg = clamped_lat
+	_current_lat_deg = clamped_lat
+	_target_altitude = clamped_alt
+	_current_altitude = clamped_alt
+	_apply_camera_transform()
+
+## Compatibility helper mapping legacy Mexico plane XZ offsets into geographic lon/lat.
+func set_view_immediate(target_xz: Vector3, altitude: float) -> void:
+	var lon_deg := DEFAULT_LON_DEG + target_xz.x
+	var lat_deg := DEFAULT_LAT_DEG - target_xz.z
+	set_view_geo_immediate(lon_deg, lat_deg, altitude)
+
+func get_focus_lon_deg() -> float:
+	return _current_lon_deg
+
+func get_focus_lat_deg() -> float:
+	return _current_lat_deg
+
+func get_altitude() -> float:
+	return _current_altitude
+
+func get_globe_factor() -> float:
+	return globe_factor_for_altitude(_current_altitude)
+
+static func _wrap_lon_deg(lon_deg: float) -> float:
+	var wrapped := fmod(lon_deg + 180.0, 360.0)
+	if wrapped < 0.0:
+		wrapped += 360.0
+	return wrapped - 180.0
+
+static func globe_factor_for_altitude(alt: float) -> float:
+	return smoothstep(GLOBE_TRANSITION_START_ALT, GLOBE_TRANSITION_END_ALT, alt)
+
+static func pitch_deg_for_altitude(alt: float) -> float:
+	if alt >= 26.0:
+		return -90.0
+	if alt >= 12.0:
+		return lerpf(-76.0, -90.0, smoothstep(12.0, 26.0, alt))
+	return lerpf(-54.0, -76.0, smoothstep(MIN_ALTITUDE, 12.0, alt))
+
+static func _camera_pose_for_altitude(alt: float) -> Transform3D:
+	var pitch_deg := pitch_deg_for_altitude(alt)
+	var pitch_rad := deg_to_rad(pitch_deg)
+	var back_dist := 0.0 if pitch_deg <= -89.9 else (alt / maxf(0.15, tan(-pitch_rad)))
+	var cam_pos := Vector3(0.0, alt, back_dist)
+	return Transform3D(Basis.from_euler(Vector3(pitch_rad, 0.0, 0.0)), cam_pos)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_reset_pointer_state()
+
+func _reset_pointer_state() -> void:
+	_is_panning = false
+	_pan_has_anchor = false
+	_left_pressed = false
+	_hover_dirty = false
 
 func _process(delta: float) -> void:
 	if not _console_open:
 		_handle_keyboard_pan(delta)
 
-	var t := clampf(delta * SMOOTH_SPEED, 0.0, 1.0)
-	_current_pos = _current_pos.lerp(_target_pos, t)
+	# Frame-rate independent exponential smoothing with shortest-arc longitude wrapping (G-04).
+	var t := 1.0 - exp(-SMOOTH_SPEED * maxf(delta, 0.0))
 	_current_altitude = lerpf(_current_altitude, _target_altitude, t)
+	var dlon := _wrap_lon_deg(_target_lon_deg - _current_lon_deg)
+	_current_lon_deg = _wrap_lon_deg(_current_lon_deg + dlon * t)
+	_current_lat_deg = clampf(lerpf(_current_lat_deg, _target_lat_deg, t), MIN_LAT_DEG, MAX_LAT_DEG)
 	_apply_camera_transform()
+
+	# Coalesced once-per-frame hover pick + clear hover when cursor rests over UI (G-10, G-13).
+	if not _console_open and not _is_panning:
+		var vp := get_viewport()
+		if vp != null and vp.gui_get_hovered_control() != null:
+			_hover_dirty = false
+			if _last_hover_loc != -1:
+				_last_hover_loc = -1
+				UiStore.set_hover_location(-1)
+		elif _hover_dirty:
+			_hover_dirty = false
+			var loc_id := _pick_screen_pos(_pending_hover_pos)
+			if loc_id != _last_hover_loc:
+				_last_hover_loc = loc_id
+				UiStore.set_hover_location(loc_id)
 
 func _handle_keyboard_pan(delta: float) -> void:
 	var move := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		move.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		move.y += 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		move.y -= 1.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		move.x -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		move.x += 1.0
 	if move.length_squared() > 0.0:
 		move = move.normalized()
-		var speed := _current_altitude * 0.95
-		_target_pos.x = clampf(_target_pos.x + move.x * speed * delta, -BOUND_X, BOUND_X)
-		_target_pos.z = clampf(_target_pos.z + move.y * speed * delta, -BOUND_Z, BOUND_Z)
+		var deg_per_sec := clampf((_current_altitude / GLOBE_RADIUS) * 44.0, 2.2, 95.0)
+		var cos_lat := maxf(cos(deg_to_rad(_current_lat_deg)), 0.25)
+		_target_lon_deg = _wrap_lon_deg(_target_lon_deg + (move.x * deg_per_sec / cos_lat) * delta)
+		_target_lat_deg = clampf(_target_lat_deg + move.y * deg_per_sec * delta, MIN_LAT_DEG, MAX_LAT_DEG)
 
 func _apply_camera_transform() -> void:
-	var zoom_progress := clampf(
-		(_current_altitude - MIN_ALTITUDE) / (MAX_ALTITUDE - MIN_ALTITUDE),
-		0.0,
-		1.0
-	)
-	var pitch_deg := lerpf(MIN_PITCH_DEG, MAX_PITCH_DEG, zoom_progress)
-	var pitch_rad := deg_to_rad(pitch_deg)
-	var back_dist := _current_altitude / maxf(0.15, tan(-pitch_rad))
+	var pose := _camera_pose_for_altitude(_current_altitude)
+	position = pose.origin
+	basis = pose.basis
 
-	position = Vector3(_current_pos.x, _current_altitude, _current_pos.z + back_dist)
-	rotation = Vector3(pitch_rad, 0.0, 0.0)
-
-	if _map_renderer != null and _map_renderer.has_method("set_zoom_progress"):
-		_map_renderer.call("set_zoom_progress", zoom_progress)
+	if _map_renderer != null and _map_renderer.has_method("set_camera_view"):
+		_map_renderer.call(
+			"set_camera_view",
+			_current_lon_deg,
+			_current_lat_deg,
+			_current_altitude,
+			globe_factor_for_altitude(_current_altitude)
+		)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _console_open:
@@ -85,15 +179,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			_zoom_to_cursor(mb.position, -2.4)
+			_zoom_to_cursor(mb.position, ZOOM_IN_FACTOR)
 			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			_zoom_to_cursor(mb.position, 2.4)
+			_zoom_to_cursor(mb.position, ZOOM_OUT_FACTOR)
 			get_viewport().set_input_as_handled()
-		elif mb.button_index == MOUSE_BUTTON_MIDDLE or mb.button_index == MOUSE_BUTTON_RIGHT:
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
 			_is_panning = mb.pressed
 			if _is_panning:
-				_pan_anchor_world = _ray_plane_hit(mb.position)
+				_target_lon_deg = _current_lon_deg
+				_target_lat_deg = _current_lat_deg
+				_target_altitude = _current_altitude
+				_pan_anchor_geo = _pick_screen_to_lon_lat(mb.position)
+				_pan_has_anchor = not is_nan(_pan_anchor_geo.x)
+			else:
+				_pan_has_anchor = false
 			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
@@ -109,43 +209,86 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _is_panning:
-			var cur_hit := _ray_plane_hit(mm.position)
-			var delta_world := _pan_anchor_world - cur_hit
-			_target_pos.x = clampf(_target_pos.x + delta_world.x, -BOUND_X, BOUND_X)
-			_target_pos.z = clampf(_target_pos.z + delta_world.z, -BOUND_Z, BOUND_Z)
+			_handle_mmb_drag(mm)
 			get_viewport().set_input_as_handled()
 		else:
-			var loc_id := _pick_screen_pos(mm.position)
-			if loc_id != _last_hover_loc:
-				_last_hover_loc = loc_id
-				UiStore.set_hover_location(loc_id)
+			_pending_hover_pos = mm.position
+			_hover_dirty = true
 
-func _zoom_to_cursor(screen_pos: Vector2, altitude_delta: float) -> void:
-	var before_hit := _ray_plane_hit(screen_pos)
-	var next_alt := clampf(_target_altitude + altitude_delta, MIN_ALTITUDE, MAX_ALTITUDE)
+func _handle_mmb_drag(mm: InputEventMouseMotion) -> void:
+	if _pan_has_anchor:
+		var cur_geo := _pick_screen_to_lon_lat(mm.position)
+		if not is_nan(cur_geo.x):
+			var dlon := _wrap_lon_deg(_pan_anchor_geo.x - cur_geo.x)
+			var dlat := _pan_anchor_geo.y - cur_geo.y
+			_current_lon_deg = _wrap_lon_deg(_current_lon_deg + dlon)
+			_current_lat_deg = clampf(_current_lat_deg + dlat, MIN_LAT_DEG, MAX_LAT_DEG)
+			_target_lon_deg = _current_lon_deg
+			_target_lat_deg = _current_lat_deg
+			_apply_camera_transform()
+			return
+
+	# Graceful fallback when dragging off the 3D globe limb into space.
+	var deg_per_px := clampf((_current_altitude / GLOBE_RADIUS) * 0.085, 0.008, 0.22)
+	var cos_lat := maxf(cos(deg_to_rad(_current_lat_deg)), 0.25)
+	_current_lon_deg = _wrap_lon_deg(_current_lon_deg - (mm.relative.x * deg_per_px / cos_lat))
+	_current_lat_deg = clampf(_current_lat_deg + mm.relative.y * deg_per_px, MIN_LAT_DEG, MAX_LAT_DEG)
+	_target_lon_deg = _current_lon_deg
+	_target_lat_deg = _current_lat_deg
+	_apply_camera_transform()
+
+## Multiplicative zoom-to-cursor keeping hovered geographic (lon, lat) locked under the pointer.
+func _zoom_to_cursor(screen_pos: Vector2, zoom_factor: float) -> void:
+	var next_alt := clampf(_target_altitude * zoom_factor, MIN_ALTITUDE, MAX_ALTITUDE)
 	if is_equal_approx(next_alt, _target_altitude):
 		return
-	var zoom_ratio := (next_alt - _target_altitude) / maxf(1.0, _target_altitude)
+	var before_geo := _pick_screen_to_lon_lat_at(screen_pos, _target_lon_deg, _target_lat_deg, _target_altitude)
+	if not is_nan(before_geo.x):
+		var cand_lon := _target_lon_deg
+		var cand_lat := _target_lat_deg
+		for _pass in range(2):
+			var after_geo := _pick_screen_to_lon_lat_at(screen_pos, cand_lon, cand_lat, next_alt)
+			if is_nan(after_geo.x):
+				break
+			cand_lon = _wrap_lon_deg(cand_lon + _wrap_lon_deg(before_geo.x - after_geo.x))
+			cand_lat = clampf(cand_lat + (before_geo.y - after_geo.y), MIN_LAT_DEG, MAX_LAT_DEG)
+		_target_lon_deg = cand_lon
+		_target_lat_deg = cand_lat
 	_target_altitude = next_alt
-	# Pull camera target toward cursor world point when zooming in.
-	var offset := before_hit - _target_pos
-	_target_pos.x = clampf(_target_pos.x - offset.x * zoom_ratio * 0.55, -BOUND_X, BOUND_X)
-	_target_pos.z = clampf(_target_pos.z - offset.z * zoom_ratio * 0.55, -BOUND_Z, BOUND_Z)
 
-func _ray_plane_hit(screen_pos: Vector2) -> Vector3:
+func _screen_ray_at_altitude(screen_pos: Vector2, alt: float) -> Array:
+	var vp := get_viewport()
+	if vp == null:
+		return []
+	var vp_size := vp.get_visible_rect().size
+	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
+		return []
+	var ndc_x := (screen_pos.x / vp_size.x) * 2.0 - 1.0
+	var ndc_y := 1.0 - (screen_pos.y / vp_size.y) * 2.0
+	var half_h := tan(deg_to_rad(fov) * 0.5)
+	var half_w := half_h * (vp_size.x / vp_size.y)
+	var local_dir := Vector3(ndc_x * half_w, ndc_y * half_h, -1.0).normalized()
+	var xform := _camera_pose_for_altitude(alt)
+	var world_dir := (xform.basis * local_dir).normalized()
+	return [xform.origin, world_dir]
+
+func _pick_screen_to_lon_lat_at(screen_pos: Vector2, focus_lon_deg: float, focus_lat_deg: float, alt: float) -> Vector2:
+	if _map_renderer == null or not _map_renderer.has_method("pick_ray_at_view"):
+		return Vector2(NAN, NAN)
+	var ray := _screen_ray_at_altitude(screen_pos, alt)
+	if ray.size() != 2:
+		return Vector2(NAN, NAN)
+	return _map_renderer.call("pick_ray_at_view", ray[0], ray[1], focus_lon_deg, focus_lat_deg, globe_factor_for_altitude(alt))
+
+func _pick_screen_to_lon_lat(screen_pos: Vector2) -> Vector2:
+	if _map_renderer == null or not _map_renderer.has_method("pick_world_ray_to_lon_lat"):
+		return Vector2(NAN, NAN)
 	var origin := project_ray_origin(screen_pos)
 	var dir := project_ray_normal(screen_pos)
-	if dir.y >= -0.0001:
-		return _target_pos
-	var t := -origin.y / dir.y
-	return origin + dir * maxf(0.0, t)
+	return _map_renderer.call("pick_world_ray_to_lon_lat", origin, dir)
 
 func _pick_screen_pos(screen_pos: Vector2) -> int:
-	if _map_renderer == null or not _map_renderer.has_method("pick_world_ray_to_uv"):
+	var geo := _pick_screen_to_lon_lat(screen_pos)
+	if is_nan(geo.x) or is_nan(geo.y):
 		return -1
-	var origin := project_ray_origin(screen_pos)
-	var dir := project_ray_normal(screen_pos)
-	var uv: Vector2 = _map_renderer.call("pick_world_ray_to_uv", origin, dir)
-	if uv.x < 0.0 or uv.x > 1.0 or uv.y < 0.0 or uv.y > 1.0:
-		return -1
-	return UiStore.pick_location_at_uv(uv.x, uv.y)
+	return UiStore.pick_location_at_lon_lat(geo.x, geo.y)

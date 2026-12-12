@@ -9,10 +9,10 @@
 
 [sub_resource type="Environment" id="Environment_kuro"]
 background_mode = 1
-background_color = Color(0.05, 0.09, 0.145, 1)
+background_color = Color(0.0157, 0.0275, 0.0588, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.78, 0.84, 0.92, 1)
-ambient_light_energy = 0.65
+ambient_light_color = Color(0.88, 0.92, 0.98, 1)
+ambient_light_energy = 0.68
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -27,14 +27,14 @@ script = ExtResource("5_map")
 [node name="StrategicCamera" type="Camera3D" parent="."]
 unique_name_in_owner = true
 fov = 45.0
-near = 0.2
-far = 120.0
+near = 0.08
+far = 200.0
 script = ExtResource("6_cam")
 map_renderer_path = NodePath("../MapRenderer")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.848, -0.374, 0.375, 0.0, 0.708, 0.706, -0.530, -0.599, 0.600, 0, 24, 0)
-light_energy = 1.15
+transform = Transform3D(0.883, -0.436, 0.175, 0.0, 0.375, 0.927, -0.469, -0.819, 0.331, 0, 32, 0)
+light_energy = 0.72
 
 [node name="UiLayer" type="CanvasLayer" parent="."]
 

@@ -12,5 +12,8 @@ kuro-data.workspace = true
 kuro-map.workspace = true
 kuro-types.workspace = true
 
+[dev-dependencies]
+proptest.workspace = true
+
 [lints]
 workspace = true

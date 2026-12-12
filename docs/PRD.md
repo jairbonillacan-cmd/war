@@ -28,7 +28,7 @@ Total Horizon synthesizes proven GSG strengths while actively rejecting bloat:
 
 | Dimension | Exact `v0.1` Scope (Locked) | Deferred Modular Expansions |
 | :--- | :--- | :--- |
-| **Map** | `1` Mexico map: **32 States**, **~80 tactical land locations**, **~4 Sierra Madre impassables** | `v0.2`: ~195 locs + 30 sea zones · `v1.0`: World (~15k locs) |
+| **Map** | Dual-resolution **3D Globe ↔ Flat Map**: **Simple World (`196` Natural Earth nations)** + **High-Detail Mexico Inset (`32` States, `80` playable locs, `4` Sierra Madre impassables = `84`; `280` unified LUT)** | `v0.2`: ~195 Mexico locs + 30 sea zones · `v1.0`: Full playable World (~15k locs) |
 | **Scenario** | `1` polished scenario: ***Fragmented Mexico (8 Regional Blocs with unique traits)*** | `v0.2`: *United Mexico*, *1910 Revolution*, *32 Free States* |
 | **Map Modes** | `3` (`Political`, `Terrain`, `Supply`) | `v0.2`: `6` (+ `Control`, `Economy`, `Population`) |
 | **Warfare Domain** | `1` (**Land Warfare** polished end-to-end) | `v0.3`: Air & Coastal Naval · `v1.0`: Nuclear / Cyber / Orbital |
@@ -75,11 +75,11 @@ flowchart LR
 
 ## 5. Functional Requirements (`FR-01`..`FR-08`)
 
-### `FR-01` — Hybrid 3D ↔ 2D Mexico Map (`ADR-003`, `ADR-004`)
-- Real Godot 4 `Node3D` terrain mesh with subtle heightmap relief that flattens smoothly into a crisp 2D political map via `zoom_progress` (`0.0 → 1.0`).
-- Imperator/Intel 2-texture indirection (`map_ids.r16ui` → 3-row RGBA8 `Color LUT`: Primary, Secondary occupation stripes, Highlight mask) + precomputed SDF borders (`fwidth()`).
-- O(1) lock-free location picking via `KuroBridge::pick_location_at_uv(u, v)` reading immutable `Arc<MapStaticData>` (OpenVic pattern).
-- **3 instant map modes (Keys `1`–`3`):** `Political`, `Terrain`, `Supply`. Map labels recalculate ONLY on `labels_version` change (Victoria 3 DD #76 lesson).
+### `FR-01` — 3D Globe ↔ Flat Map + Simple World + High-Detail Mexico Inset (`ADR-003`, `ADR-004`)
+- Real Godot 4 `Node3D` focus-centered tangent surface transitioning smoothly between a full 3D Earth globe (`196` Natural Earth nations) and a flat tactical Mexico inset (`32` states, `84` locations), with subtle vertex relief and crisp fragment-level hillshade.
+- Unified Imperator/Intel 2-texture indirection (`world_ids.png` + `map_ids.png` → `280 × 3` RGBA8 `Color LUT`: Primary, Secondary occupation stripes, Highlight/impassable mask) + dual precomputed SDF borders (`fwidth()`).
+- O(1) lock-free unified geographic picking via `KuroBridge::pick_location_at_lon_lat(lon_deg, lat_deg)` (and `pick_location_at_uv(u, v)`) reading immutable `Arc<MapStaticData>` with `±180°` wrapping and foreign country inspection.
+- **3 instant map modes (Keys `1`–`3`):** `Political`, `Terrain`, `Supply`. **3-tier cached map labels** (Tier 0 Globe nations, Tier 1 8 Mexican Blocs, Tier 2 32 Mexican States) recalculate ONLY on `labels_version` change (Victoria 3 DD #76 lesson).
 
 ### `FR-02` — Polished Land Warfare, Combat Forecast, and Logistics (`ADR-005`)
 - **Operational Corps (`CorpsId`):** 3–5 brigades (`Infantry`, `Artillery`, `Armor`). Direct orders (right-click / Shift-queue) + simple Assisted Frontline (`Defend` / `Attack`) with clear war border ribbons.
@@ -144,7 +144,7 @@ flowchart LR
 ## 7. Lean MVP `v0.1` Definition of Done
 
 `v0.1` ships when ALL 5 conditions are proven empirically:
-1. Real 3D ↔ 2D Mexico map (32 States, ~80 organic locations, ~4 impassables) runs at `>= 60–120 FPS` with 3 map modes and O(1) picking.
+1. Real 3D Globe ↔ Flat Map (196 Simple World nations + High-Detail Mexico inset: 32 States, 80 playable locations, 4 impassables; 280 unified LUT) runs at `>= 60–120 FPS` with subtle fragment hillshade, 3 map modes, 3-tier cached labels, and O(1) geographic picking.
 2. All 8 Regional Blocs play distinctly via `.ron` traits; player can construct all 4 buildings, enact all 3 laws, research all 10 tech nodes (including repeatable `2100+`), and design + produce custom weapon models.
 3. Hover Combat Forecast, encirclement surrenders, rail/hub supply, EU5 State Capital auto-capture, External Market trading, all 18 Mexican events, and State-annexing Peace Treaties work end-to-end.
 4. Read-only `kuro-ai` plays a credible 20-year campaign with zero strobing and zero hidden cheats.

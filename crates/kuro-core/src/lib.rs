@@ -8,15 +8,22 @@
 //! - `WorldState` contains strictly deterministic simulation state (zero UI/session/catalog fields).
 //! - Internal subsystems operate exclusively through zero-cost Split Borrow Table Views.
 
+mod checksum;
+mod commands;
 pub mod economy;
 mod invariants;
 pub mod logistics;
 pub mod lut;
+pub mod map_views;
 pub mod modifiers;
 pub mod session;
 pub mod tables;
 
-pub use economy::{step_economy, EconomyView};
+pub use commands::{apply_sim_command, SimCommandOutcome};
+pub use economy::{
+    step_daily_active_control, step_economy, step_monthly_nation_economy, DailyControlView,
+    EconomyView,
+};
 pub use logistics::{step_logistics, LogisticsView};
 pub use lut::{build_color_lut_rgba8, build_map_labels, build_selected_location_view};
 pub use modifiers::{flush_dirty_modifiers, ModifierCacheView};
@@ -28,7 +35,7 @@ pub use tables::{
 
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{LocationId, MapMode, NationId, SimCommand, SimDate, StateId};
+use kuro_types::{LocationId, NationId, SimDate, StateId};
 use serde::{Deserialize, Serialize};
 
 /// Threshold above which `rayon` parallelism activates (avoids fork-join overhead on small maps).
@@ -68,29 +75,55 @@ impl WorldState {
     }
 
     /// Initializes the *Fragmented Mexico* 8-Bloc scenario from `MapStaticData` and `DataCatalog` (`T-12`).
+    /// Falls back to `new_phase0_demo` only when `catalog.scenarios` is invalid or empty.
     pub fn new_from_scenario(map: &MapStaticData, catalog: &DataCatalog) -> Self {
-        let Some(scenario) = catalog.scenarios.first() else {
-            return Self::new_phase0_demo(map);
-        };
+        Self::try_new_from_scenario(map, catalog).unwrap_or_else(|_| Self::new_phase0_demo(map))
+    }
+
+    /// Strict scenario initializer returning an error on unknown `state_keys` or out-of-bounds `nation_id`.
+    pub fn try_new_from_scenario(
+        map: &MapStaticData,
+        catalog: &DataCatalog,
+    ) -> Result<Self, String> {
+        let scenario = catalog
+            .scenarios
+            .first()
+            .ok_or_else(|| "catalog contains no starter scenario".to_string())?;
         let n_count = scenario.factions.len().max(1) as u16;
         let mut world = Self::new_from_map(map, n_count, false);
         world.date = SimDate::new(scenario.start_day_index);
 
         for f in &scenario.factions {
             let n = f.nation_id.0 as usize;
-            if n < world.nations.len() {
-                world.nations.money[n] = f.starting_money;
-                world.nations.material[n] = f.starting_material;
-                world.nations.manpower[n] = f.starting_manpower;
-                world.nations.stability_bp[n] = f.stability_bp.min(MAX_BP);
+            if n >= world.nations.len() {
+                return Err(format!(
+                    "scenario faction '{}' has out-of-bounds nation_id {}",
+                    f.key, n
+                ));
             }
+            world.nations.money[n] = f.starting_money;
+            world.nations.material[n] = f.starting_material;
+            world.nations.manpower[n] = f.starting_manpower;
+            world.nations.stability_bp[n] = f.stability_bp.min(MAX_BP);
             for st_key in &f.state_keys {
-                if let Some(sid) = map.find_state_by_key(st_key) {
-                    let s = sid.0 as usize;
-                    if s < world.states.len() {
-                        world.states.owner[s] = f.nation_id;
-                    }
+                let sid = map.find_state_by_key(st_key).ok_or_else(|| {
+                    format!(
+                        "scenario faction '{}' references unknown state '{st_key}'",
+                        f.key
+                    )
+                })?;
+                let s = sid.0 as usize;
+                if s >= world.states.len() {
+                    return Err(format!("state '{st_key}' id {s} out of bounds"));
                 }
+                world.states.owner[s] = f.nation_id;
+            }
+            let cap_s = f.capital_state.0 as usize;
+            if cap_s >= world.states.len() || world.states.owner[cap_s] != f.nation_id {
+                return Err(format!(
+                    "faction '{}' capital_state {} is not owned by that faction",
+                    f.key, cap_s
+                ));
             }
         }
 
@@ -101,8 +134,7 @@ impl WorldState {
             world.locations.owner[i] = owner;
             world.locations.controller[i] = owner;
 
-            let loc_id = LocationId(i as u32);
-            if map.graph.is_node_impassable(loc_id) {
+            if world.locations.impassable[i] {
                 world.locations.supply_bp[i] = 0;
             } else {
                 let is_cap = map.loc_is_capital.get(i).copied().unwrap_or(false);
@@ -124,7 +156,7 @@ impl WorldState {
             }
         }
         world.mark_all_modifiers_dirty();
-        world
+        Ok(world)
     }
 
     /// Initializes deterministic SoA tables from immutable `MapStaticData`.
@@ -171,6 +203,7 @@ impl WorldState {
         let mut loc_supply_bp = Vec::with_capacity(loc_count);
         let mut loc_fort = Vec::with_capacity(loc_count);
         let mut loc_infra = Vec::with_capacity(loc_count);
+        let mut loc_impassable = Vec::with_capacity(loc_count);
         let mut loc_active_flags = Vec::with_capacity(loc_count);
         let mut active_locations = Vec::new();
 
@@ -178,14 +211,19 @@ impl WorldState {
             let sid = map.loc_state.get(i).copied().unwrap_or(StateId(0));
             let s_idx = (sid.0 as usize).min(state_count - 1);
             let owner = state_owner[s_idx];
+            let impass = map.graph.is_node_impassable(LocationId(i as u32));
             loc_owner.push(owner);
             loc_controller.push(owner);
             loc_state.push(StateId(s_idx as u16));
             let infra = state_infra[s_idx];
             loc_infra.push(infra);
             loc_fort.push(0);
+            loc_impassable.push(impass);
 
-            if seed_active_front && i.is_multiple_of(10) {
+            if impass {
+                loc_supply_bp.push(0);
+                loc_active_flags.push(0);
+            } else if seed_active_front && i.is_multiple_of(10) {
                 // Active supply-converging locations exercising `rayon` logistics (>= PAR_THRESHOLD).
                 loc_supply_bp.push(5_000);
                 loc_active_flags.push(ACTIVE_SUPPLY);
@@ -221,6 +259,7 @@ impl WorldState {
                 supply_bp: loc_supply_bp,
                 fort_level: loc_fort,
                 infra_level: loc_infra,
+                impassable: loc_impassable,
                 active_flags: loc_active_flags,
                 active_locations,
             },
@@ -272,9 +311,38 @@ impl WorldState {
     }
 
     /// Advances the simulation by one deterministic day using disjoint Split Borrow Views.
+    /// Order: daily control recovery -> wake dependent locations -> flush dirty modifiers ->
+    /// monthly economy (uses up-to-date modifiers) -> daily logistics.
     pub fn step_day(&mut self) -> StepMetrics {
         self.date = self.date.next_day();
         self.tick_count = self.tick_count.saturating_add(1);
+
+        let mut ctrl_view = DailyControlView {
+            state_owner: &self.states.owner,
+            state_control_bp: &mut self.states.control_bp,
+            state_infra_level: &self.states.infra_level,
+            state_active_control: &mut self.states.active_control_states,
+            state_is_active_control: &mut self.states.is_active_control,
+            state_mods_dirty: &mut self.state_mods.dirty,
+            nation_stability_bp: &self.nations.stability_bp,
+        };
+        let (active_states_processed, changed_states) = step_daily_active_control(&mut ctrl_view);
+
+        if !changed_states.is_empty() {
+            let mut state_changed = vec![false; self.states.len()];
+            for st in changed_states {
+                if let Some(slot) = state_changed.get_mut(st.0 as usize) {
+                    *slot = true;
+                }
+            }
+            for i in 0..self.locations.len() {
+                let s = self.locations.state_id[i].0 as usize;
+                if state_changed.get(s).copied().unwrap_or(false) {
+                    self.locations
+                        .wake_location(LocationId(i as u32), ACTIVE_SUPPLY);
+                }
+            }
+        }
 
         let mut mod_view = ModifierCacheView {
             nation_stability_bp: &self.nations.stability_bp,
@@ -290,31 +358,34 @@ impl WorldState {
         };
         let modifiers_recomputed = flush_dirty_modifiers(&mut mod_view);
 
-        let mut econ_view = EconomyView {
-            date: self.date,
-            state_owner: &self.states.owner,
-            state_population: &mut self.states.population,
-            state_control_bp: &mut self.states.control_bp,
-            state_infra_level: &self.states.infra_level,
-            state_active_control: &mut self.states.active_control_states,
-            state_is_active_control: &mut self.states.is_active_control,
-            state_mods_dirty: &mut self.state_mods.dirty,
-            state_monthly_tax: &self.state_mods.monthly_tax_income,
-            state_monthly_material: &self.state_mods.monthly_material_output,
-            state_monthly_manpower: &self.state_mods.monthly_manpower_gain,
-            nation_stability_bp: &self.nations.stability_bp,
-            nation_money: &mut self.nations.money,
-            nation_material: &mut self.nations.material,
-            nation_manpower: &mut self.nations.manpower,
-            nation_political_power: &mut self.nations.political_power,
-        };
-        let active_states_processed = step_economy(&mut econ_view);
+        if self.date.is_first_of_month() {
+            let mut econ_view = EconomyView {
+                date: self.date,
+                state_owner: &self.states.owner,
+                state_population: &mut self.states.population,
+                state_control_bp: &mut self.states.control_bp,
+                state_infra_level: &self.states.infra_level,
+                state_active_control: &mut self.states.active_control_states,
+                state_is_active_control: &mut self.states.is_active_control,
+                state_mods_dirty: &mut self.state_mods.dirty,
+                state_monthly_tax: &self.state_mods.monthly_tax_income,
+                state_monthly_material: &self.state_mods.monthly_material_output,
+                state_monthly_manpower: &self.state_mods.monthly_manpower_gain,
+                nation_stability_bp: &self.nations.stability_bp,
+                nation_money: &mut self.nations.money,
+                nation_material: &mut self.nations.material,
+                nation_manpower: &mut self.nations.manpower,
+                nation_political_power: &mut self.nations.political_power,
+            };
+            step_monthly_nation_economy(&mut econ_view);
+        }
 
         let mut logi_view = LogisticsView {
             loc_owner: &self.locations.owner,
             loc_controller: &self.locations.controller,
             loc_state: &self.locations.state_id,
             loc_infra: &self.locations.infra_level,
+            loc_impassable: &self.locations.impassable,
             loc_supply_bp: &mut self.locations.supply_bp,
             loc_active_flags: &mut self.locations.active_flags,
             active_locations: &mut self.locations.active_locations,
@@ -328,128 +399,15 @@ impl WorldState {
             active_locations_processed,
         }
     }
-
-    /// Convenience LUT wrapper for headless benchmarks (`kuro-headless --bench-module lut`).
-    pub fn build_color_lut_rgba8(&self, map_mode: MapMode) -> Vec<u8> {
-        let n = self.locations.len();
-        let mut lut = vec![0u8; n * 3 * 4];
-        let fallback_catalog = DataCatalog::default();
-        for i in 0..n {
-            let primary_rgb = match map_mode {
-                MapMode::Political => {
-                    lut::faction_color_rgb(&fallback_catalog, self.locations.owner[i])
-                }
-                MapMode::Terrain => [150, 165, 110],
-                MapMode::Supply => [72, 168, 96],
-            };
-            let ctrl_rgb = lut::faction_color_rgb(&fallback_catalog, self.locations.controller[i]);
-            let p0 = i * 4;
-            lut[p0] = primary_rgb[0];
-            lut[p0 + 1] = primary_rgb[1];
-            lut[p0 + 2] = primary_rgb[2];
-            lut[p0 + 3] = 255;
-            let p1 = (n + i) * 4;
-            lut[p1] = ctrl_rgb[0];
-            lut[p1 + 1] = ctrl_rgb[1];
-            lut[p1 + 2] = ctrl_rgb[2];
-            lut[p1 + 3] = 255;
-            let p2 = (2 * n + i) * 4;
-            lut[p2 + 3] = 255;
-        }
-        lut
-    }
-
-    /// Computes the deterministic BLAKE3 checksum strictly over simulation-critical state.
-    /// UI/session fields (`map_mode`, `observe_mode`, etc.) are excluded by construction.
-    pub fn compute_checksum(&self) -> [u8; 32] {
-        let mut hasher = blake3::Hasher::new();
-        hasher.update(&self.date.day_index.to_le_bytes());
-        hasher.update(&self.tick_count.to_le_bytes());
-        hasher.update(&self.world_seed.to_le_bytes());
-
-        for &v in &self.nations.money {
-            hasher.update(&v.to_le_bytes());
-        }
-        for &v in &self.nations.material {
-            hasher.update(&v.to_le_bytes());
-        }
-        for &v in &self.nations.manpower {
-            hasher.update(&v.to_le_bytes());
-        }
-        for &v in &self.nations.stability_bp {
-            hasher.update(&v.to_le_bytes());
-        }
-        for &v in &self.nations.political_power {
-            hasher.update(&v.to_le_bytes());
-        }
-        for &v in &self.states.population {
-            hasher.update(&v.to_le_bytes());
-        }
-        for &v in &self.states.control_bp {
-            hasher.update(&v.to_le_bytes());
-        }
-        for &owner in &self.locations.owner {
-            hasher.update(&owner.0.to_le_bytes());
-        }
-        for &ctrl in &self.locations.controller {
-            hasher.update(&ctrl.0.to_le_bytes());
-        }
-        for &supply in &self.locations.supply_bp {
-            hasher.update(&supply.to_le_bytes());
-        }
-        *hasher.finalize().as_bytes()
-    }
-
-    pub fn compute_checksum_short_hex(&self) -> String {
-        let bytes = self.compute_checksum();
-        let mut out = String::with_capacity(16);
-        for b in bytes.iter().take(8) {
-            use std::fmt::Write;
-            let _ = write!(&mut out, "{b:02x}");
-        }
-        out
-    }
-}
-
-/// Side-effect signals emitted by `apply_sim_command` so `kuro-runtime` can bump view versions cleanly.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct SimCommandOutcome {
-    pub log_message: Option<String>,
-    pub lut_dirty: bool,
-    pub labels_dirty: bool,
-}
-
-/// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.
-pub fn apply_sim_command(
-    world: &mut WorldState,
-    _catalog: &DataCatalog,
-    cmd: SimCommand,
-) -> SimCommandOutcome {
-    match cmd {
-        SimCommand::GiveResources { money, material } => {
-            if let Some(m) = world.nations.money.first_mut() {
-                *m = m.saturating_add(money);
-            }
-            if let Some(mat) = world.nations.material.first_mut() {
-                *mat = mat.saturating_add(material);
-            }
-            SimCommandOutcome {
-                log_message: Some(format!(
-                    "[kuro] resources updated: money={} material={}",
-                    world.player_money(),
-                    world.player_material()
-                )),
-                ..SimCommandOutcome::default()
-            }
-        }
-        SimCommand::FireEvent { event_id } => SimCommandOutcome {
-            log_message: Some(format!(
-                "[kuro] event queued: '{event_id}' (full bytecode runtime activates in T-20)"
-            )),
-            ..SimCommandOutcome::default()
-        },
-    }
 }
 
 #[cfg(test)]
+mod proptests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_hardening;
+#[cfg(test)]
+mod tests_lut;
+#[cfg(test)]
+mod tests_world_lut;

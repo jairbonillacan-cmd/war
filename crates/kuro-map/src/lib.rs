@@ -6,10 +6,26 @@
 pub mod graph;
 pub mod loader;
 pub mod pathfind;
+#[cfg(test)]
+mod proptests;
+#[cfg(test)]
+mod tests_loader;
+#[cfg(test)]
+mod tests_loader_validation;
+#[cfg(test)]
+mod tests_pathfind;
+#[cfg(test)]
+mod tests_pathfind_edge;
+#[cfg(test)]
+mod tests_world_overlay;
+pub mod world_overlay;
 
 pub use graph::{MapGraphCsr, BIT_IMPASSABLE, BIT_RAIL, BIT_RIVER, BIT_STRAIT};
 pub use loader::{find_mexico_map_dir, MapLoadError};
 pub use pathfind::{PathResult, PathfindWorkspace};
+pub use world_overlay::{
+    find_world_map_dir, MexicoInsetBounds, WorldCountryMeta, WorldOverlayData,
+};
 
 use kuro_types::{LocationId, MacroRegionId, StateId, TerrainId};
 use serde::{Deserialize, Serialize};
@@ -51,6 +67,8 @@ pub struct MapStaticData {
     pub state_centroid_v_bp: Vec<u32>,
     /// Contiguous CSR adjacency graph for pathfinding and supply propagation.
     pub graph: MapGraphCsr,
+    /// Optional global Simple World overlay (`data/maps/world_mvp/`) for the 3D Globe <-> Flat Map.
+    pub world_overlay: Option<WorldOverlayData>,
 }
 
 impl MapStaticData {
@@ -149,6 +167,7 @@ impl MapStaticData {
             state_centroid_u_bp,
             state_centroid_v_bp,
             graph,
+            world_overlay: None,
         }
     }
 
@@ -165,6 +184,78 @@ impl MapStaticData {
             .checked_mul(self.width as usize)?
             .checked_add(x as usize)?;
         let raw_id = *self.ids.get(idx)?;
+        if raw_id == NO_LOCATION_ID {
+            None
+        } else {
+            Some(LocationId(u32::from(raw_id)))
+        }
+    }
+
+    /// Total unified LUT entry count (`mexico_location_count + world_countries.len()` -> `280`).
+    #[inline]
+    pub fn total_location_count(&self) -> usize {
+        let base = self.location_count as usize;
+        match &self.world_overlay {
+            Some(overlay) => base.saturating_add(overlay.countries.len()),
+            None => base,
+        }
+    }
+
+    /// O(1) lookup for a foreign country entry when `id >= mexico_location_count`.
+    #[inline]
+    pub fn world_country(&self, id: LocationId) -> Option<&WorldCountryMeta> {
+        let overlay = self.world_overlay.as_ref()?;
+        let base = u32::from(overlay.mexico_inset.base_count);
+        let idx = id.0.checked_sub(base)? as usize;
+        overlay.countries.get(idx)
+    }
+
+    /// Unified O(1) geographic picker in fixed-point hundredths of a degree (`lon_x100`, `lat_x100`).
+    /// Wraps longitude across the `±180°` antimeridian, checks the high-detail Mexico inset first,
+    /// and falls back to the `4096x2048` global world raster.
+    #[inline]
+    pub fn pick_location_at_lon_lat_x100(
+        &self,
+        lon_x100: i32,
+        lat_x100: i32,
+    ) -> Option<LocationId> {
+        let overlay = self.world_overlay.as_ref()?;
+        let lon = (i64::from(lon_x100) + 18_000).rem_euclid(36_000) - 18_000;
+        let lat = i64::from(lat_x100.clamp(-9_000, 9_000));
+
+        let b = overlay.mexico_inset;
+        if self.width > 0
+            && self.height > 0
+            && lon >= i64::from(b.lon_min_x100)
+            && lon <= i64::from(b.lon_max_x100)
+            && lat >= i64::from(b.lat_min_x100)
+            && lat <= i64::from(b.lat_max_x100)
+        {
+            let lon_span = i64::from(b.lon_max_x100) - i64::from(b.lon_min_x100);
+            let lat_span = i64::from(b.lat_max_x100) - i64::from(b.lat_min_x100);
+            if lon_span > 0 && lat_span > 0 {
+                let mx = (((lon - i64::from(b.lon_min_x100)) * i64::from(self.width)) / lon_span)
+                    .clamp(0, i64::from(self.width - 1)) as usize;
+                let my = (((i64::from(b.lat_max_x100) - lat) * i64::from(self.height)) / lat_span)
+                    .clamp(0, i64::from(self.height - 1)) as usize;
+                let idx = my.checked_mul(self.width as usize)?.checked_add(mx)?;
+                if let Some(&mex_id) = self.ids.get(idx) {
+                    if mex_id != NO_LOCATION_ID {
+                        return Some(LocationId(u32::from(mex_id)));
+                    }
+                }
+            }
+        }
+
+        if overlay.width == 0 || overlay.height == 0 {
+            return None;
+        }
+        let wx = (((lon + 18_000) * i64::from(overlay.width)) / 36_000)
+            .clamp(0, i64::from(overlay.width - 1)) as usize;
+        let wy = (((9_000 - lat) * i64::from(overlay.height)) / 18_000)
+            .clamp(0, i64::from(overlay.height - 1)) as usize;
+        let w_idx = wy.checked_mul(overlay.width as usize)?.checked_add(wx)?;
+        let raw_id = *overlay.world_ids_raster.get(w_idx)?;
         if raw_id == NO_LOCATION_ID {
             None
         } else {

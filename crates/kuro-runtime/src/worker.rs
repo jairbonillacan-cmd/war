@@ -1,130 +1,35 @@
-//! Dedicated simulation worker thread, cached snapshot builder, and fixed-deadline / Speed 5 scheduler.
+//! Dedicated simulation worker thread and fixed-deadline / Speed 5 scheduler.
 
+use crate::snapshot::{build_snapshot, SnapshotCache};
 use arc_swap::ArcSwap;
 use crossbeam_channel::{Receiver, RecvTimeoutError};
-use kuro_core::{
-    apply_sim_command, build_color_lut_rgba8, build_map_labels, build_selected_location_view,
-    ConsoleLog, SimSessionState, WorldState,
-};
+use kuro_core::{apply_sim_command, ConsoleLog, SimSessionState, WorldState};
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{FrameSnapshot, MapLabelView, MapMode, RuntimeControl, RuntimeMessage, SimSpeed};
+use kuro_types::{FrameSnapshot, MapMode, RuntimeControl, RuntimeMessage, SimSpeed};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const MAX_DRAIN_PER_ITER: usize = 64;
 const SPEED5_BATCH_BUDGET: Duration = Duration::from_millis(14);
 
-/// Worker-local cache eliminating per-snapshot LUT allocations, label rebuilds, console clones, and BLAKE3 hashing.
-pub(crate) struct SnapshotCache {
-    lut_version: u64,
-    map_lut: Arc<Vec<u8>>,
-    labels_version: u64,
-    map_labels: Arc<Vec<MapLabelView>>,
-    console_version: u64,
-    console_lines: Arc<Vec<String>>,
-    checksum_short: String,
+#[derive(Copy, Clone, Debug, Default)]
+pub(crate) struct ApplyOutcome {
+    pub(crate) shutdown: bool,
+    pub(crate) clock_changed: bool,
+    pub(crate) mutated: bool,
 }
 
-impl SnapshotCache {
-    pub(crate) fn new(
-        world: &WorldState,
-        map: &MapStaticData,
-        catalog: &DataCatalog,
-        session: &SimSessionState,
-        console: &ConsoleLog,
-    ) -> Self {
+impl ApplyOutcome {
+    const fn mutated() -> Self {
         Self {
-            lut_version: session.lut_version,
-            map_lut: Arc::new(build_color_lut_rgba8(
-                world,
-                map,
-                catalog,
-                session.map_mode,
-                session.selected_location,
-                session.hovered_location,
-            )),
-            labels_version: session.labels_version,
-            map_labels: Arc::new(build_map_labels(world, map, catalog)),
-            console_version: console.version(),
-            console_lines: Arc::new(console.to_vec()),
-            checksum_short: world.compute_checksum_short_hex(),
+            shutdown: false,
+            clock_changed: false,
+            mutated: true,
         }
     }
-
-    fn refresh_checksum(&mut self, world: &WorldState) -> &str {
-        self.checksum_short = world.compute_checksum_short_hex();
-        &self.checksum_short
-    }
-}
-
-pub(crate) fn build_snapshot(
-    world: &WorldState,
-    map: &MapStaticData,
-    catalog: &DataCatalog,
-    session: &SimSessionState,
-    console: &ConsoleLog,
-    cache: &mut SnapshotCache,
-) -> FrameSnapshot {
-    if cache.lut_version != session.lut_version {
-        cache.map_lut = Arc::new(build_color_lut_rgba8(
-            world,
-            map,
-            catalog,
-            session.map_mode,
-            session.selected_location,
-            session.hovered_location,
-        ));
-        cache.lut_version = session.lut_version;
-    }
-    if cache.labels_version != session.labels_version {
-        cache.map_labels = Arc::new(build_map_labels(world, map, catalog));
-        cache.labels_version = session.labels_version;
-    }
-    if cache.console_version != console.version() {
-        cache.console_lines = Arc::new(console.to_vec());
-        cache.console_version = console.version();
-    }
-
-    let selected_location_view = session
-        .selected_location
-        .and_then(|loc| build_selected_location_view(world, map, catalog, loc));
-
-    FrameSnapshot {
-        snapshot_version: session.snapshot_version,
-        location_count: map.location_count,
-        date: world.date,
-        date_text: world.date.to_string(),
-        tick_count: world.tick_count,
-        paused: session.paused,
-        speed: session.speed,
-        observe_mode: session.observe_mode,
-        map_mode: session.map_mode,
-        last_tick_us: session.last_tick_us,
-        checksum_short: cache.checksum_short.clone(),
-        lut_version: session.lut_version,
-        map_lut: Arc::clone(&cache.map_lut),
-        labels_version: session.labels_version,
-        map_labels: Arc::clone(&cache.map_labels),
-        player_money: world.player_money(),
-        player_material: world.player_material(),
-        player_manpower: world.player_manpower(),
-        player_stability: world.player_stability_pct(),
-        player_political_power: world.player_political_power(),
-        active_tab: session.active_tab,
-        hovered_location: session.hovered_location,
-        selected_location: session.selected_location,
-        selected_state: session.selected_state,
-        selected_location_view,
-        ping_nonce: session.ping_nonce,
-        console_lines: Arc::clone(&cache.console_lines),
-    }
-}
-
-#[derive(Copy, Clone, Debug, Default)]
-struct ApplyOutcome {
-    shutdown: bool,
-    clock_changed: bool,
 }
 
 pub(crate) struct SimWorker {
@@ -135,12 +40,19 @@ pub(crate) struct SimWorker {
     pub(crate) cache: SnapshotCache,
     pub(crate) data_catalog: Arc<DataCatalog>,
     pub(crate) catalog_slot: Arc<ArcSwap<DataCatalog>>,
+    pub(crate) data_root: Option<PathBuf>,
     pub(crate) cmd_rx: Receiver<RuntimeMessage>,
     pub(crate) snapshot_slot: Arc<ArcSwap<FrameSnapshot>>,
+    pub(crate) shutdown_flag: Arc<AtomicBool>,
 }
 
 impl SimWorker {
-    fn apply_message(&mut self, msg: RuntimeMessage) -> ApplyOutcome {
+    #[inline]
+    fn is_shutdown_requested(&self) -> bool {
+        self.shutdown_flag.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn apply_message(&mut self, msg: RuntimeMessage) -> ApplyOutcome {
         match msg {
             RuntimeMessage::Sim(cmd) => {
                 let outcome = apply_sim_command(&mut self.world, &self.data_catalog, cmd);
@@ -153,7 +65,7 @@ impl SimWorker {
                 if let Some(line) = outcome.log_message {
                     self.console.push(line);
                 }
-                ApplyOutcome::default()
+                ApplyOutcome::mutated()
             }
             RuntimeMessage::Control(ctrl) => self.apply_control(ctrl),
         }
@@ -164,14 +76,14 @@ impl SimWorker {
             RuntimeControl::SetPaused { paused } => {
                 let prev = (self.session.paused, self.session.speed);
                 self.session.paused = paused;
-                if paused {
-                    self.session.speed = SimSpeed::Paused;
-                } else if self.session.speed == SimSpeed::Paused {
+                if !paused && self.session.speed == SimSpeed::Paused {
                     self.session.speed = SimSpeed::Speed1;
                 }
+                let changed = prev != (self.session.paused, self.session.speed);
                 ApplyOutcome {
                     shutdown: false,
-                    clock_changed: prev != (self.session.paused, self.session.speed),
+                    clock_changed: changed,
+                    mutated: changed,
                 }
             }
             RuntimeControl::TogglePause => {
@@ -182,6 +94,7 @@ impl SimWorker {
                 ApplyOutcome {
                     shutdown: false,
                     clock_changed: true,
+                    mutated: true,
                 }
             }
             RuntimeControl::SetSpeed { speed } => {
@@ -189,9 +102,11 @@ impl SimWorker {
                 let new_speed = SimSpeed::from_u8(speed);
                 self.session.speed = new_speed;
                 self.session.paused = new_speed == SimSpeed::Paused;
+                let changed = prev != (self.session.paused, self.session.speed);
                 ApplyOutcome {
                     shutdown: false,
-                    clock_changed: prev != (self.session.paused, self.session.speed),
+                    clock_changed: changed,
+                    mutated: changed,
                 }
             }
             RuntimeControl::SetMapMode { mode } => {
@@ -199,38 +114,53 @@ impl SimWorker {
                 if self.session.map_mode != new_mode {
                     self.session.map_mode = new_mode;
                     self.session.lut_version = self.session.lut_version.saturating_add(1);
+                    ApplyOutcome::mutated()
+                } else {
+                    ApplyOutcome::default()
                 }
-                ApplyOutcome::default()
             }
             RuntimeControl::SetUiFocus {
                 tab,
                 selected_location,
                 selected_state,
             } => {
-                let prev_sel = self.session.selected_location;
-                self.session.active_tab = tab;
-                self.session.selected_location = selected_location;
-                self.session.selected_state = selected_state.or_else(|| {
+                let resolved_state = selected_state.or_else(|| {
                     selected_location
                         .and_then(|loc| self.map_static.loc_state.get(loc.0 as usize).copied())
                 });
-                if prev_sel != self.session.selected_location {
-                    self.session.lut_version = self.session.lut_version.saturating_add(1);
+                let prev = (
+                    self.session.active_tab,
+                    self.session.selected_location,
+                    self.session.selected_state,
+                );
+                let next = (tab, selected_location, resolved_state);
+                if prev != next {
+                    let sel_changed = self.session.selected_location != selected_location;
+                    self.session.active_tab = tab;
+                    self.session.selected_location = selected_location;
+                    self.session.selected_state = resolved_state;
+                    if sel_changed {
+                        self.session.lut_version = self.session.lut_version.saturating_add(1);
+                    }
+                    ApplyOutcome::mutated()
+                } else {
+                    ApplyOutcome::default()
                 }
-                ApplyOutcome::default()
             }
             RuntimeControl::SetHoverLocation { location } => {
                 if self.session.hovered_location != location {
                     self.session.hovered_location = location;
                     self.session.lut_version = self.session.lut_version.saturating_add(1);
+                    ApplyOutcome::mutated()
+                } else {
+                    ApplyOutcome::default()
                 }
-                ApplyOutcome::default()
             }
             RuntimeControl::Ping { nonce } => {
                 self.session.ping_nonce = nonce;
                 self.console
                     .push(format!("[kuro] pong #{nonce} ({})", self.world.date));
-                ApplyOutcome::default()
+                ApplyOutcome::mutated()
             }
             RuntimeControl::ToggleObserve => {
                 self.session.observe_mode = !self.session.observe_mode;
@@ -242,21 +172,32 @@ impl SimWorker {
                         "OFF"
                     }
                 ));
-                ApplyOutcome::default()
+                ApplyOutcome::mutated()
             }
             RuntimeControl::ReloadData => {
-                let next = Arc::new(DataCatalog::load_reloaded(
-                    self.data_catalog.reload_generation,
-                ));
-                let gen = next.reload_generation;
-                self.catalog_slot.store(Arc::clone(&next));
-                self.data_catalog = next;
-                self.world.mark_all_modifiers_dirty();
-                self.session.lut_version = self.session.lut_version.saturating_add(1);
-                self.session.labels_version = self.session.labels_version.saturating_add(1);
-                self.console
-                    .push(format!("[kuro] data reloaded (gen {gen})"));
-                ApplyOutcome::default()
+                let prev_gen = self.data_catalog.reload_generation;
+                let reload_result = match &self.data_root {
+                    Some(dir) => DataCatalog::try_load_reloaded_from(dir, prev_gen),
+                    None => DataCatalog::try_load_reloaded(prev_gen),
+                };
+                match reload_result {
+                    Ok(catalog) => {
+                        let next = Arc::new(catalog);
+                        let gen = next.reload_generation;
+                        self.catalog_slot.store(Arc::clone(&next));
+                        self.data_catalog = next;
+                        self.world.mark_all_modifiers_dirty();
+                        self.session.lut_version = self.session.lut_version.saturating_add(1);
+                        self.session.labels_version = self.session.labels_version.saturating_add(1);
+                        self.console
+                            .push(format!("[kuro] data reloaded (gen {gen})"));
+                    }
+                    Err(err) => {
+                        self.console
+                            .push(format!("[kuro][error] data reload failed: {err}"));
+                    }
+                }
+                ApplyOutcome::mutated()
             }
             RuntimeControl::DumpChecksum => {
                 let hex = self.cache.refresh_checksum(&self.world).to_string();
@@ -264,11 +205,12 @@ impl SimWorker {
                     "[kuro] checksum={} date={} tick={}",
                     hex, self.world.date, self.world.tick_count
                 ));
-                ApplyOutcome::default()
+                ApplyOutcome::mutated()
             }
             RuntimeControl::Shutdown => ApplyOutcome {
                 shutdown: true,
                 clock_changed: false,
+                mutated: false,
             },
         }
     }
@@ -276,11 +218,16 @@ impl SimWorker {
     fn drain_queued(&mut self) -> ApplyOutcome {
         let mut combined = ApplyOutcome::default();
         for _ in 0..MAX_DRAIN_PER_ITER {
+            if self.is_shutdown_requested() {
+                combined.shutdown = true;
+                break;
+            }
             let Ok(queued) = self.cmd_rx.try_recv() else {
                 break;
             };
             let res = self.apply_message(queued);
             combined.clock_changed |= res.clock_changed;
+            combined.mutated |= res.mutated;
             if res.shutdown {
                 combined.shutdown = true;
                 break;
@@ -299,13 +246,16 @@ impl SimWorker {
         }
     }
 
-    fn step_one_day(&mut self) {
+    pub(crate) fn step_one_day(&mut self) {
         let t0 = Instant::now();
-        self.world.step_day();
+        let metrics = self.world.step_day();
         self.session.last_tick_us = t0.elapsed().as_micros() as u64;
+        if self.session.map_mode == MapMode::Supply && metrics.active_locations_processed > 0 {
+            self.session.lut_version = self.session.lut_version.saturating_add(1);
+        }
     }
 
-    fn publish_snapshot(&mut self) {
+    pub(crate) fn publish_snapshot(&mut self) {
         self.session.snapshot_version = self.session.snapshot_version.saturating_add(1);
         let snap = build_snapshot(
             &self.world,
@@ -322,13 +272,20 @@ impl SimWorker {
         let mut next_tick_deadline: Option<Instant> = None;
 
         loop {
+            if self.is_shutdown_requested() {
+                break;
+            }
+
             if self.session.paused || self.session.speed == SimSpeed::Paused {
                 next_tick_deadline = None;
                 let Ok(msg) = self.cmd_rx.recv() else {
                     break;
                 };
+                if self.is_shutdown_requested() {
+                    break;
+                }
                 let first = self.apply_message(msg);
-                if first.shutdown {
+                if first.shutdown || self.is_shutdown_requested() {
                     break;
                 }
                 let drained = self.drain_queued();
@@ -338,15 +295,19 @@ impl SimWorker {
                 if first.clock_changed || drained.clock_changed {
                     next_tick_deadline = self.next_deadline(Instant::now());
                 }
-                self.publish_snapshot();
+                if first.mutated || drained.mutated {
+                    self.publish_snapshot();
+                }
                 continue;
             }
 
             if self.session.speed == SimSpeed::Speed5 {
                 next_tick_deadline = None;
                 let batch_start = Instant::now();
+                let mut dirty = false;
                 while batch_start.elapsed() < SPEED5_BATCH_BUDGET {
                     let drained = self.drain_queued();
+                    dirty |= drained.mutated;
                     if drained.shutdown {
                         return;
                     }
@@ -357,8 +318,11 @@ impl SimWorker {
                         break;
                     }
                     self.step_one_day();
+                    dirty = true;
                 }
-                self.publish_snapshot();
+                if dirty {
+                    self.publish_snapshot();
+                }
                 continue;
             }
 
@@ -369,8 +333,11 @@ impl SimWorker {
             match self.cmd_rx.recv_deadline(deadline) {
                 Err(RecvTimeoutError::Disconnected) => break,
                 Ok(msg) => {
+                    if self.is_shutdown_requested() {
+                        break;
+                    }
                     let first = self.apply_message(msg);
-                    if first.shutdown {
+                    if first.shutdown || self.is_shutdown_requested() {
                         break;
                     }
                     let drained = self.drain_queued();
@@ -380,9 +347,13 @@ impl SimWorker {
                     if first.clock_changed || drained.clock_changed {
                         next_tick_deadline = self.next_deadline(Instant::now());
                     }
-                    dirty = true;
+                    dirty |= first.mutated || drained.mutated;
                 }
                 Err(RecvTimeoutError::Timeout) => {}
+            }
+
+            if self.is_shutdown_requested() {
+                break;
             }
 
             if !self.session.paused

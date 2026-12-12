@@ -4,14 +4,21 @@
 //!
 //! All syntax and validation errors report exact file paths and line/column locations.
 
+mod validate;
+
+pub use validate::{
+    parse_eras_str, parse_localization_str, parse_scenario_str, parse_terrains_str,
+    validate_l10n_parity,
+};
+
 use kuro_types::{NationId, StateId, TerrainId};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
-const MAX_BP: u16 = 10_000;
+pub(crate) const MAX_BP: u16 = 10_000;
 
 #[derive(Debug, Error)]
 pub enum KuroDataError {
@@ -43,8 +50,8 @@ pub struct TerrainDef {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-struct TerrainTableFile {
-    terrains: Vec<TerrainDef>,
+pub(crate) struct TerrainTableFile {
+    pub terrains: Vec<TerrainDef>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -58,8 +65,8 @@ pub struct EraDef {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-struct EraTableFile {
-    eras: Vec<EraDef>,
+pub(crate) struct EraTableFile {
+    pub eras: Vec<EraDef>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -102,11 +109,15 @@ pub struct DataCatalog {
     pub l10n_es: BTreeMap<String, String>,
 }
 
-/// Resolves the `data/` directory whether launched from repo root or `client-godot/`.
+/// Resolves the `data/` directory whether launched from repo root, `client-godot/`, or `crates/<crate>/`.
 pub fn find_data_dir() -> Option<PathBuf> {
-    [PathBuf::from("data"), PathBuf::from("..").join("data")]
-        .into_iter()
-        .find(|cand| cand.join("terrain").join("terrains.ron").is_file())
+    [
+        PathBuf::from("data"),
+        PathBuf::from("..").join("data"),
+        PathBuf::from("..").join("..").join("data"),
+    ]
+    .into_iter()
+    .find(|cand| cand.join("terrain").join("terrains.ron").is_file())
 }
 
 impl DataCatalog {
@@ -121,15 +132,23 @@ impl DataCatalog {
     }
 
     /// Loads a fresh immutable catalog snapshot with an incremented reload generation.
-    pub fn load_reloaded(prev_generation: u32) -> Self {
-        let next_gen = prev_generation.saturating_add(1);
-        if let Some(dir) = find_data_dir() {
-            if let Ok(mut cat) = Self::load_from_dir(&dir) {
-                cat.reload_generation = next_gen;
-                return cat;
-            }
-        }
-        Self::built_in_fallback(next_gen)
+    /// Errors propagate so callers keep the previous valid catalog (never an empty fallback).
+    pub fn try_load_reloaded(prev_generation: u32) -> Result<Self, KuroDataError> {
+        let dir = find_data_dir().ok_or_else(|| KuroDataError::Validation {
+            path: "data/".to_string(),
+            message: "data directory not found (expected data/terrain/terrains.ron)".to_string(),
+        })?;
+        Self::try_load_reloaded_from(&dir, prev_generation)
+    }
+
+    /// Reloads from an explicit data root; used by `try_load_reloaded` and tests.
+    pub fn try_load_reloaded_from(
+        data_root: &Path,
+        prev_generation: u32,
+    ) -> Result<Self, KuroDataError> {
+        let mut cat = Self::load_from_dir(data_root)?;
+        cat.reload_generation = prev_generation.saturating_add(1);
+        Ok(cat)
     }
 
     /// Returns the localization map for `"es"` or `"en"` (defaults to English).
@@ -146,6 +165,8 @@ impl DataCatalog {
         let terrains_path = data_root.join("terrain").join("terrains.ron");
         let eras_path = data_root.join("eras").join("eras.ron");
         let scenario_path = data_root.join("scenarios").join("mexico_blocks.ron");
+        let en_path = data_root.join("localization").join("en.ron");
+        let es_path = data_root.join("localization").join("es.ron");
 
         let terrains = parse_terrains_str(
             &terrains_path.display().to_string(),
@@ -161,26 +182,13 @@ impl DataCatalog {
             &eras,
         )?;
 
-        let en_path = data_root.join("localization").join("en.ron");
-        let es_path = data_root.join("localization").join("es.ron");
-        let l10n_en = if en_path.is_file() {
-            parse_localization_str(
-                &en_path.display().to_string(),
-                &read_file_to_string(&en_path)?,
-            )?
-            .entries
-        } else {
-            BTreeMap::new()
-        };
-        let l10n_es = if es_path.is_file() {
-            parse_localization_str(
-                &es_path.display().to_string(),
-                &read_file_to_string(&es_path)?,
-            )?
-            .entries
-        } else {
-            BTreeMap::new()
-        };
+        let en_path_str = en_path.display().to_string();
+        let es_path_str = es_path.display().to_string();
+        let l10n_en =
+            parse_localization_str(&en_path_str, &read_file_to_string(&en_path)?)?.entries;
+        let l10n_es =
+            parse_localization_str(&es_path_str, &read_file_to_string(&es_path)?)?.entries;
+        validate_l10n_parity(&en_path_str, &es_path_str, &l10n_en, &l10n_es)?;
 
         Ok(Self {
             reload_generation: 1,
@@ -222,213 +230,6 @@ fn read_file_to_string(path: &Path) -> Result<String, KuroDataError> {
         path: path.display().to_string(),
         source,
     })
-}
-
-fn map_ron_err(path: &str, err: ron::error::SpannedError) -> KuroDataError {
-    KuroDataError::RonParse {
-        path: path.to_string(),
-        line: err.span.start.line,
-        col: err.span.start.col,
-        message: err.code.to_string(),
-    }
-}
-
-/// Parses and validates a localization `.ron` table (`data/localization/{en,es}.ron`).
-pub fn parse_localization_str(
-    path: &str,
-    content: &str,
-) -> Result<LocalizationFile, KuroDataError> {
-    let file: LocalizationFile = ron::from_str(content).map_err(|e| map_ron_err(path, e))?;
-    if file.language.trim().is_empty() || file.entries.is_empty() {
-        return Err(KuroDataError::Validation {
-            path: path.to_string(),
-            message: "localization table requires non-empty language and entries".to_string(),
-        });
-    }
-    Ok(file)
-}
-
-/// Parses and validates a terrains `.ron` document.
-pub fn parse_terrains_str(path: &str, content: &str) -> Result<Vec<TerrainDef>, KuroDataError> {
-    let file: TerrainTableFile = ron::from_str(content).map_err(|e| map_ron_err(path, e))?;
-    if file.terrains.is_empty() {
-        return Err(KuroDataError::Validation {
-            path: path.to_string(),
-            message: "terrains list must not be empty".to_string(),
-        });
-    }
-
-    let mut seen_ids = BTreeSet::new();
-    let mut seen_keys = BTreeSet::new();
-    for t in &file.terrains {
-        if t.key.trim().is_empty() {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("terrain id {} has an empty key", t.id.0),
-            });
-        }
-        if !seen_ids.insert(t.id) {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("duplicate terrain id {}", t.id.0),
-            });
-        }
-        if !seen_keys.insert(t.key.as_str()) {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("duplicate terrain key '{}'", t.key),
-            });
-        }
-        if t.move_cost == 0 {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("terrain '{}' has invalid move_cost == 0", t.key),
-            });
-        }
-        if t.supply_penalty_bp > MAX_BP {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!(
-                    "terrain '{}' supply_penalty_bp ({}) exceeds 10_000",
-                    t.key, t.supply_penalty_bp
-                ),
-            });
-        }
-    }
-    Ok(file.terrains)
-}
-
-/// Parses and validates an eras `.ron` document.
-pub fn parse_eras_str(path: &str, content: &str) -> Result<Vec<EraDef>, KuroDataError> {
-    let file: EraTableFile = ron::from_str(content).map_err(|e| map_ron_err(path, e))?;
-    if file.eras.is_empty() {
-        return Err(KuroDataError::Validation {
-            path: path.to_string(),
-            message: "eras list must not be empty".to_string(),
-        });
-    }
-
-    let mut seen_ids = BTreeSet::new();
-    let mut seen_keys = BTreeSet::new();
-    for era in &file.eras {
-        if era.key.trim().is_empty() {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("era id {} has an empty key", era.id),
-            });
-        }
-        if !seen_ids.insert(era.id) {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("duplicate era id {}", era.id),
-            });
-        }
-        if !seen_keys.insert(era.key.as_str()) {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("duplicate era key '{}'", era.key),
-            });
-        }
-        if let Some(end_y) = era.end_year {
-            if end_y < era.start_year {
-                return Err(KuroDataError::Validation {
-                    path: path.to_string(),
-                    message: format!(
-                        "era '{}' has end_year ({end_y}) < start_year ({})",
-                        era.key, era.start_year
-                    ),
-                });
-            }
-        }
-        if era.research_cost_scale_bp < 1_000 {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!(
-                    "era '{}' research_cost_scale_bp ({}) must be >= 1000",
-                    era.key, era.research_cost_scale_bp
-                ),
-            });
-        }
-    }
-    Ok(file.eras)
-}
-
-/// Parses and validates a scenario `.ron` document against loaded era definitions.
-pub fn parse_scenario_str(
-    path: &str,
-    content: &str,
-    eras: &[EraDef],
-) -> Result<ScenarioDef, KuroDataError> {
-    let scenario: ScenarioDef = ron::from_str(content).map_err(|e| map_ron_err(path, e))?;
-    if scenario.id.trim().is_empty() {
-        return Err(KuroDataError::Validation {
-            path: path.to_string(),
-            message: "scenario id must not be empty".to_string(),
-        });
-    }
-    if !eras.iter().any(|e| e.id == scenario.era_id) {
-        return Err(KuroDataError::Validation {
-            path: path.to_string(),
-            message: format!(
-                "scenario '{}' references unknown era_id {}",
-                scenario.id, scenario.era_id
-            ),
-        });
-    }
-    if scenario.factions.is_empty() {
-        return Err(KuroDataError::Validation {
-            path: path.to_string(),
-            message: format!("scenario '{}' has zero factions", scenario.id),
-        });
-    }
-
-    let mut seen_nations = BTreeSet::new();
-    let mut seen_keys = BTreeSet::new();
-    let mut seen_states = BTreeSet::new();
-    for f in &scenario.factions {
-        if f.key.trim().is_empty() {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("faction nation_id {} has an empty key", f.nation_id.0),
-            });
-        }
-        if !seen_nations.insert(f.nation_id) {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("duplicate faction nation_id {}", f.nation_id.0),
-            });
-        }
-        if !seen_keys.insert(f.key.as_str()) {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("duplicate faction key '{}'", f.key),
-            });
-        }
-        if f.starting_money < 0 || f.starting_material < 0 || f.starting_manpower < 0 {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!("faction '{}' has negative starting resources", f.key),
-            });
-        }
-        if f.stability_bp > MAX_BP {
-            return Err(KuroDataError::Validation {
-                path: path.to_string(),
-                message: format!(
-                    "faction '{}' stability_bp ({}) exceeds 10_000",
-                    f.key, f.stability_bp
-                ),
-            });
-        }
-        for st_key in &f.state_keys {
-            if !seen_states.insert(st_key.as_str()) {
-                return Err(KuroDataError::Validation {
-                    path: path.to_string(),
-                    message: format!("duplicate state assignment '{st_key}' across factions"),
-                });
-            }
-        }
-    }
-    Ok(scenario)
 }
 
 #[cfg(test)]

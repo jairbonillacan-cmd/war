@@ -6,9 +6,13 @@ extends Node3D
 
 func _ready() -> void:
 	hud_root.toggle_console_requested.connect(_toggle_console)
+	debug_console.visibility_changed.connect(_on_console_visibility_changed)
+	_on_console_visibility_changed()
 
 func _toggle_console() -> void:
 	debug_console.toggle_console()
+
+func _on_console_visibility_changed() -> void:
 	if strategic_camera != null and strategic_camera.has_method("set_console_open"):
 		strategic_camera.call("set_console_open", debug_console.visible)
 
@@ -20,6 +24,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if debug_console.visible:
+		if event.keycode == KEY_ESCAPE:
+			debug_console.visible = false
+			get_viewport().set_input_as_handled()
 		return
 
 	match event.keycode:

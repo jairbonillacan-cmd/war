@@ -6,6 +6,8 @@
 //! Floating-point arithmetic (`f32`/`f64`) is strictly denied in this crate.
 
 pub mod fx64;
+#[cfg(test)]
+mod proptests;
 pub mod rng;
 
 pub use fx64::Fx64;
@@ -267,15 +269,22 @@ pub struct SelectedLocationView {
     pub owner_color_rgb: [u8; 3],
     pub control_bp: u16,
     pub supply_bp: u16,
+    pub is_foreign: bool,
+    pub iso_a3: String,
+    pub continent_key: String,
 }
 
-/// Cached map label anchored at a nation's weighted UV centroid (recomputed ONLY on `labels_version`).
+/// Cached map label anchored at a geographic coordinate (recomputed ONLY on `labels_version`).
+/// Tiers: `0` = World major powers (globe), `1` = 8 Mexican Regional Blocs, `2` = 32 Mexican States.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct MapLabelView {
     pub nation_id: NationId,
     pub text_key: String,
     pub u_bp: u32,
     pub v_bp: u32,
+    pub lon_x100: i32,
+    pub lat_x100: i32,
+    pub tier: u8,
     pub color_rgb: [u8; 3],
     pub location_count: u32,
 }

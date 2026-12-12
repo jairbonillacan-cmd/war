@@ -6,6 +6,7 @@ authors.workspace = true
 
 [dependencies]
 kuro-core.workspace = true
+kuro-data.workspace = true
 kuro-map.workspace = true
 kuro-types.workspace = true
 mimalloc.workspace = true

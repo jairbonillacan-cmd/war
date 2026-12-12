@@ -164,8 +164,8 @@ impl MapGraphCsr {
         graph
     }
 
-    /// Precomputes exact base-graph distances from 4 spread-out landmarks so A* gets a tight,
-    /// mathematically admissible triangle-inequality heuristic even across mountains and rail corridors.
+    /// Precomputes exact base-graph distances from `NUM_LANDMARKS` farthest-point landmarks so A*
+    /// gets a tight, mathematically admissible triangle-inequality heuristic on any undirected graph.
     pub fn precompute_landmarks(&mut self) {
         let n = self.node_count as usize;
         if n == 0 {
@@ -174,29 +174,52 @@ impl MapGraphCsr {
         self.landmark_dist.resize(n, [u32::MAX; NUM_LANDMARKS]);
         self.landmark_dist.fill([u32::MAX; NUM_LANDMARKS]);
 
-        // Deterministically pick 4 extreme non-impassable corner landmarks (NW, SE, NE, SW).
-        let mut best_scores = [i64::MIN; NUM_LANDMARKS];
-        let mut seeds = [None::<u32>; NUM_LANDMARKS];
+        // Deterministic NW extreme passable node as the first landmark seed.
+        let mut first_seed = None;
+        let mut best_nw = i64::MIN;
         for i in 0..n {
             if (self.node_flags[i] & BIT_IMPASSABLE) != 0 {
                 continue;
             }
-            let x = i64::from(self.node_x[i]);
-            let y = i64::from(self.node_y[i]);
-            let corner_scores = [-x - y, x + y, x - y, -x + y];
-            for (k, &score) in corner_scores.iter().enumerate() {
-                if score > best_scores[k] {
-                    best_scores[k] = score;
-                    seeds[k] = Some(i as u32);
-                }
+            let score = -i64::from(self.node_x[i]) - i64::from(self.node_y[i]);
+            if score > best_nw {
+                best_nw = score;
+                first_seed = Some(i as u32);
             }
         }
+        let Some(first_seed) = first_seed else {
+            return;
+        };
 
+        let mut is_seed = vec![false; n];
+        let mut min_to_landmarks = vec![u32::MAX; n];
         let mut heap: BinaryHeap<Reverse<(u32, u32)>> = BinaryHeap::new();
-        for (k, seed_opt) in seeds.into_iter().enumerate() {
-            let Some(seed) = seed_opt else {
-                continue;
+
+        for k in 0..NUM_LANDMARKS {
+            let seed = if k == 0 {
+                first_seed
+            } else {
+                let mut best_reachable: Option<(u32, u32)> = None;
+                let mut fallback_unseeded: Option<u32> = None;
+                for i in 0..n {
+                    if (self.node_flags[i] & BIT_IMPASSABLE) != 0 || is_seed[i] {
+                        continue;
+                    }
+                    if fallback_unseeded.is_none() {
+                        fallback_unseeded = Some(i as u32);
+                    }
+                    let d = min_to_landmarks[i];
+                    if d != u32::MAX && best_reachable.is_none_or(|(best_d, _)| d > best_d) {
+                        best_reachable = Some((d, i as u32));
+                    }
+                }
+                match best_reachable.map(|(_, idx)| idx).or(fallback_unseeded) {
+                    Some(s) => s,
+                    None => break,
+                }
             };
+
+            is_seed[seed as usize] = true;
             heap.clear();
             self.landmark_dist[seed as usize][k] = 0;
             heap.push(Reverse((0, seed)));
@@ -220,6 +243,13 @@ impl MapGraphCsr {
                         self.landmark_dist[v][k] = next_d;
                         heap.push(Reverse((next_d, v as u32)));
                     }
+                }
+            }
+
+            for i in 0..n {
+                let d = self.landmark_dist[i][k];
+                if d < min_to_landmarks[i] {
+                    min_to_landmarks[i] = d;
                 }
             }
         }
