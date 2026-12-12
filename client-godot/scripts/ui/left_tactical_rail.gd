@@ -6,6 +6,7 @@ extends Control
 
 const CountryPanelScript = preload("res://scripts/ui/country_panel.gd")
 const WeaponsTechScript = preload("res://scripts/ui/weapons_tech_panel.gd")
+const DiplomacyPanelScript = preload("res://scripts/ui/diplomacy_panel.gd")
 const ArmyPanelScript = preload("res://scripts/ui/army_panel.gd")
 
 const ICON_COUNTRY: Texture2D = preload("res://assets/brand/icons/icon_country_laws.png")
@@ -35,8 +36,8 @@ var _drawer_title: Label = null
 var _tab_views: Array[Control] = []
 var _country_view: Control = null
 var _weapons_tech_view: Control = null
+var _diplomacy_view: Control = null
 var _army_view: Control = null
-var _placeholder_lbls: Array[Label] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -141,13 +142,11 @@ func _build_drawer() -> void:
 	_weapons_tech_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(_weapons_tech_view)
 
-	# Tab 2 (Diplomacy & Market — T-19 slot)
-	var ph2 := Label.new()
-	ph2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ph2.add_theme_color_override("font_color", COL_MUTED)
-	ph2.visible = false
-	root_box.add_child(ph2)
-	_placeholder_lbls.append(ph2)
+	# Tab 2 (Diplomacy & Market — T-19)
+	_diplomacy_view = DiplomacyPanelScript.new()
+	_diplomacy_view.visible = false
+	_diplomacy_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_box.add_child(_diplomacy_view)
 
 	# Tab 3 (Army — T-17)
 	_army_view = ArmyPanelScript.new()
@@ -156,7 +155,7 @@ func _build_drawer() -> void:
 	_army_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(_army_view)
 
-	_tab_views = [_country_view, _weapons_tech_view, ph2, _army_view]
+	_tab_views = [_country_view, _weapons_tech_view, _diplomacy_view, _army_view]
 
 func toggle_tab(tab_idx: int) -> void:
 	if _active_tab == tab_idx:
@@ -175,6 +174,8 @@ func open_tab(tab_idx: int) -> void:
 		_country_view.call("_refresh")
 	elif _active_tab == 1 and _weapons_tech_view.has_method("_refresh"):
 		_weapons_tech_view.call("_refresh")
+	elif _active_tab == 2 and _diplomacy_view.has_method("_refresh"):
+		_diplomacy_view.call("_refresh")
 	elif _active_tab == 3 and _army_view.has_method("_refresh"):
 		_army_view.call("_refresh")
 	UiStore.set_drawer_open(true)
@@ -190,6 +191,9 @@ func close_drawer() -> void:
 func get_weapons_tech_view() -> Control:
 	return _weapons_tech_view
 
+func get_diplomacy_view() -> Control:
+	return _diplomacy_view
+
 func _on_language_changed(_lang: String) -> void:
 	_refresh_labels()
 
@@ -198,8 +202,6 @@ func _refresh_labels() -> void:
 		_rail_btns[i].tooltip_text = UiStore.tr_key(TAB_KEYS[i])
 	if _active_tab >= 0:
 		_drawer_title.text = UiStore.tr_key(TAB_KEYS[_active_tab]).to_upper()
-	for lbl in _placeholder_lbls:
-		lbl.text = UiStore.tr_key("ui_placeholder_phase4")
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):

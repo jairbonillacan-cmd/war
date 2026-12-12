@@ -57,28 +57,7 @@ impl SimWorker {
             RuntimeMessage::Sim(cmd) => {
                 let outcome =
                     apply_sim_command(&mut self.world, &self.map_static, &self.data_catalog, cmd);
-                if outcome.lut_dirty {
-                    self.session.lut_version = self.session.lut_version.saturating_add(1);
-                }
-                if outcome.labels_dirty {
-                    self.session.labels_version = self.session.labels_version.saturating_add(1);
-                }
-                if outcome.corps_dirty {
-                    self.session.corps_version = self.session.corps_version.saturating_add(1);
-                }
-                if outcome.battles_dirty {
-                    self.session.battles_version = self.session.battles_version.saturating_add(1);
-                }
-                if outcome.production_dirty {
-                    self.session.production_version =
-                        self.session.production_version.saturating_add(1);
-                }
-                if outcome.tech_dirty {
-                    self.session.tech_version = self.session.tech_version.saturating_add(1);
-                }
-                if outcome.country_dirty {
-                    self.session.country_version = self.session.country_version.saturating_add(1);
-                }
+                self.session.bump_from_command(&outcome);
                 if let Some(line) = outcome.log_message {
                     self.console.push(line);
                 }
@@ -293,26 +272,7 @@ impl SimWorker {
             .world
             .step_day_with_context(&self.map_static, &self.data_catalog);
         self.session.last_tick_us = t0.elapsed().as_micros() as u64;
-        if metrics.lut_dirty
-            || (self.session.map_mode == MapMode::Supply && metrics.active_locations_processed > 0)
-        {
-            self.session.lut_version = self.session.lut_version.saturating_add(1);
-        }
-        if metrics.corps_dirty || metrics.active_corps_processed > 0 {
-            self.session.corps_version = self.session.corps_version.saturating_add(1);
-        }
-        if metrics.battles_dirty || metrics.active_battles_processed > 0 {
-            self.session.battles_version = self.session.battles_version.saturating_add(1);
-        }
-        if metrics.production_dirty {
-            self.session.production_version = self.session.production_version.saturating_add(1);
-        }
-        if metrics.tech_dirty {
-            self.session.tech_version = self.session.tech_version.saturating_add(1);
-        }
-        if metrics.country_dirty {
-            self.session.country_version = self.session.country_version.saturating_add(1);
-        }
+        self.session.bump_from_metrics(&metrics);
     }
 
     pub(crate) fn publish_snapshot(&mut self) {

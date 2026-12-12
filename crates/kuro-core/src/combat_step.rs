@@ -30,7 +30,7 @@ fn find_retreat_location(
     None
 }
 
-fn destroy_corps_slot(corps: &mut CorpsTable, slot: usize) {
+pub(crate) fn destroy_corps_slot(corps: &mut CorpsTable, slot: usize) {
     let last = corps.len().saturating_sub(1);
     corps.id.swap_remove(slot);
     corps.owner.swap_remove(slot);

@@ -58,6 +58,8 @@ impl WorldState {
             || self.country.economy_law.len() != n_nations
             || self.country.construction_speed_bp.len() != n_nations
             || self.country.queues.len() != n_nations
+            || self.diplomacy.relations.len() != n_nations
+            || self.diplomacy.market_discount_bp.len() != n_nations
             || self.supply_dirty_nations.len() != n_nations
         {
             return Err("NationTable column length mismatch".to_string());
@@ -84,6 +86,29 @@ impl WorldState {
             }
             if self.nations.stability_bp[n] > MAX_BP {
                 return Err(format!("stability_bp out of bounds for nation {n}"));
+            }
+            if self.diplomacy.relations[n].len() != n_nations {
+                return Err(format!("diplomacy relations row {n} length mismatch"));
+            }
+            for m in 0..n_nations {
+                let r = self.diplomacy.relations[n][m];
+                if !(-100..=100).contains(&r) {
+                    return Err(format!("relations[{n}][{m}]={r} out of bounds"));
+                }
+                if n == m && r != 0 {
+                    return Err(format!("self-relation[{n}] must be 0"));
+                }
+                if r != self.diplomacy.relations[m][n] {
+                    return Err(format!("asymmetric relations between {n} and {m}"));
+                }
+            }
+        }
+        for &(a, b) in &self.diplomacy.alliances {
+            if a >= b || (b.0 as usize) >= n_nations {
+                return Err(format!("non-canonical alliance ({}, {})", a.0, b.0));
+            }
+            if crate::combat::is_at_war(&self.wars, a, b) {
+                return Err(format!("nations ({}, {}) both allied and at war", a.0, b.0));
             }
         }
         for s in 0..n_states {

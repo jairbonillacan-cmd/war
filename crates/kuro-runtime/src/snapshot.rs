@@ -3,15 +3,15 @@
 use kuro_core::{
     build_battle_and_alert_views, build_color_lut_rgba8, build_combat_forecast, build_corps_views,
     build_frontline_segments, build_map_labels, build_nation_country_view,
-    build_nation_production_view, build_nation_tech_view, build_selected_location_view,
-    build_supply_overlay, ConsoleLog, SimSessionState, WorldState,
+    build_nation_diplomacy_view, build_nation_production_view, build_nation_tech_view,
+    build_selected_location_view, build_supply_overlay, ConsoleLog, SimSessionState, WorldState,
 };
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
 use kuro_types::{
     ActiveBattleView, CorpsId, CorpsSnapshotView, FrameSnapshot, FrontlineSegmentView,
-    MapLabelView, NationCountryView, NationId, NationProductionView, NationTechView,
-    RailSegmentView, SimDate, SupplyHubView, TacticalAlertView,
+    MapLabelView, NationCountryView, NationDiplomacyView, NationId, NationProductionView,
+    NationTechView, RailSegmentView, SimDate, SupplyHubView, TacticalAlertView,
 };
 use std::fmt::Write;
 use std::sync::Arc;
@@ -40,6 +40,8 @@ pub(crate) struct SnapshotCache {
     player_tech: Arc<NationTechView>,
     country_version: u64,
     player_country: Arc<NationCountryView>,
+    diplomacy_version: u64,
+    player_diplomacy: Arc<NationDiplomacyView>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
@@ -96,6 +98,7 @@ impl SnapshotCache {
         );
         let player_tech = build_nation_tech_view(NationId(0), &world.tech, catalog);
         let player_country = build_nation_country_view(world, map, catalog, NationId(0));
+        let player_diplomacy = build_nation_diplomacy_view(world, map, catalog, NationId(0));
         Self {
             date: world.date,
             date_text: format_date_exact(world.date),
@@ -131,6 +134,8 @@ impl SnapshotCache {
             player_tech: Arc::new(player_tech),
             country_version: session.country_version,
             player_country: Arc::new(player_country),
+            diplomacy_version: session.diplomacy_version,
+            player_diplomacy: Arc::new(player_diplomacy),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
             checksum_short: world.compute_checksum_short_hex(),
@@ -232,6 +237,15 @@ pub(crate) fn build_snapshot(
             Arc::new(build_nation_country_view(world, map, catalog, NationId(0)));
         cache.country_version = session.country_version;
     }
+    if cache.diplomacy_version != session.diplomacy_version {
+        cache.player_diplomacy = Arc::new(build_nation_diplomacy_view(
+            world,
+            map,
+            catalog,
+            NationId(0),
+        ));
+        cache.diplomacy_version = session.diplomacy_version;
+    }
     if cache.console_version != console.version() {
         cache.console_lines = Arc::new(console.to_vec());
         cache.console_version = console.version();
@@ -302,6 +316,8 @@ pub(crate) fn build_snapshot(
         player_tech: Arc::clone(&cache.player_tech),
         country_version: session.country_version,
         player_country: Arc::clone(&cache.player_country),
+        diplomacy_version: session.diplomacy_version,
+        player_diplomacy: Arc::clone(&cache.player_diplomacy),
         ping_nonce: session.ping_nonce,
         console_lines: Arc::clone(&cache.console_lines),
     }

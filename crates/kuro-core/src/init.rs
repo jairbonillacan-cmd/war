@@ -3,6 +3,7 @@
 use crate::combat::ActiveCombatTable;
 use crate::corps::{seed_scenario_corps, CorpsTable};
 use crate::country::CountryTable;
+use crate::diplomacy::DiplomacyTable;
 use crate::supply::{recompute_dirty_supply_networks, SupplyDijkstraView, SUPPLY_TARGET_UNSET};
 use crate::tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, TickScratch,
@@ -83,6 +84,7 @@ impl WorldState {
             }
             if f.trait_key == "trait_northwest" {
                 world.nations.supply_range_bp[n] = 11_000;
+                world.diplomacy.market_discount_bp[n] = 8_500;
             } else if f.trait_key == "trait_northeast" {
                 world.nations.mil_output_bp[n] = 11_500;
             } else if f.trait_key == "trait_bajio" {
@@ -93,6 +95,7 @@ impl WorldState {
                 world.country.construction_speed_bp[n] = 11_500;
             }
         }
+        world.diplomacy.seed_from_lore_edges(catalog);
         world.weapons = WeaponsTable::new_for_nations(
             world.nations.len(),
             &world.nations.base_prod_eff_bp,
@@ -297,6 +300,7 @@ impl WorldState {
             weapons,
             tech: TechTable::new_for_nations(n_count),
             country: CountryTable::new_for_nations(n_count),
+            diplomacy: DiplomacyTable::new_for_nations(n_count),
             weapon_stockpile: vec![[[0; 3]; 3]; n_count],
             supply_dirty_nations: vec![false; n_count],
             nation_mods: NationModifiers::new_dirty(n_count),

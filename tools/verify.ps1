@@ -140,8 +140,8 @@ try {
     $mvpOut = & $headlessRelease --world-size mvp --days 3650
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Host "  $mvpOut"
-    if ($mvpOut -notmatch 'checksum=a1115fa2af0c2223') {
-        Write-Error "GOLDEN CHECKSUM MISMATCH for mvp 3650d (expected checksum=a1115fa2af0c2223): $mvpOut"
+    if ($mvpOut -notmatch 'checksum=233914c4dc120324') {
+        Write-Error "GOLDEN CHECKSUM MISMATCH for mvp 3650d (expected checksum=233914c4dc120324): $mvpOut"
         exit 1
     }
     & $headlessRelease --world-size mexico --days 365 --active

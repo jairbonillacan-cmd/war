@@ -128,7 +128,7 @@ flowchart LR
   - **Scope:** Monthly `Money`, `Industrial Material`, `Manpower`, State population, 4 buildings (`Civilian Factory`, `Military Factory`, `Infrastructure`, `Fortification`), 3 one-click laws (`Taxes`, `Conscription`, `Economy`), Territorial Control (`0–100%`), and `country_panel.tscn`.
   - **Brand Kit Binding:** Strictly matches [SCREEN_BLUEPRINTS.md §6.1](brand/SCREEN_BLUEPRINTS.md) with 8 Regional Bloc emblems + `client-godot/assets/brand/icons/icon_{country_laws,civ_factory,mil_factory,infrastructure_rail,fortification}.png`.
   - **Polish Gate:** Developing States, switching laws, and watching Control/economy respond is clear within 3 clicks.
-- [ ] **`T-19` — On-Map Diplomacy, Simple Peace Treaties, and External Market** *(3d)*
+- [x] **`T-19` — On-Map Diplomacy, Simple Peace Treaties, and External Market** *(3d)*
   - **Scope:** Relations (`-100..+100`), Alliances, Declare War, `Warscore (0–100%)`, 75% capitulation, **Simple Peace Treaty Modal** (annex occupied States or White Peace), and `OffMap` **External Market** in `diplomacy_panel.tscn` ([ADR-007](adr/ADR-007-off-map-geopolitical-actors-in-mvp.md)).
   - **Lore Graph & Brand Binding:** Initial relations and External Market spreads seed directly from `data/lore/graph/edges_mexico.ron` and `data/lore/graph/ai_strategic_context.ron` (`v01_external_market`); Peace Treaty Modal uses `OrnateModal` (`modal_frame_ornate_9slice_rt.png`) + `icon_{diplo_peace,external_market}.png` per [SCREEN_BLUEPRINTS.md §6.3](brand/SCREEN_BLUEPRINTS.md).
   - **Polish Gate:** Player can ally, buy emergency weapons externally, win a war, and cleanly annex occupied States.

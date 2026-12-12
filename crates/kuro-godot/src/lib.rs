@@ -7,6 +7,7 @@
 //! - Zero simulation logic, zero debug command parsing, and single-snapshot latching per frame.
 
 mod bridge_core;
+mod cmd_bridge;
 mod view_bridge;
 mod warfare_bridge;
 
@@ -14,8 +15,7 @@ use bridge_core::BridgeCore;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 use kuro_types::{
-    BrigadeKind, BuildingKind, CorpsId, FrontlineOrder, LawCategory, LocationId, NationId,
-    RuntimeControl, RuntimeMessage, SimCommand, StateId,
+    CorpsId, FrontlineOrder, LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand,
 };
 
 struct KuroExtension;
@@ -204,6 +204,11 @@ impl KuroBridge {
     }
 
     #[func]
+    fn get_player_diplomacy_dict(&self) -> VarDictionary {
+        view_bridge::diplomacy_to_dict(&self.core.snapshot().player_diplomacy)
+    }
+
+    #[func]
     fn get_selected_corps_ids(&self) -> PackedInt32Array {
         let mut out = PackedInt32Array::new();
         for cid in self.core.snapshot().selected_corps.iter() {
@@ -293,76 +298,64 @@ impl KuroBridge {
         defense_pts: i32,
         mass_prod_pts: i32,
     ) -> bool {
-        self.core
-            .enqueue(RuntimeMessage::Sim(SimCommand::DesignWeaponModel {
-                nation: NationId(0),
-                family: BrigadeKind::from_u8(family.clamp(0, 2) as u8),
-                name: name.to_string(),
-                attack_pts: attack_pts.clamp(0, 5) as u8,
-                defense_pts: defense_pts.clamp(0, 5) as u8,
-                mass_prod_pts: mass_prod_pts.clamp(0, 5) as u8,
-            }))
+        cmd_bridge::design_weapon(
+            &self.core,
+            family,
+            name,
+            attack_pts,
+            defense_pts,
+            mass_prod_pts,
+        )
     }
 
     #[func]
     fn set_production_factories(&self, family: i32, factories: i32) -> bool {
-        self.core
-            .enqueue(RuntimeMessage::Sim(SimCommand::SetProductionFactories {
-                nation: NationId(0),
-                family: BrigadeKind::from_u8(family.clamp(0, 2) as u8),
-                factories: factories.clamp(0, 500) as u16,
-            }))
+        cmd_bridge::set_factories(&self.core, family, factories)
     }
 
     #[func]
     fn start_research(&self, tech_id: i32) -> bool {
-        if tech_id < 0 {
-            return false;
-        }
-        self.core
-            .enqueue(RuntimeMessage::Sim(SimCommand::StartResearch {
-                nation: NationId(0),
-                tech_id: tech_id.min(255) as u8,
-            }))
+        cmd_bridge::start_research(&self.core, tech_id)
     }
 
     #[func]
     fn recruit_corps(&self, location: i32, inf: i32, art: i32, arm: i32) -> bool {
-        if location < 0 {
-            return false;
-        }
-        self.core
-            .enqueue(RuntimeMessage::Sim(SimCommand::RecruitCorps {
-                nation: NationId(0),
-                location: LocationId(location as u32),
-                brigades: [
-                    inf.clamp(0, 5) as u8,
-                    art.clamp(0, 5) as u8,
-                    arm.clamp(0, 5) as u8,
-                ],
-            }))
+        cmd_bridge::recruit_corps(&self.core, location, inf, art, arm)
     }
 
     #[func]
     fn set_law(&self, category: i32, tier: i32) -> bool {
-        self.core.enqueue(RuntimeMessage::Sim(SimCommand::SetLaw {
-            nation: NationId(0),
-            category: LawCategory::from_u8(category.clamp(0, 2) as u8),
-            tier: tier.clamp(0, 2) as u8,
-        }))
+        cmd_bridge::set_law(&self.core, category, tier)
     }
 
     #[func]
     fn queue_building(&self, state_id: i32, building: i32) -> bool {
-        if state_id < 0 {
-            return false;
-        }
-        self.core
-            .enqueue(RuntimeMessage::Sim(SimCommand::QueueBuilding {
-                nation: NationId(0),
-                state_id: StateId(state_id as u16),
-                building: BuildingKind::from_u8(building.clamp(0, 3) as u8),
-            }))
+        cmd_bridge::queue_building(&self.core, state_id, building)
+    }
+
+    #[func]
+    fn improve_relations(&self, target: i32) -> bool {
+        cmd_bridge::improve_relations(&self.core, target)
+    }
+
+    #[func]
+    fn propose_alliance(&self, target: i32) -> bool {
+        cmd_bridge::propose_alliance(&self.core, target)
+    }
+
+    #[func]
+    fn break_alliance(&self, target: i32) -> bool {
+        cmd_bridge::break_alliance(&self.core, target)
+    }
+
+    #[func]
+    fn offer_peace(&self, defender: i32, annex_state_ids: PackedInt32Array) -> bool {
+        cmd_bridge::offer_peace(&self.core, defender, annex_state_ids)
+    }
+
+    #[func]
+    fn market_trade(&self, commodity_key: GString, is_buy: bool, batches: i32) -> bool {
+        cmd_bridge::market_trade(&self.core, commodity_key, is_buy, batches)
     }
 
     #[func]

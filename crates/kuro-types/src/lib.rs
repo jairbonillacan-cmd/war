@@ -5,7 +5,9 @@
 //! Architectural constraint (ADR-013): internal optimization tasks MUST NOT break this ABI.
 //! Floating-point arithmetic (`f32`/`f64`) is strictly denied in this crate.
 
+pub mod commands;
 pub mod country;
+pub mod diplomacy;
 pub mod fx64;
 #[cfg(test)]
 mod proptests;
@@ -15,8 +17,12 @@ mod tests;
 pub mod warfare;
 pub mod weapons;
 
+pub use commands::{RuntimeControl, RuntimeMessage, SimCommand};
 pub use country::{
     BuildingKind, ConstructionItemView, LawCategory, NationCountryView, OwnedStateView,
+};
+pub use diplomacy::{
+    DiploRelationView, MarketCommodity, MarketPriceView, NationDiplomacyView, PeaceStateOffer,
 };
 
 pub use fx64::Fx64;
@@ -208,128 +214,6 @@ pub enum UiTab {
     Army = 4,
 }
 
-/// Deterministic gameplay commands that mutate `WorldState` (shared by humans and `kuro-ai`).
-/// AI actors can ONLY emit `SimCommand`, making runtime control emission type-impossible.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum SimCommand {
-    GiveResources {
-        money: i64,
-        material: i64,
-    },
-    FireEvent {
-        event_id: String,
-    },
-    MoveCorps {
-        corps_id: CorpsId,
-        target: LocationId,
-        #[serde(default)]
-        append_queue: bool,
-    },
-    HaltCorps {
-        corps_id: CorpsId,
-    },
-    DeclareWar {
-        attacker: NationId,
-        defender: NationId,
-    },
-    SetFortLevel {
-        location: LocationId,
-        level: u8,
-    },
-    SetFrontlineOrder {
-        corps_id: CorpsId,
-        order: FrontlineOrder,
-    },
-    DesignWeaponModel {
-        nation: NationId,
-        family: BrigadeKind,
-        name: String,
-        attack_pts: u8,
-        defense_pts: u8,
-        mass_prod_pts: u8,
-    },
-    SetProductionFactories {
-        nation: NationId,
-        family: BrigadeKind,
-        factories: u16,
-    },
-    StartResearch {
-        nation: NationId,
-        tech_id: u8,
-    },
-    RecruitCorps {
-        nation: NationId,
-        location: LocationId,
-        brigades: [u8; 3],
-    },
-    SetLaw {
-        nation: NationId,
-        category: LawCategory,
-        tier: u8,
-    },
-    QueueBuilding {
-        nation: NationId,
-        state_id: StateId,
-        building: BuildingKind,
-    },
-}
-
-/// Local client and worker-thread controls that affect `SimSessionState` or runtime execution
-/// without mutating deterministic simulation rules.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum RuntimeControl {
-    SetPaused {
-        paused: bool,
-    },
-    TogglePause,
-    SetSpeed {
-        speed: u8,
-    },
-    SetMapMode {
-        mode: u8,
-    },
-    SetUiFocus {
-        tab: UiTab,
-        selected_location: Option<LocationId>,
-        selected_state: Option<StateId>,
-    },
-    SetHoverLocation {
-        location: Option<LocationId>,
-    },
-    SelectCorps {
-        corps_ids: Vec<CorpsId>,
-    },
-    Ping {
-        nonce: u64,
-    },
-    ToggleObserve,
-    ReloadData,
-    DumpChecksum,
-    Shutdown,
-}
-
-/// Unified message envelope sent over the bounded SPSC channel to `SimWorkerThread`.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum RuntimeMessage {
-    Sim(SimCommand),
-    Control(RuntimeControl),
-}
-
-impl From<SimCommand> for RuntimeMessage {
-    fn from(cmd: SimCommand) -> Self {
-        Self::Sim(cmd)
-    }
-}
-
-impl From<RuntimeControl> for RuntimeMessage {
-    fn from(ctrl: RuntimeControl) -> Self {
-        Self::Control(ctrl)
-    }
-}
-
 /// Pre-computed bottom-left Inspector payload for the currently selected location (ADR-009/011).
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct SelectedLocationView {
@@ -414,6 +298,8 @@ pub struct FrameSnapshot {
     pub player_tech: Arc<NationTechView>,
     pub country_version: u64,
     pub player_country: Arc<NationCountryView>,
+    pub diplomacy_version: u64,
+    pub player_diplomacy: Arc<NationDiplomacyView>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }

@@ -100,6 +100,15 @@ fn checksum_detects_every_persistent_world_field_mutation() {
                 cost_days: 30,
             });
         }),
+        ("diplomacy.relations", |w| {
+            w.diplomacy.adjust_relations(NationId(0), NationId(1), 10);
+        }),
+        ("diplomacy.alliances", |w| {
+            w.diplomacy.add_alliance(NationId(0), NationId(1));
+        }),
+        ("diplomacy.market_discount_bp", |w| {
+            w.diplomacy.market_discount_bp[0] = 8_500;
+        }),
         ("locations.fort_level", |w| w.locations.fort_level[0] += 1),
         ("locations.infra_level", |w| w.locations.infra_level[0] += 1),
         ("locations.impassable", |w| {

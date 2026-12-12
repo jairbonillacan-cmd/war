@@ -2,7 +2,9 @@
 
 use godot::prelude::*;
 use kuro_runtime::MapRuntimeInfo;
-use kuro_types::{FrameSnapshot, MapLabelView, NationCountryView, NationTechView};
+use kuro_types::{
+    FrameSnapshot, MapLabelView, NationCountryView, NationDiplomacyView, NationTechView,
+};
 
 pub(crate) fn map_info_to_dict(info: &MapRuntimeInfo) -> VarDictionary {
     vdict! {
@@ -42,6 +44,7 @@ pub(crate) fn top_bar_to_dict(snap: &FrameSnapshot) -> VarDictionary {
         "production_version" => snap.production_version as i64,
         "tech_version" => snap.tech_version as i64,
         "country_version" => snap.country_version as i64,
+        "diplomacy_version" => snap.diplomacy_version as i64,
         "money" => snap.player_money,
         "material" => snap.player_material,
         "manpower" => snap.player_manpower,
@@ -166,5 +169,47 @@ pub(crate) fn country_to_dict(c: &NationCountryView) -> VarDictionary {
         "monthly_manpower_net" => c.monthly_manpower_net,
         "queue" => &queue,
         "states" => &states,
+    }
+}
+
+pub(crate) fn diplomacy_to_dict(d: &NationDiplomacyView) -> VarDictionary {
+    let mut blocs: Array<VarDictionary> = Array::new();
+    for b in &d.blocs {
+        let mut occupied: Array<VarDictionary> = Array::new();
+        for o in &b.occupied_states {
+            occupied.push(&vdict! {
+                "state_id" => i64::from(o.state_id.0),
+                "state_key" => o.state_key.as_str(),
+                "warscore_cost_bp" => i64::from(o.warscore_cost_bp),
+            });
+        }
+        blocs.push(&vdict! {
+            "nation_id" => i64::from(b.nation_id.0),
+            "bloc_key" => b.bloc_key.as_str(),
+            "trait_key" => b.trait_key.as_str(),
+            "relations" => i64::from(b.relations),
+            "at_war" => b.at_war,
+            "allied" => b.allied,
+            "warscore_bp" => i64::from(b.warscore_bp),
+            "enemy_capitals_held" => i64::from(b.enemy_capitals_held),
+            "enemy_capitals_total" => i64::from(b.enemy_capitals_total),
+            "can_capitulate" => b.can_capitulate,
+            "occupied_states" => &occupied,
+        });
+    }
+    let mut prices: Array<VarDictionary> = Array::new();
+    for p in &d.market_prices {
+        prices.push(&vdict! {
+            "commodity" => p.commodity.as_key(),
+            "unit_amount" => p.unit_amount,
+            "buy_cost_money" => p.buy_cost_money,
+            "sell_gain_money" => p.sell_gain_money,
+        });
+    }
+    vdict! {
+        "nation_id" => i64::from(d.nation_id.0),
+        "market_discount_bp" => i64::from(d.market_discount_bp),
+        "blocs" => &blocs,
+        "market_prices" => &prices,
     }
 }

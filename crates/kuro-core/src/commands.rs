@@ -3,8 +3,10 @@
 use crate::combat::register_war;
 use crate::corps::{halt_corps, order_move_corps};
 use crate::country::{queue_building, set_national_law};
+use crate::diplomacy::{break_alliance, execute_market_trade, improve_relations, propose_alliance};
 use crate::frontline::set_frontline_order;
 use crate::lut::faction_key;
+use crate::peace::execute_peace_treaty;
 use crate::tech::{recruit_corps, start_research};
 use crate::weapons::{design_weapon_model, set_production_factories};
 use crate::WorldState;
@@ -23,6 +25,7 @@ pub struct SimCommandOutcome {
     pub production_dirty: bool,
     pub tech_dirty: bool,
     pub country_dirty: bool,
+    pub diplomacy_dirty: bool,
 }
 
 /// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.
@@ -95,6 +98,8 @@ pub fn apply_sim_command(
                 };
             }
             if register_war(&mut world.wars, attacker, defender) {
+                world.diplomacy.remove_alliance(attacker, defender);
+                world.diplomacy.adjust_relations(attacker, defender, -60);
                 let def_cap = world
                     .states
                     .owner
@@ -125,6 +130,7 @@ pub fn apply_sim_command(
                     )),
                     lut_dirty: true,
                     battles_dirty: true,
+                    diplomacy_dirty: true,
                     ..SimCommandOutcome::default()
                 }
             } else {
@@ -315,6 +321,114 @@ pub fn apply_sim_command(
             },
             Err(err) => SimCommandOutcome {
                 log_message: Some(format!("[kuro] build rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
+        SimCommand::ImproveRelations { nation, target } => match improve_relations(
+            &mut world.diplomacy,
+            &world.wars,
+            &mut world.nations.political_power,
+            nation,
+            target,
+        ) {
+            Ok(rel) => SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] relations improved with {} -> {rel:+}",
+                    faction_key(catalog, target)
+                )),
+                diplomacy_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] improve relations rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
+        SimCommand::ProposeAlliance { nation, target } => match propose_alliance(
+            &mut world.diplomacy,
+            &world.wars,
+            &mut world.nations.political_power,
+            nation,
+            target,
+        ) {
+            Ok(()) => SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] military alliance signed with {}",
+                    faction_key(catalog, target)
+                )),
+                diplomacy_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] alliance rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
+        SimCommand::BreakAlliance { nation, target } => {
+            match break_alliance(&mut world.diplomacy, nation, target) {
+                Ok(()) => SimCommandOutcome {
+                    log_message: Some(format!(
+                        "[kuro] alliance dissolved with {}",
+                        faction_key(catalog, target)
+                    )),
+                    diplomacy_dirty: true,
+                    ..SimCommandOutcome::default()
+                },
+                Err(err) => SimCommandOutcome {
+                    log_message: Some(format!("[kuro] break alliance rejected: {err}")),
+                    ..SimCommandOutcome::default()
+                },
+            }
+        }
+        SimCommand::OfferPeace {
+            attacker,
+            defender,
+            annex_states,
+        } => match execute_peace_treaty(world, attacker, defender, &annex_states) {
+            Ok(annexed) => SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] peace signed with {} ({annexed} states annexed)",
+                    faction_key(catalog, defender)
+                )),
+                lut_dirty: true,
+                labels_dirty: true,
+                corps_dirty: true,
+                battles_dirty: true,
+                country_dirty: true,
+                diplomacy_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] peace treaty rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
+        SimCommand::MarketTrade {
+            nation,
+            commodity,
+            is_buy,
+            batches,
+        } => match execute_market_trade(
+            &world.diplomacy,
+            &mut world.nations.money,
+            &mut world.nations.material,
+            &mut world.weapon_stockpile,
+            &catalog.external_market,
+            nation,
+            commodity,
+            is_buy,
+            batches,
+        ) {
+            Ok(money_delta) => SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] market trade {commodity:?} x{batches} (money {money_delta:+})"
+                )),
+                production_dirty: true,
+                diplomacy_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] market trade rejected: {err}")),
                 ..SimCommandOutcome::default()
             },
         },

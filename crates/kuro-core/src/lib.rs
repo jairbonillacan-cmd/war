@@ -16,6 +16,8 @@ mod commands;
 pub mod corps;
 pub mod country;
 mod country_view;
+pub mod diplomacy;
+mod diplomacy_view;
 pub mod economy;
 pub mod frontline;
 mod init;
@@ -24,6 +26,7 @@ pub mod logistics;
 pub mod lut;
 pub mod map_views;
 pub mod modifiers;
+pub mod peace;
 pub mod production;
 pub mod session;
 mod step_context;
@@ -51,6 +54,12 @@ pub use country::{
     ConstructionView, CountryTable, LAW_CHANGE_PP_COST,
 };
 pub use country_view::build_nation_country_view;
+pub use diplomacy::{
+    break_alliance, execute_market_trade, improve_relations, market_quote, propose_alliance,
+    DiplomacyTable, ALLIANCE_MIN_RELATIONS, ALLIANCE_PP_COST, ANNEXED_CONTROL_BP,
+    CAPITULATION_WARSCORE_BP, IMPROVE_RELATIONS_PP_COST,
+};
+pub use diplomacy_view::build_nation_diplomacy_view;
 pub use economy::{
     step_daily_active_control, step_economy, step_monthly_nation_economy, DailyControlView,
     EconomyView,
@@ -61,6 +70,7 @@ pub use frontline::{
 pub use logistics::{step_logistics, LogisticsView};
 pub use lut::{build_color_lut_rgba8, build_map_labels, build_selected_location_view};
 pub use modifiers::{flush_dirty_modifiers, ModifierCacheView};
+pub use peace::{compute_warscore_bp, execute_peace_treaty, state_annex_cost_bp};
 pub use session::{ConsoleLog, SimSessionState};
 pub use supply::{
     build_supply_overlay, check_low_supply_corps_alerts, recompute_dirty_supply_networks,
@@ -125,6 +135,8 @@ pub struct WorldState {
     pub tech: TechTable,
     /// Per-nation 3 Laws & 4-Building Construction Queue (`T-18`).
     pub country: CountryTable,
+    /// Persistent bilateral relations, alliances & External Market discounts (`T-19`).
+    pub diplomacy: DiplomacyTable,
     /// Consolidated flat stockpile `[nation][family][tier_bucket]` (`ADR-005` zero-bloat).
     pub weapon_stockpile: Vec<[[i32; 3]; 3]>,
     /// Dirty-region supply Dijkstra flags per nation (`T-15` incremental recompute).
@@ -303,6 +315,8 @@ mod tests_combat;
 mod tests_corps;
 #[cfg(test)]
 mod tests_country;
+#[cfg(test)]
+mod tests_diplomacy;
 #[cfg(test)]
 mod tests_hardening;
 #[cfg(test)]

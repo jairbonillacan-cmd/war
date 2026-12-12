@@ -12,6 +12,8 @@ signal supply_overlay_updated(frontlines: Array, rails: Array, hubs: Array)
 signal production_updated(prod: Dictionary, production_version: int)
 signal tech_updated(tech: Dictionary, tech_version: int)
 signal country_updated(country: Dictionary, country_version: int)
+signal diplomacy_updated(diplomacy: Dictionary, diplomacy_version: int)
+signal peace_modal_requested(defender_nation_id: int)
 signal drawer_state_changed(open: bool)
 signal forecast_updated(forecast: Dictionary)
 signal selected_location_updated(info: Dictionary)
@@ -28,6 +30,7 @@ var last_battles_version: int = -1
 var last_production_version: int = -1
 var last_tech_version: int = -1
 var last_country_version: int = -1
+var last_diplomacy_version: int = -1
 var last_selected_location: int = -2
 var last_tick_count: int = -1
 
@@ -44,6 +47,7 @@ var supply_hubs_cache: Array = []
 var production_cache: Dictionary = {}
 var tech_cache: Dictionary = {}
 var country_cache: Dictionary = {}
+var diplomacy_cache: Dictionary = {}
 var combat_forecast_cache: Dictionary = {}
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
@@ -141,6 +145,13 @@ func _poll_now(force: bool) -> void:
 			if bridge.has_method("get_player_country_dict"):
 				country_cache = bridge.call("get_player_country_dict")
 				country_updated.emit(country_cache, country_ver)
+
+		var diplo_ver: int = int(top_bar_cache.get("diplomacy_version", 0))
+		if force or diplo_ver != last_diplomacy_version:
+			last_diplomacy_version = diplo_ver
+			if bridge.has_method("get_player_diplomacy_dict"):
+				diplomacy_cache = bridge.call("get_player_diplomacy_dict")
+				diplomacy_updated.emit(diplomacy_cache, diplo_ver)
 
 		if bridge.has_method("get_combat_forecast_dict"):
 			var next_fc: Dictionary = bridge.call("get_combat_forecast_dict")
@@ -270,6 +281,29 @@ func set_law(category: int, tier: int) -> void:
 func queue_building(state_id: int, building: int) -> void:
 	if bridge != null and bridge.has_method("queue_building"):
 		bridge.call("queue_building", state_id, clampi(building, 0, 3))
+
+func improve_relations(target_id: int) -> void:
+	if bridge != null and bridge.has_method("improve_relations"):
+		bridge.call("improve_relations", target_id)
+
+func propose_alliance(target_id: int) -> void:
+	if bridge != null and bridge.has_method("propose_alliance"):
+		bridge.call("propose_alliance", target_id)
+
+func break_alliance(target_id: int) -> void:
+	if bridge != null and bridge.has_method("break_alliance"):
+		bridge.call("break_alliance", target_id)
+
+func offer_peace(defender_id: int, annex_state_ids: PackedInt32Array) -> void:
+	if bridge != null and bridge.has_method("offer_peace"):
+		bridge.call("offer_peace", defender_id, annex_state_ids)
+
+func market_trade(commodity_key: String, is_buy: bool, batches: int) -> void:
+	if bridge != null and bridge.has_method("market_trade"):
+		bridge.call("market_trade", commodity_key, is_buy, batches)
+
+func open_peace_modal(defender_id: int) -> void:
+	peace_modal_requested.emit(defender_id)
 
 func set_drawer_open(is_open: bool) -> void:
 	drawer_state_changed.emit(is_open)

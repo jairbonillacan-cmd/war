@@ -4,8 +4,13 @@
 //!
 //! All syntax and validation errors report exact file paths and line/column locations.
 
+pub mod lore_graph;
 mod validate;
 
+pub use lore_graph::{
+    parse_external_market_str, parse_mexico_graph_edges_str, ExternalMarketConfig, GraphEdge,
+    LoreEdgeKind,
+};
 pub use validate::{
     parse_eras_str, parse_localization_str, parse_scenario_str, parse_tech_tree_str,
     parse_terrains_str, parse_weapons_str, validate_l10n_parity,
@@ -153,6 +158,8 @@ pub struct DataCatalog {
     pub scenarios: Vec<ScenarioDef>,
     pub weapon_families: Vec<WeaponFamilyDef>,
     pub tech_nodes: Vec<TechNodeDef>,
+    pub mexico_graph_edges: Vec<GraphEdge>,
+    pub external_market: ExternalMarketConfig,
     pub l10n_en: BTreeMap<String, String>,
     pub l10n_es: BTreeMap<String, String>,
 }
@@ -217,6 +224,14 @@ impl DataCatalog {
         let es_path = data_root.join("localization").join("es.ron");
         let weapons_path = data_root.join("weapons").join("families.ron");
         let tech_path = data_root.join("tech").join("tech_tree.ron");
+        let edges_path = data_root
+            .join("lore")
+            .join("graph")
+            .join("edges_mexico.ron");
+        let ai_ctx_path = data_root
+            .join("lore")
+            .join("graph")
+            .join("ai_strategic_context.ron");
 
         let terrains = parse_terrains_str(
             &terrains_path.display().to_string(),
@@ -247,6 +262,22 @@ impl DataCatalog {
         } else {
             Vec::new()
         };
+        let mexico_graph_edges = if edges_path.is_file() {
+            parse_mexico_graph_edges_str(
+                &edges_path.display().to_string(),
+                &read_file_to_string(&edges_path)?,
+            )?
+        } else {
+            Vec::new()
+        };
+        let external_market = if ai_ctx_path.is_file() {
+            parse_external_market_str(
+                &ai_ctx_path.display().to_string(),
+                &read_file_to_string(&ai_ctx_path)?,
+            )?
+        } else {
+            ExternalMarketConfig::default()
+        };
 
         let en_path_str = en_path.display().to_string();
         let es_path_str = es_path.display().to_string();
@@ -263,6 +294,8 @@ impl DataCatalog {
             scenarios: vec![scenario],
             weapon_families,
             tech_nodes,
+            mexico_graph_edges,
+            external_market,
             l10n_en,
             l10n_es,
         })
@@ -289,6 +322,8 @@ impl DataCatalog {
             scenarios: Vec::new(),
             weapon_families: default_weapon_families(),
             tech_nodes: Vec::new(),
+            mexico_graph_edges: Vec::new(),
+            external_market: ExternalMarketConfig::default(),
             l10n_en: BTreeMap::new(),
             l10n_es: BTreeMap::new(),
         }

@@ -227,6 +227,20 @@ impl WorldState {
                 h.update(&item.cost_days.to_le_bytes());
             }
         }
+        h.update(&(self.diplomacy.relations.len() as u32).to_le_bytes());
+        for row in &self.diplomacy.relations {
+            for &rel in row {
+                h.update(&rel.to_le_bytes());
+            }
+        }
+        h.update(&(self.diplomacy.alliances.len() as u32).to_le_bytes());
+        for &(a, b) in &self.diplomacy.alliances {
+            h.update(&a.0.to_le_bytes());
+            h.update(&b.0.to_le_bytes());
+        }
+        for &disc in &self.diplomacy.market_discount_bp {
+            h.update(&disc.to_le_bytes());
+        }
 
         *h.finalize().as_bytes()
     }
