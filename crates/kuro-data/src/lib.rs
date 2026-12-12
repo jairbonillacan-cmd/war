@@ -8,10 +8,10 @@ mod validate;
 
 pub use validate::{
     parse_eras_str, parse_localization_str, parse_scenario_str, parse_terrains_str,
-    validate_l10n_parity,
+    parse_weapons_str, validate_l10n_parity,
 };
 
-use kuro_types::{NationId, StateId, TerrainId};
+use kuro_types::{BrigadeKind, NationId, StateId, TerrainId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -98,6 +98,29 @@ pub struct LocalizationFile {
     pub entries: BTreeMap<String, String>,
 }
 
+/// Declarative weapon family template loaded from `data/weapons/families.ron` (`T-16`, ADR-005).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WeaponFamilyDef {
+    pub family: BrigadeKind,
+    pub key: String,
+    pub default_model_name: String,
+    pub base_attack: i32,
+    pub base_defense: i32,
+    pub base_cost_bp: i32,
+    pub attack_per_pt: i32,
+    pub defense_per_pt: i32,
+    pub cost_reduction_per_pt_bp: i32,
+    pub gen_attack_step: i32,
+    pub gen_defense_step: i32,
+    pub max_dp: u8,
+    pub max_axis_pts: u8,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub(crate) struct WeaponFamilyTableFile {
+    pub families: Vec<WeaponFamilyDef>,
+}
+
 /// Validated, immutable content catalog shared lock-free across runtime and simulation (`Arc<DataCatalog>`).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct DataCatalog {
@@ -105,6 +128,7 @@ pub struct DataCatalog {
     pub terrains: Vec<TerrainDef>,
     pub eras: Vec<EraDef>,
     pub scenarios: Vec<ScenarioDef>,
+    pub weapon_families: Vec<WeaponFamilyDef>,
     pub l10n_en: BTreeMap<String, String>,
     pub l10n_es: BTreeMap<String, String>,
 }
@@ -167,6 +191,7 @@ impl DataCatalog {
         let scenario_path = data_root.join("scenarios").join("mexico_blocks.ron");
         let en_path = data_root.join("localization").join("en.ron");
         let es_path = data_root.join("localization").join("es.ron");
+        let weapons_path = data_root.join("weapons").join("families.ron");
 
         let terrains = parse_terrains_str(
             &terrains_path.display().to_string(),
@@ -181,6 +206,14 @@ impl DataCatalog {
             &read_file_to_string(&scenario_path)?,
             &eras,
         )?;
+        let weapon_families = if weapons_path.is_file() {
+            parse_weapons_str(
+                &weapons_path.display().to_string(),
+                &read_file_to_string(&weapons_path)?,
+            )?
+        } else {
+            default_weapon_families()
+        };
 
         let en_path_str = en_path.display().to_string();
         let es_path_str = es_path.display().to_string();
@@ -195,6 +228,7 @@ impl DataCatalog {
             terrains,
             eras,
             scenarios: vec![scenario],
+            weapon_families,
             l10n_en,
             l10n_es,
         })
@@ -219,10 +253,62 @@ impl DataCatalog {
                 research_cost_scale_bp: 10_000,
             }],
             scenarios: Vec::new(),
+            weapon_families: default_weapon_families(),
             l10n_en: BTreeMap::new(),
             l10n_es: BTreeMap::new(),
         }
     }
+}
+
+/// Built-in default 3 land weapon families when `data/weapons/families.ron` is absent in unit tests.
+pub fn default_weapon_families() -> Vec<WeaponFamilyDef> {
+    vec![
+        WeaponFamilyDef {
+            family: BrigadeKind::Infantry,
+            key: "weapon_family_infantry".to_string(),
+            default_model_name: "Mondragon M1900 Rifle".to_string(),
+            base_attack: 10,
+            base_defense: 12,
+            base_cost_bp: 10_000,
+            attack_per_pt: 2,
+            defense_per_pt: 2,
+            cost_reduction_per_pt_bp: 1_000,
+            gen_attack_step: 4,
+            gen_defense_step: 4,
+            max_dp: 6,
+            max_axis_pts: 5,
+        },
+        WeaponFamilyDef {
+            family: BrigadeKind::Artillery,
+            key: "weapon_family_artillery".to_string(),
+            default_model_name: "Saint-Chamond 75mm".to_string(),
+            base_attack: 18,
+            base_defense: 6,
+            base_cost_bp: 16_000,
+            attack_per_pt: 3,
+            defense_per_pt: 2,
+            cost_reduction_per_pt_bp: 1_000,
+            gen_attack_step: 6,
+            gen_defense_step: 2,
+            max_dp: 6,
+            max_axis_pts: 5,
+        },
+        WeaponFamilyDef {
+            family: BrigadeKind::Armor,
+            key: "weapon_family_armor".to_string(),
+            default_model_name: "TNCA Armored Car Mk.I".to_string(),
+            base_attack: 22,
+            base_defense: 18,
+            base_cost_bp: 22_000,
+            attack_per_pt: 4,
+            defense_per_pt: 3,
+            cost_reduction_per_pt_bp: 1_000,
+            gen_attack_step: 7,
+            gen_defense_step: 6,
+            max_dp: 6,
+            max_axis_pts: 5,
+        },
+    ]
 }
 
 fn read_file_to_string(path: &Path) -> Result<String, KuroDataError> {

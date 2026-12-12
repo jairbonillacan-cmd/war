@@ -44,6 +44,10 @@ impl WorldState {
             || self.nations.conscription_bp.len() != n_nations
             || self.nations.capital_location.len() != n_nations
             || self.nations.supply_range_bp.len() != n_nations
+            || self.nations.mil_output_bp.len() != n_nations
+            || self.nations.base_prod_eff_bp.len() != n_nations
+            || self.weapons.models.len() != n_nations
+            || self.weapons.lines.len() != n_nations
             || self.supply_dirty_nations.len() != n_nations
         {
             return Err("NationTable column length mismatch".to_string());

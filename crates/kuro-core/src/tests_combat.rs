@@ -171,6 +171,10 @@ fn encirclement_destroys_pocket_and_captures_35_percent_weapons() {
             },
         );
     }
+    // Pause production lines during isolated encirclement capture measurement.
+    for line in &mut world.weapons.lines[0] {
+        line.assigned_factories = 0;
+    }
     let stock_before = world.weapon_stockpile[0];
     for _ in 0..25 {
         let _ = world.step_day_with_context(&map, &catalog);

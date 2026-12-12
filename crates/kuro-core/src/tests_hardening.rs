@@ -62,6 +62,18 @@ fn checksum_detects_every_persistent_world_field_mutation() {
         ("supply_dirty_nations", |w| {
             w.supply_dirty_nations[0] = true;
         }),
+        ("nations.mil_output_bp", |w| {
+            w.nations.mil_output_bp[0] = 11_500;
+        }),
+        ("nations.base_prod_eff_bp", |w| {
+            w.nations.base_prod_eff_bp[0] = 5_500;
+        }),
+        ("weapons.models", |w| {
+            w.weapons.models[0][0].attack_pts = 4;
+        }),
+        ("weapons.lines", |w| {
+            w.weapons.lines[0][0].assigned_factories = 2;
+        }),
         ("locations.fort_level", |w| w.locations.fort_level[0] += 1),
         ("locations.infra_level", |w| w.locations.infra_level[0] += 1),
         ("locations.impassable", |w| {

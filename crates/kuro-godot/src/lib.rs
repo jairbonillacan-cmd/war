@@ -13,7 +13,8 @@ use bridge_core::BridgeCore;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 use kuro_types::{
-    CorpsId, FrontlineOrder, LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand,
+    BrigadeKind, CorpsId, FrontlineOrder, LocationId, NationId, RuntimeControl, RuntimeMessage,
+    SimCommand,
 };
 
 struct KuroExtension;
@@ -94,6 +95,7 @@ impl KuroBridge {
             "labels_version" => snap.labels_version as i64,
             "corps_version" => snap.corps_version as i64,
             "battles_version" => snap.battles_version as i64,
+            "production_version" => snap.production_version as i64,
             "money" => snap.player_money,
             "material" => snap.player_material,
             "manpower" => snap.player_manpower,
@@ -304,6 +306,44 @@ impl KuroBridge {
             .enqueue(RuntimeMessage::Sim(SimCommand::SetFrontlineOrder {
                 corps_id: CorpsId(corps_id as u32),
                 order: FrontlineOrder::from_u8(order.clamp(0, 2) as u8),
+            }))
+    }
+
+    /// Returns player's 3-Axis Weapon Designer models, Production Lines, and flat stockpile (`T-16`).
+    #[func]
+    fn get_player_production_dict(&self) -> VarDictionary {
+        warfare_bridge::production_to_dict(&self.core.snapshot().player_production)
+    }
+
+    /// Saves a custom national weapon model (`family: 0..2`, `0..5` per axis, `<= 6 DP`) (`T-16`).
+    #[func]
+    fn design_weapon_model(
+        &self,
+        family: i32,
+        name: GString,
+        attack_pts: i32,
+        defense_pts: i32,
+        mass_prod_pts: i32,
+    ) -> bool {
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::DesignWeaponModel {
+                nation: NationId(0),
+                family: BrigadeKind::from_u8(family.clamp(0, 2) as u8),
+                name: name.to_string(),
+                attack_pts: attack_pts.clamp(0, 5) as u8,
+                defense_pts: defense_pts.clamp(0, 5) as u8,
+                mass_prod_pts: mass_prod_pts.clamp(0, 5) as u8,
+            }))
+    }
+
+    /// Assigns military factories to a land weapon production line (`T-16`).
+    #[func]
+    fn set_production_factories(&self, family: i32, factories: i32) -> bool {
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::SetProductionFactories {
+                nation: NationId(0),
+                family: BrigadeKind::from_u8(family.clamp(0, 2) as u8),
+                factories: factories.clamp(0, 500) as u16,
             }))
     }
 

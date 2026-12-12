@@ -69,6 +69,10 @@ impl SimWorker {
                 if outcome.battles_dirty {
                     self.session.battles_version = self.session.battles_version.saturating_add(1);
                 }
+                if outcome.production_dirty {
+                    self.session.production_version =
+                        self.session.production_version.saturating_add(1);
+                }
                 if let Some(line) = outcome.log_message {
                     self.console.push(line);
                 }
@@ -293,6 +297,9 @@ impl SimWorker {
         }
         if metrics.battles_dirty || metrics.active_battles_processed > 0 {
             self.session.battles_version = self.session.battles_version.saturating_add(1);
+        }
+        if metrics.production_dirty {
+            self.session.production_version = self.session.production_version.saturating_add(1);
         }
     }
 

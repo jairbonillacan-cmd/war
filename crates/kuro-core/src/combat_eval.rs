@@ -8,6 +8,7 @@ use crate::corps::CorpsTable;
 use crate::lut::faction_key;
 use crate::map_views::mexico_uv_bp_to_lon_lat_x100;
 use crate::tables::MAX_BP;
+use crate::weapons::DEFAULT_BRIGADE_STATS;
 use kuro_data::DataCatalog;
 use kuro_map::{MapStaticData, MexicoInsetBounds};
 use kuro_types::{
@@ -44,7 +45,7 @@ pub fn terrain_defense_bp_for(map: &MapStaticData, catalog: &DataCatalog, loc: L
         .map_or(0, |t| t.defense_bonus_bp)
 }
 
-/// Pure single-source combat evaluation shared by Hover Forecast and Active Battles (`ADR-005`).
+/// Pure single-source combat evaluation using default Gen I brigade stats (`ADR-005`).
 #[allow(clippy::too_many_arguments)]
 pub fn evaluate_combat_modifiers(
     attacker_slots: &[usize],
@@ -56,10 +57,40 @@ pub fn evaluate_combat_modifiers(
     defender_supply_bp: u16,
     flanking_axes: usize,
 ) -> CombatEvaluation {
+    evaluate_combat_modifiers_with_stats(
+        attacker_slots,
+        defender_slots,
+        corps,
+        DEFAULT_BRIGADE_STATS,
+        DEFAULT_BRIGADE_STATS,
+        terrain_defense_bp,
+        fort_level,
+        attacker_supply_bp,
+        defender_supply_bp,
+        flanking_axes,
+    )
+}
+
+/// Pure single-source combat evaluation incorporating each nation's custom designed weapon stats (`T-16`).
+#[allow(clippy::too_many_arguments)]
+pub fn evaluate_combat_modifiers_with_stats(
+    attacker_slots: &[usize],
+    defender_slots: &[usize],
+    corps: &CorpsTable,
+    atk_stats: [[i32; 2]; 3],
+    def_stats: [[i32; 2]; 3],
+    terrain_defense_bp: i32,
+    fort_level: u8,
+    attacker_supply_bp: u16,
+    defender_supply_bp: u16,
+    flanking_axes: usize,
+) -> CombatEvaluation {
     let mut raw_atk: i64 = 0;
     for &slot in attacker_slots {
         let b = corps.brigades[slot];
-        let base = i64::from(b[0]) * 10 + i64::from(b[1]) * 18 + i64::from(b[2]) * 22;
+        let base = i64::from(b[0]) * i64::from(atk_stats[0][0])
+            + i64::from(b[1]) * i64::from(atk_stats[1][0])
+            + i64::from(b[2]) * i64::from(atk_stats[2][0]);
         let eff = (i64::from(corps.strength_bp[slot])
             * (5_000 + i64::from(corps.org_bp[slot]) / 2))
             / 10_000_000;
@@ -71,7 +102,9 @@ pub fn evaluate_combat_modifiers(
     let mut max_entrench_bp: i32 = 0;
     for &slot in defender_slots {
         let b = corps.brigades[slot];
-        let base = i64::from(b[0]) * 12 + i64::from(b[1]) * 6 + i64::from(b[2]) * 18;
+        let base = i64::from(b[0]) * i64::from(def_stats[0][1])
+            + i64::from(b[1]) * i64::from(def_stats[1][1])
+            + i64::from(b[2]) * i64::from(def_stats[2][1]);
         let eff = (i64::from(corps.strength_bp[slot])
             * (5_000 + i64::from(corps.org_bp[slot]) / 2))
             / 10_000_000;

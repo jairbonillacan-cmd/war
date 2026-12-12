@@ -9,6 +9,7 @@ signal labels_updated(labels: Array, labels_version: int)
 signal corps_updated(corps: Array, selected_ids: PackedInt32Array, corps_version: int)
 signal battles_updated(battles: Array, alerts: Array, battles_version: int)
 signal supply_overlay_updated(frontlines: Array, rails: Array, hubs: Array)
+signal production_updated(prod: Dictionary, production_version: int)
 signal forecast_updated(forecast: Dictionary)
 signal selected_location_updated(info: Dictionary)
 signal console_updated(lines: PackedStringArray)
@@ -21,6 +22,7 @@ var last_lut_version: int = -1
 var last_labels_version: int = -1
 var last_corps_version: int = -1
 var last_battles_version: int = -1
+var last_production_version: int = -1
 var last_selected_location: int = -2
 var last_tick_count: int = -1
 
@@ -34,6 +36,7 @@ var alerts_cache: Array = []
 var frontline_segments_cache: Array = []
 var rail_segments_cache: Array = []
 var supply_hubs_cache: Array = []
+var production_cache: Dictionary = {}
 var combat_forecast_cache: Dictionary = {}
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
@@ -110,6 +113,13 @@ func _poll_now(force: bool) -> void:
 				battles_cache = bridge.call("get_battles_array")
 				alerts_cache = bridge.call("get_alerts_array")
 				battles_updated.emit(battles_cache, alerts_cache, battles_ver)
+
+		var prod_ver: int = int(top_bar_cache.get("production_version", 0))
+		if force or prod_ver != last_production_version:
+			last_production_version = prod_ver
+			if bridge.has_method("get_player_production_dict"):
+				production_cache = bridge.call("get_player_production_dict")
+				production_updated.emit(production_cache, prod_ver)
 
 		if bridge.has_method("get_combat_forecast_dict"):
 			var next_fc: Dictionary = bridge.call("get_combat_forecast_dict")
@@ -215,6 +225,14 @@ func set_fort_level(location: int, level: int) -> void:
 func set_frontline_order(corps_id: int, order: int) -> void:
 	if bridge != null and bridge.has_method("set_frontline_order"):
 		bridge.call("set_frontline_order", corps_id, clampi(order, 0, 2))
+
+func design_weapon_model(family: int, model_name: String, attack_pts: int, defense_pts: int, mass_prod_pts: int) -> void:
+	if bridge != null and bridge.has_method("design_weapon_model"):
+		bridge.call("design_weapon_model", clampi(family, 0, 2), model_name, clampi(attack_pts, 0, 5), clampi(defense_pts, 0, 5), clampi(mass_prod_pts, 0, 5))
+
+func set_production_factories(family: int, factories: int) -> void:
+	if bridge != null and bridge.has_method("set_production_factories"):
+		bridge.call("set_production_factories", clampi(family, 0, 2), maxi(0, factories))
 
 func pick_location_at_uv(u: float, v: float) -> int:
 	if bridge == null or not is_finite(u) or not is_finite(v):

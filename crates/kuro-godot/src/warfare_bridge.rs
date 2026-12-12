@@ -3,7 +3,7 @@
 use godot::prelude::*;
 use kuro_types::{
     ActiveBattleView, CombatForecastView, CombatModifierEntry, CorpsSnapshotView,
-    FrontlineSegmentView, RailSegmentView, SupplyHubView, TacticalAlertView,
+    FrontlineSegmentView, NationProductionView, RailSegmentView, SupplyHubView, TacticalAlertView,
 };
 
 fn modifiers_to_array(mods: &[CombatModifierEntry]) -> Array<VarDictionary> {
@@ -172,4 +172,42 @@ pub(crate) fn supply_hubs_to_array(hubs: &[SupplyHubView]) -> Array<VarDictionar
         });
     }
     out
+}
+
+pub(crate) fn production_to_dict(prod: &NationProductionView) -> VarDictionary {
+    let mut models: Array<VarDictionary> = Array::new();
+    for m in &prod.models {
+        models.push(&vdict! {
+            "family" => i64::from(m.family as u8),
+            "generation" => i64::from(m.generation),
+            "name" => m.name.as_str(),
+            "attack_pts" => i64::from(m.attack_pts),
+            "defense_pts" => i64::from(m.defense_pts),
+            "mass_prod_pts" => i64::from(m.mass_prod_pts),
+            "max_dp" => i64::from(m.max_dp),
+            "effective_attack" => i64::from(m.effective_attack),
+            "effective_defense" => i64::from(m.effective_defense),
+            "unit_cost_bp" => i64::from(m.unit_cost_bp),
+        });
+    }
+    let mut lines: Array<VarDictionary> = Array::new();
+    for l in &prod.lines {
+        lines.push(&vdict! {
+            "family" => i64::from(l.family as u8),
+            "assigned_factories" => i64::from(l.assigned_factories),
+            "efficiency_bp" => i64::from(l.efficiency_bp),
+            "daily_output_x100" => i64::from(l.daily_output_x100),
+            "stockpile_current" => i64::from(l.stockpile_current),
+            "stockpile_prev" => i64::from(l.stockpile_prev),
+            "stockpile_reserve" => i64::from(l.stockpile_reserve),
+        });
+    }
+    vdict! {
+        "total_mil_factories" => i64::from(prod.total_mil_factories),
+        "assigned_mil_factories" => i64::from(prod.assigned_mil_factories),
+        "free_mil_factories" => i64::from(prod.free_mil_factories),
+        "mil_output_bp" => i64::from(prod.mil_output_bp),
+        "models" => &models,
+        "lines" => &lines,
+    }
 }

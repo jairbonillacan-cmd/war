@@ -12,6 +12,7 @@ pub mod rng;
 #[cfg(test)]
 mod tests;
 pub mod warfare;
+pub mod weapons;
 
 pub use fx64::Fx64;
 pub use rng::DeterministicRng;
@@ -20,6 +21,7 @@ pub use warfare::{
     CombatModifierEntry, CorpsSnapshotView, ForecastVerdict, FrontlineOrder, FrontlineSegmentView,
     RailSegmentView, SupplyHubView, TacticalAlertView,
 };
+pub use weapons::{NationProductionView, ProductionLineView, WeaponModelView};
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -231,6 +233,19 @@ pub enum SimCommand {
         corps_id: CorpsId,
         order: FrontlineOrder,
     },
+    DesignWeaponModel {
+        nation: NationId,
+        family: BrigadeKind,
+        name: String,
+        attack_pts: u8,
+        defense_pts: u8,
+        mass_prod_pts: u8,
+    },
+    SetProductionFactories {
+        nation: NationId,
+        family: BrigadeKind,
+        factories: u16,
+    },
 }
 
 /// Local client and worker-thread controls that affect `SimSessionState` or runtime execution
@@ -366,6 +381,8 @@ pub struct FrameSnapshot {
     pub frontline_segments: Arc<Vec<FrontlineSegmentView>>,
     pub rail_segments: Arc<Vec<RailSegmentView>>,
     pub supply_hubs: Arc<Vec<SupplyHubView>>,
+    pub production_version: u64,
+    pub player_production: Arc<NationProductionView>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }

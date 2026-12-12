@@ -2,14 +2,15 @@
 
 use kuro_core::{
     build_battle_and_alert_views, build_color_lut_rgba8, build_combat_forecast, build_corps_views,
-    build_frontline_segments, build_map_labels, build_selected_location_view, build_supply_overlay,
-    ConsoleLog, SimSessionState, WorldState,
+    build_frontline_segments, build_map_labels, build_nation_production_view,
+    build_selected_location_view, build_supply_overlay, ConsoleLog, SimSessionState, WorldState,
 };
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
 use kuro_types::{
     ActiveBattleView, CorpsId, CorpsSnapshotView, FrameSnapshot, FrontlineSegmentView,
-    MapLabelView, RailSegmentView, SimDate, SupplyHubView, TacticalAlertView,
+    MapLabelView, NationId, NationProductionView, RailSegmentView, SimDate, SupplyHubView,
+    TacticalAlertView,
 };
 use std::fmt::Write;
 use std::sync::Arc;
@@ -32,6 +33,8 @@ pub(crate) struct SnapshotCache {
     frontline_segments: Arc<Vec<FrontlineSegmentView>>,
     rail_segments: Arc<Vec<RailSegmentView>>,
     supply_hubs: Arc<Vec<SupplyHubView>>,
+    production_version: u64,
+    player_production: Arc<NationProductionView>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
@@ -77,6 +80,15 @@ impl SnapshotCache {
             &world.wars,
             map,
         );
+        let player_production = build_nation_production_view(
+            NationId(0),
+            &world.states.owner,
+            &world.states.mil_factories,
+            &world.nations.mil_output_bp,
+            &world.weapons,
+            &world.weapon_stockpile,
+            catalog,
+        );
         Self {
             date: world.date,
             date_text: format_date_exact(world.date),
@@ -106,6 +118,8 @@ impl SnapshotCache {
             frontline_segments: Arc::new(frontline_segments),
             rail_segments: Arc::new(rail_segments),
             supply_hubs: Arc::new(supply_hubs),
+            production_version: session.production_version,
+            player_production: Arc::new(player_production),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
             checksum_short: world.compute_checksum_short_hex(),
@@ -186,6 +200,18 @@ pub(crate) fn build_snapshot(
         cache.wars = Arc::new(collect_wars(world));
         cache.battles_version = session.battles_version;
     }
+    if cache.production_version != session.production_version {
+        cache.player_production = Arc::new(build_nation_production_view(
+            NationId(0),
+            &world.states.owner,
+            &world.states.mil_factories,
+            &world.nations.mil_output_bp,
+            &world.weapons,
+            &world.weapon_stockpile,
+            catalog,
+        ));
+        cache.production_version = session.production_version;
+    }
     if cache.console_version != console.version() {
         cache.console_lines = Arc::new(console.to_vec());
         cache.console_version = console.version();
@@ -250,6 +276,8 @@ pub(crate) fn build_snapshot(
         frontline_segments: Arc::clone(&cache.frontline_segments),
         rail_segments: Arc::clone(&cache.rail_segments),
         supply_hubs: Arc::clone(&cache.supply_hubs),
+        production_version: session.production_version,
+        player_production: Arc::clone(&cache.player_production),
         ping_nonce: session.ping_nonce,
         console_lines: Arc::clone(&cache.console_lines),
     }

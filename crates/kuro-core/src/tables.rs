@@ -108,6 +108,10 @@ pub struct NationTable {
     pub capital_location: Vec<LocationId>,
     /// Supply range efficiency in bp (`10_000 = 1.0x`, Northwest trait = `11_000`).
     pub supply_range_bp: Vec<u16>,
+    /// Military factory output modifier in bp (`10_000 = 1.0x`, Northeast trait = `11_500`).
+    pub mil_output_bp: Vec<u16>,
+    /// Base production line efficiency in bp (`4_000 = 40%`, Bajio trait = `5_500 = 55%`).
+    pub base_prod_eff_bp: Vec<u16>,
 }
 
 impl NationTable {

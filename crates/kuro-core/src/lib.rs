@@ -22,9 +22,12 @@ pub mod logistics;
 pub mod lut;
 pub mod map_views;
 pub mod modifiers;
+pub mod production;
 pub mod session;
+mod step_context;
 pub mod supply;
 pub mod tables;
+pub mod weapons;
 
 pub use combat::{
     is_at_war, occupy_location, register_war, step_combat_and_capture, ActiveBattle,
@@ -33,7 +36,7 @@ pub use combat::{
 };
 pub use combat_eval::{
     build_battle_and_alert_views, build_combat_forecast, evaluate_combat_modifiers,
-    terrain_defense_bp_for, CombatEvaluation,
+    evaluate_combat_modifiers_with_stats, terrain_defense_bp_for, CombatEvaluation,
 };
 pub use commands::{apply_sim_command, SimCommandOutcome};
 pub use corps::{
@@ -59,6 +62,12 @@ pub use tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, ACTIVE_COMBAT,
     ACTIVE_OCCUPATION, ACTIVE_SUPPLY, MAX_BP,
 };
+pub use weapons::{
+    build_nation_production_view, compute_model_stats, design_weapon_model, nation_brigade_stats,
+    set_production_factories, step_corps_reinforcement, step_military_production,
+    total_mil_factories_for, ProductionLine, ProductionView, ReinforcementView, WeaponModel,
+    WeaponsTable, BASE_LINE_EFFICIENCY_BP, DEFAULT_BRIGADE_STATS,
+};
 
 use crate::economy::{step_daily_active_control_into, step_monthly_nation_economy_with_scratch};
 use crate::logistics::step_logistics_with_scratch;
@@ -81,6 +90,7 @@ pub struct StepMetrics {
     pub lut_dirty: bool,
     pub corps_dirty: bool,
     pub battles_dirty: bool,
+    pub production_dirty: bool,
 }
 
 /// Central deterministic world state (pure Hot/Warm SoA tables — no UI, session, or static catalogs).
@@ -95,6 +105,8 @@ pub struct WorldState {
     pub corps: CorpsTable,
     pub wars: Vec<(kuro_types::NationId, kuro_types::NationId)>,
     pub combat: ActiveCombatTable,
+    /// Per-nation 3-axis weapon designs & military production lines (`T-16`, ADR-005).
+    pub weapons: WeaponsTable,
     /// Consolidated flat stockpile `[nation][family][tier_bucket]` (`ADR-005` zero-bloat).
     pub weapon_stockpile: Vec<[[i32; 3]; 3]>,
     /// Dirty-region supply Dijkstra flags per nation (`T-15` incremental recompute).
@@ -249,135 +261,8 @@ impl WorldState {
             lut_dirty: false,
             corps_dirty: active_corps_processed > 0,
             battles_dirty: false,
+            production_dirty: false,
         }
-    }
-
-    /// Full deterministic daily step including supply Dijkstra, Assisted Frontline, combat,
-    /// encirclements, and EU5 Auto-Capture (`T-14`, `T-15`).
-    /// Peaceful worlds skip warfare and dirty Dijkstra with ZERO work and ZERO allocations.
-    pub fn step_day_with_context(
-        &mut self,
-        map: &kuro_map::MapStaticData,
-        catalog: &kuro_data::DataCatalog,
-    ) -> StepMetrics {
-        let mut supply_lut_dirty = false;
-        if self.supply_dirty_nations.iter().any(|&d| d) {
-            let mut sv = SupplyDijkstraView {
-                loc_owner: &self.locations.owner,
-                loc_controller: &self.locations.controller,
-                loc_infra: &self.locations.infra_level,
-                loc_impassable: &self.locations.impassable,
-                loc_supply_bp: &self.locations.supply_bp,
-                loc_supply_target_bp: &mut self.locations.supply_target_bp,
-                loc_active_flags: &mut self.locations.active_flags,
-                active_locations: &mut self.locations.active_locations,
-                nation_capital: &self.nations.capital_location,
-                nation_supply_range_bp: &self.nations.supply_range_bp,
-                supply_dirty_nations: &mut self.supply_dirty_nations,
-            };
-            supply_lut_dirty |= recompute_dirty_supply_networks(&mut sv, map);
-        }
-
-        let has_warfare = !self.wars.is_empty()
-            || !self.combat.battles.is_empty()
-            || !self.combat.capital_timers.is_empty()
-            || !self.combat.alerts.is_empty();
-        let mut init_dirty = false;
-        let mut frontline_dispatched = 0usize;
-        if !self.wars.is_empty()
-            && self
-                .corps
-                .frontline_order
-                .iter()
-                .any(|&o| o != kuro_types::FrontlineOrder::Manual)
-        {
-            let mut flv = FrontlineView {
-                wars: &self.wars,
-                loc_controller: &self.locations.controller,
-                loc_supply_bp: &self.locations.supply_bp,
-                loc_fort_level: &self.locations.fort_level,
-                loc_impassable: &self.locations.impassable,
-                state_capital: &self.states.capital,
-                corps: &mut self.corps,
-            };
-            frontline_dispatched = step_assisted_frontline(&mut flv, map, catalog);
-        }
-        if has_warfare {
-            let mut cv = CombatView {
-                wars: &self.wars,
-                loc_owner: &self.locations.owner,
-                loc_controller: &mut self.locations.controller,
-                loc_state: &self.locations.state_id,
-                loc_supply_bp: &self.locations.supply_bp,
-                loc_fort_level: &self.locations.fort_level,
-                loc_impassable: &self.locations.impassable,
-                loc_active_flags: &mut self.locations.active_flags,
-                active_locations: &mut self.locations.active_locations,
-                state_owner: &self.states.owner,
-                state_capital: &self.states.capital,
-                corps: &mut self.corps,
-                combat: &mut self.combat,
-                weapon_stockpile: &mut self.weapon_stockpile,
-                supply_dirty_nations: &mut self.supply_dirty_nations,
-            };
-            init_dirty = combat::initiate_hostile_engagements(&mut cv);
-        }
-
-        let mut m = self.step_day();
-        m.lut_dirty |= supply_lut_dirty;
-
-        if has_warfare {
-            let mut cv = CombatView {
-                wars: &self.wars,
-                loc_owner: &self.locations.owner,
-                loc_controller: &mut self.locations.controller,
-                loc_state: &self.locations.state_id,
-                loc_supply_bp: &self.locations.supply_bp,
-                loc_fort_level: &self.locations.fort_level,
-                loc_impassable: &self.locations.impassable,
-                loc_active_flags: &mut self.locations.active_flags,
-                active_locations: &mut self.locations.active_locations,
-                state_owner: &self.states.owner,
-                state_capital: &self.states.capital,
-                corps: &mut self.corps,
-                combat: &mut self.combat,
-                weapon_stockpile: &mut self.weapon_stockpile,
-                supply_dirty_nations: &mut self.supply_dirty_nations,
-            };
-            let (battles, lut_d, corps_d, battles_d) =
-                step_combat_and_capture(&mut cv, map, catalog);
-            m.active_battles_processed = battles;
-            m.lut_dirty |= lut_d;
-            m.corps_dirty |= corps_d || init_dirty || frontline_dispatched > 0;
-            m.battles_dirty |= battles_d || init_dirty;
-
-            if self.supply_dirty_nations.iter().any(|&d| d) {
-                let mut sv = SupplyDijkstraView {
-                    loc_owner: &self.locations.owner,
-                    loc_controller: &self.locations.controller,
-                    loc_infra: &self.locations.infra_level,
-                    loc_impassable: &self.locations.impassable,
-                    loc_supply_bp: &self.locations.supply_bp,
-                    loc_supply_target_bp: &mut self.locations.supply_target_bp,
-                    loc_active_flags: &mut self.locations.active_flags,
-                    active_locations: &mut self.locations.active_locations,
-                    nation_capital: &self.nations.capital_location,
-                    nation_supply_range_bp: &self.nations.supply_range_bp,
-                    supply_dirty_nations: &mut self.supply_dirty_nations,
-                };
-                m.lut_dirty |= recompute_dirty_supply_networks(&mut sv, map);
-            }
-            if check_low_supply_corps_alerts(
-                &self.corps,
-                &self.wars,
-                &self.locations.supply_bp,
-                &mut self.combat,
-                map,
-            ) {
-                m.battles_dirty = true;
-            }
-        }
-        m
     }
 }
 
@@ -402,5 +287,7 @@ mod tests_hardening;
 mod tests_lut;
 #[cfg(test)]
 mod tests_supply;
+#[cfg(test)]
+mod tests_weapons;
 #[cfg(test)]
 mod tests_world_lut;

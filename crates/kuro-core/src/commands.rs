@@ -4,6 +4,7 @@ use crate::combat::register_war;
 use crate::corps::{halt_corps, order_move_corps};
 use crate::frontline::set_frontline_order;
 use crate::lut::faction_key;
+use crate::weapons::{design_weapon_model, set_production_factories};
 use crate::WorldState;
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
@@ -17,6 +18,7 @@ pub struct SimCommandOutcome {
     pub labels_dirty: bool,
     pub corps_dirty: bool,
     pub battles_dirty: bool,
+    pub production_dirty: bool,
 }
 
 /// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.
@@ -157,5 +159,60 @@ pub fn apply_sim_command(
                 ..SimCommandOutcome::default()
             }
         }
+        SimCommand::DesignWeaponModel {
+            nation,
+            family,
+            name,
+            attack_pts,
+            defense_pts,
+            mass_prod_pts,
+        } => match design_weapon_model(
+            &mut world.weapons,
+            &mut world.weapon_stockpile,
+            &world.nations.base_prod_eff_bp,
+            catalog,
+            nation,
+            family,
+            &name,
+            attack_pts,
+            defense_pts,
+            mass_prod_pts,
+        ) {
+            Ok(clean) => SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] weapon model saved: {family:?} '{clean}' ({attack_pts}/{defense_pts}/{mass_prod_pts} DP)"
+                )),
+                production_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] weapon design rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
+        SimCommand::SetProductionFactories {
+            nation,
+            family,
+            factories,
+        } => match set_production_factories(
+            &mut world.weapons,
+            &world.states.owner,
+            &world.states.mil_factories,
+            nation,
+            family,
+            factories,
+        ) {
+            Ok(applied) => SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] production assigned: {family:?} -> {applied} mil factories"
+                )),
+                production_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] factory assignment rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
     }
 }

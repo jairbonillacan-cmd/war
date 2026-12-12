@@ -2,8 +2,9 @@
 
 use crate::{
     EraDef, EraTableFile, KuroDataError, LocalizationFile, ScenarioDef, TerrainDef,
-    TerrainTableFile, MAX_BP,
+    TerrainTableFile, WeaponFamilyDef, WeaponFamilyTableFile, MAX_BP,
 };
+use kuro_types::BrigadeKind;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn map_ron_err(path: &str, err: ron::error::SpannedError) -> KuroDataError {
@@ -271,4 +272,63 @@ pub fn parse_scenario_str(
         }
     }
     Ok(scenario)
+}
+
+/// Parses and validates `data/weapons/families.ron` (exactly 3 MVP families: Infantry, Artillery, Armor).
+pub fn parse_weapons_str(path: &str, content: &str) -> Result<Vec<WeaponFamilyDef>, KuroDataError> {
+    let file: WeaponFamilyTableFile = ron::from_str(content).map_err(|e| map_ron_err(path, e))?;
+    if file.families.len() != BrigadeKind::COUNT {
+        return Err(KuroDataError::Validation {
+            path: path.to_string(),
+            message: format!(
+                "expected exactly {} weapon families, found {}",
+                BrigadeKind::COUNT,
+                file.families.len()
+            ),
+        });
+    }
+    let expected = [
+        BrigadeKind::Infantry,
+        BrigadeKind::Artillery,
+        BrigadeKind::Armor,
+    ];
+    for (idx, (fam, exp)) in file.families.iter().zip(expected.iter()).enumerate() {
+        if fam.family != *exp {
+            return Err(KuroDataError::Validation {
+                path: path.to_string(),
+                message: format!(
+                    "weapon family index {idx} expected {exp:?}, found {:?}",
+                    fam.family
+                ),
+            });
+        }
+        if fam.key.trim().is_empty() || fam.default_model_name.trim().is_empty() {
+            return Err(KuroDataError::Validation {
+                path: path.to_string(),
+                message: format!(
+                    "weapon family {:?} has empty key or default_model_name",
+                    fam.family
+                ),
+            });
+        }
+        if fam.base_attack <= 0 || fam.base_defense <= 0 || fam.base_cost_bp <= 0 {
+            return Err(KuroDataError::Validation {
+                path: path.to_string(),
+                message: format!(
+                    "weapon family {:?} requires positive base stats and cost",
+                    fam.family
+                ),
+            });
+        }
+        if fam.max_dp == 0 || fam.max_axis_pts == 0 || fam.max_axis_pts > fam.max_dp {
+            return Err(KuroDataError::Validation {
+                path: path.to_string(),
+                message: format!(
+                    "weapon family {:?} has invalid max_dp/max_axis_pts",
+                    fam.family
+                ),
+            });
+        }
+    }
+    Ok(file.families)
 }

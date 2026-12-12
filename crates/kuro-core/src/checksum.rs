@@ -39,6 +39,12 @@ impl WorldState {
         for &v in &self.nations.supply_range_bp {
             h.update(&v.to_le_bytes());
         }
+        for &v in &self.nations.mil_output_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.nations.base_prod_eff_bp {
+            h.update(&v.to_le_bytes());
+        }
 
         h.update(&(self.states.len() as u64).to_le_bytes());
         for &v in &self.states.owner {
@@ -166,6 +172,20 @@ impl WorldState {
             h.update(&t.capital_loc.0.to_le_bytes());
             h.update(&t.occupier.0.to_le_bytes());
             h.update(&[t.days_remaining]);
+        }
+        for nation_models in &self.weapons.models {
+            for m in nation_models {
+                h.update(&(m.name.len() as u32).to_le_bytes());
+                h.update(m.name.as_bytes());
+                h.update(&[m.generation, m.attack_pts, m.defense_pts, m.mass_prod_pts]);
+            }
+        }
+        for nation_lines in &self.weapons.lines {
+            for l in nation_lines {
+                h.update(&l.assigned_factories.to_le_bytes());
+                h.update(&l.efficiency_bp.to_le_bytes());
+                h.update(&l.progress_bp.to_le_bytes());
+            }
         }
         for nation_stock in &self.weapon_stockpile {
             for fam in nation_stock {

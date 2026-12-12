@@ -7,6 +7,7 @@ use crate::tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, TickScratch,
     ACTIVE_SUPPLY, MAX_BP,
 };
+use crate::weapons::{WeaponsTable, BASE_LINE_EFFICIENCY_BP};
 use crate::WorldState;
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
@@ -80,6 +81,30 @@ impl WorldState {
             }
             if f.trait_key == "trait_northwest" {
                 world.nations.supply_range_bp[n] = 11_000;
+            } else if f.trait_key == "trait_northeast" {
+                world.nations.mil_output_bp[n] = 11_500;
+            } else if f.trait_key == "trait_bajio" {
+                world.nations.base_prod_eff_bp[n] = 5_500;
+            }
+        }
+        world.weapons = WeaponsTable::new_for_nations(
+            world.nations.len(),
+            &world.nations.base_prod_eff_bp,
+            catalog,
+        );
+        // Seed starter flat stockpile & 1 Infantry production line per bloc so industry is live Day 1.
+        for n in 0..world.nations.len() {
+            world.weapon_stockpile[n] = [[200, 0, 0], [80, 0, 0], [40, 0, 0]];
+            let total_mil = crate::weapons::total_mil_factories_for(
+                &world.states.owner,
+                &world.states.mil_factories,
+                NationId(n as u16),
+            );
+            if total_mil >= 1 {
+                world.weapons.lines[n][0].assigned_factories = 1;
+            }
+            if total_mil >= 2 {
+                world.weapons.lines[n][1].assigned_factories = 1;
             }
         }
 
@@ -216,6 +241,8 @@ impl WorldState {
             }
         }
 
+        let base_eff = vec![BASE_LINE_EFFICIENCY_BP; n_count];
+        let weapons = WeaponsTable::new_for_nations(n_count, &base_eff, &DataCatalog::default());
         let nations = NationTable {
             money: vec![1_200; n_count],
             material: vec![450; n_count],
@@ -226,6 +253,8 @@ impl WorldState {
             conscription_bp: vec![500; n_count],
             capital_location: nation_capital,
             supply_range_bp: vec![MAX_BP; n_count],
+            mil_output_bp: vec![MAX_BP; n_count],
+            base_prod_eff_bp: base_eff,
         };
 
         Self {
@@ -259,6 +288,7 @@ impl WorldState {
             corps: CorpsTable::default(),
             wars: Vec::new(),
             combat: ActiveCombatTable::default(),
+            weapons,
             weapon_stockpile: vec![[[0; 3]; 3]; n_count],
             supply_dirty_nations: vec![false; n_count],
             nation_mods: NationModifiers::new_dirty(n_count),
