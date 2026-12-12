@@ -1,0 +1,42 @@
+# Rust / Cargo (Kuro Engine)
+/target/
+**/*.rs.bk
+*.pdb
+
+# Godot 4 (client-godot)
+.godot/
+*.import
+*.translation
+export_presets.cfg
+client-godot/bin/*.dll
+client-godot/bin/*.so
+client-godot/bin/*.dylib
+client-godot/bin/*.lib
+client-godot/bin/*.exp
+
+# Raw GIS / Heavy Map Downloads (INEGI, CEM, CShapes, GEBCO)
+data/raw_gis/
+*.shp
+*.dbf
+*.shx
+*.prj
+*.cpg
+*.tif
+*.tiff
+*.geotiff
+
+# Savegames, Profiling & Temp Outputs
+saves/
+*.tracy
+*.prof
+*.log
+tmp/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
