@@ -1,6 +1,22 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/debug_console.gd" id="1_dbg"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_log"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.047, 0.063, 0.09, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.231, 0.267, 0.329, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [node name="DebugConsole" type="PanelContainer"]
 anchors_preset = 1
@@ -8,35 +24,45 @@ anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -540.0
 offset_top = 56.0
-offset_right = -12.0
-offset_bottom = 380.0
+offset_right = -16.0
+offset_bottom = 376.0
 grow_horizontal = 0
 script = ExtResource("1_dbg")
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="Header" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.89, 0.66, 0.25, 1)
+theme_override_colors/font_color = Color(0.875, 0.729, 0.455, 1)
+theme_override_font_sizes/font_size = 13
 text = "Kuro Engine — Debug Console (F1)"
 
 [node name="CloseBtn" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 12
 text = "X"
+
+[node name="Sep" type="HSeparator" parent="VBox"]
+layout_mode = 2
 
 [node name="OutputLog" type="RichTextLabel" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 2
+theme_override_colors/default_color = Color(0.937, 0.914, 0.863, 1)
+theme_override_font_sizes/normal_font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_log")
 scroll_following = true
 selection_enabled = true
 text = "Type 'help' to list commands."
@@ -49,10 +75,13 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
 placeholder_text = "help | observe | reload_data | dump_checksum | speed 5 | pick 0.5 0.5"
 
 [node name="RunBtn" type="Button" parent="VBox/InputRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(58, 28)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 12
 text = "Run"

@@ -1,6 +1,27 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud_root.gd" id="1_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/kuro_tooltip.tscn" id="2_tip"]
+[ext_resource type="Texture2D" path="res://assets/ui/emblems/bloc_northeast.png" id="3_emb"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/money.png" id="4_money"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/material.png" id="5_mat"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/manpower.png" id="6_mp"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/stability.png" id="7_stab"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/political_power.png" id="8_pp"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/play.png" id="9_play"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/mode_political.png" id="10_mpol"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/mode_terrain.png" id="11_mter"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/mode_supply.png" id="12_msup"]
+[ext_resource type="Texture2D" path="res://assets/ui/cartography/compass_rose.png" id="13_comp"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hintbar"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.055, 0.071, 0.1, 0.88)
+border_width_top = 1
+border_color = Color(0.776, 0.631, 0.357, 0.32)
 
 [node name="HudRoot" type="Control"]
 layout_mode = 3
@@ -17,107 +38,258 @@ unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 44.0
+offset_bottom = 50.0
 grow_horizontal = 2
+theme_type_variation = &"TopBarContainer"
 
 [node name="HBox" type="HBoxContainer" parent="TopBarPanel"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="PlayerEmblem" type="TextureRect" parent="TopBarPanel/HBox"]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_emb")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="BrandLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.89, 0.66, 0.25, 1)
+theme_override_colors/font_color = Color(0.875, 0.729, 0.455, 1)
 theme_override_font_sizes/font_size = 13
 text = "TOTAL HORIZON"
 
 [node name="Sep1" type="VSeparator" parent="TopBarPanel/HBox"]
 layout_mode = 2
 
-[node name="MoneyLabel" type="Label" parent="TopBarPanel/HBox"]
-unique_name_in_owner = true
+[node name="ResourceStrip" type="HBoxContainer" parent="TopBarPanel/HBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = ""
+theme_override_constants/separation = 5
 
-[node name="MaterialLabel" type="Label" parent="TopBarPanel/HBox"]
+[node name="MoneyPill" type="PanelContainer" parent="TopBarPanel/HBox/ResourceStrip"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = ""
+size_flags_vertical = 4
+mouse_filter = 0
+theme_type_variation = &"RecessedPill"
 
-[node name="ManpowerLabel" type="Label" parent="TopBarPanel/HBox"]
-unique_name_in_owner = true
+[node name="Row" type="HBoxContainer" parent="TopBarPanel/HBox/ResourceStrip/MoneyPill"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = ""
+mouse_filter = 2
+theme_override_constants/separation = 5
 
-[node name="StabilityLabel" type="Label" parent="TopBarPanel/HBox"]
-unique_name_in_owner = true
+[node name="Icon" type="TextureRect" parent="TopBarPanel/HBox/ResourceStrip/MoneyPill/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = ""
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_money")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="PpLabel" type="Label" parent="TopBarPanel/HBox"]
+[node name="MoneyLabel" type="Label" parent="TopBarPanel/HBox/ResourceStrip/MoneyPill/Row"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TabularLabel"
 theme_override_font_sizes/font_size = 12
-text = ""
+text = "0"
+
+[node name="MaterialPill" type="PanelContainer" parent="TopBarPanel/HBox/ResourceStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+theme_type_variation = &"RecessedPill"
+
+[node name="Row" type="HBoxContainer" parent="TopBarPanel/HBox/ResourceStrip/MaterialPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="TopBarPanel/HBox/ResourceStrip/MaterialPill/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5_mat")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MaterialLabel" type="Label" parent="TopBarPanel/HBox/ResourceStrip/MaterialPill/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TabularLabel"
+theme_override_font_sizes/font_size = 12
+text = "0"
+
+[node name="ManpowerPill" type="PanelContainer" parent="TopBarPanel/HBox/ResourceStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+theme_type_variation = &"RecessedPill"
+
+[node name="Row" type="HBoxContainer" parent="TopBarPanel/HBox/ResourceStrip/ManpowerPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="TopBarPanel/HBox/ResourceStrip/ManpowerPill/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_mp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ManpowerLabel" type="Label" parent="TopBarPanel/HBox/ResourceStrip/ManpowerPill/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TabularLabel"
+theme_override_font_sizes/font_size = 12
+text = "0"
+
+[node name="StabilityPill" type="PanelContainer" parent="TopBarPanel/HBox/ResourceStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+theme_type_variation = &"RecessedPill"
+
+[node name="Row" type="HBoxContainer" parent="TopBarPanel/HBox/ResourceStrip/StabilityPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="TopBarPanel/HBox/ResourceStrip/StabilityPill/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("7_stab")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StabilityLabel" type="Label" parent="TopBarPanel/HBox/ResourceStrip/StabilityPill/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TabularLabel"
+theme_override_font_sizes/font_size = 12
+text = "0%"
+
+[node name="PpPill" type="PanelContainer" parent="TopBarPanel/HBox/ResourceStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 0
+theme_type_variation = &"RecessedPill"
+
+[node name="Row" type="HBoxContainer" parent="TopBarPanel/HBox/ResourceStrip/PpPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="TopBarPanel/HBox/ResourceStrip/PpPill/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("8_pp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PpLabel" type="Label" parent="TopBarPanel/HBox/ResourceStrip/PpPill/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"TabularLabel"
+theme_override_font_sizes/font_size = 12
+text = "0"
 
 [node name="ObserveBadge" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.32, 0.88, 0.56, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.298, 0.686, 0.478, 1)
+theme_override_font_sizes/font_size = 11
 text = ""
 
 [node name="Spacer" type="Control" parent="TopBarPanel/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 
 [node name="PerfLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(118, 0)
+custom_minimum_size = Vector2(114, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.75, 0.84, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"TabularLabel"
+theme_override_colors/font_color = Color(0.608, 0.651, 0.722, 1)
+theme_override_font_sizes/font_size = 11
 text = ""
 
 [node name="ChecksumLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.64, 0.74, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"TabularLabel"
+theme_override_colors/font_color = Color(0.608, 0.651, 0.722, 0.9)
+theme_override_font_sizes/font_size = 11
 text = ""
 
 [node name="Sep2" type="VSeparator" parent="TopBarPanel/HBox"]
 layout_mode = 2
 
-[node name="DateLabel" type="Label" parent="TopBarPanel/HBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 0)
+[node name="DatePill" type="PanelContainer" parent="TopBarPanel/HBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.86, 1)
+size_flags_vertical = 4
+theme_type_variation = &"RecessedPill"
+
+[node name="DateLabel" type="Label" parent="TopBarPanel/HBox/DatePill"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+theme_type_variation = &"TabularLabel"
+theme_override_colors/font_color = Color(1, 0.961, 0.863, 1)
 theme_override_font_sizes/font_size = 13
 text = "1900-01-01"
+horizontal_alignment = 1
 
 [node name="ClockControls" type="HBoxContainer" parent="TopBarPanel/HBox"]
 layout_mode = 2
+size_flags_vertical = 4
 theme_override_constants/separation = 3
 
 [node name="PauseBtn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(30, 28)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 12
+theme_override_constants/icon_max_width = 16
 toggle_mode = true
 button_pressed = true
-text = "||"
+icon = ExtResource("9_play")
+icon_alignment = 1
+expand_icon = true
 
 [node name="Speed1Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 12
@@ -126,6 +298,7 @@ text = "1"
 
 [node name="Speed2Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 12
@@ -134,6 +307,7 @@ text = "2"
 
 [node name="Speed3Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 12
@@ -142,6 +316,7 @@ text = "3"
 
 [node name="Speed4Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 12
@@ -150,6 +325,7 @@ text = "4"
 
 [node name="Speed5Btn" type="Button" parent="TopBarPanel/HBox/ClockControls"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 12
@@ -158,29 +334,56 @@ text = "5"
 
 [node name="LangBtn" type="Button" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 28)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
 theme_override_font_sizes/font_size = 12
 text = "EN"
 
 [node name="DebugBtn" type="Button" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
+size_flags_vertical = 4
 focus_mode = 0
 theme_override_font_sizes/font_size = 12
+toggle_mode = true
 text = "F1 Debug"
 
-[node name="MapModePanel" type="PanelContainer" parent="."]
+[node name="CompassRose" type="TextureRect" parent="."]
+unique_name_in_owner = true
+texture_filter = 4
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -360.0
-offset_top = -84.0
+offset_left = -136.0
+offset_top = -222.0
+offset_right = -24.0
+offset_bottom = -110.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0.42)
+texture = ExtResource("13_comp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MapModePanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -434.0
+offset_top = -96.0
 offset_right = -16.0
-offset_bottom = -42.0
+offset_bottom = -38.0
 grow_horizontal = 0
 grow_vertical = 0
 
@@ -190,27 +393,45 @@ theme_override_constants/separation = 6
 
 [node name="ModePoliticalBtn" type="Button" parent="MapModePanel/ModeHBox"]
 unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(124, 30)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
 button_pressed = true
+icon = ExtResource("10_mpol")
+expand_icon = true
 text = ""
 
 [node name="ModeTerrainBtn" type="Button" parent="MapModePanel/ModeHBox"]
 unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(124, 30)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
+icon = ExtResource("11_mter")
+expand_icon = true
 text = ""
 
 [node name="ModeSupplyBtn" type="Button" parent="MapModePanel/ModeHBox"]
 unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(124, 30)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 12
 toggle_mode = true
+icon = ExtResource("12_msup")
+expand_icon = true
 text = ""
 
 [node name="BottomHintBar" type="PanelContainer" parent="."]
@@ -219,14 +440,18 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -30.0
+offset_top = -28.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hintbar")
 
 [node name="ControlsHintLabel" type="Label" parent="BottomHintBar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.76, 0.85, 0.9)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.608, 0.651, 0.722, 0.92)
+theme_override_font_sizes/font_size = 11
 text = ""
 horizontal_alignment = 1
+
+[node name="KuroTooltip" parent="." instance=ExtResource("2_tip")]
+unique_name_in_owner = true

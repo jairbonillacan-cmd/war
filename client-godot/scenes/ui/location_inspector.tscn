@@ -1,119 +1,190 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/location_inspector.gd" id="1_insp"]
+[ext_resource type="Texture2D" path="res://assets/ui/emblems/world_diplomatic.png" id="2_emb"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/capital_star.png" id="3_star"]
 
 [node name="LocationInspector" type="PanelContainer"]
 visible = false
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(388, 0)
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -42.0
-offset_right = 376.0
-offset_bottom = -42.0
+offset_top = -38.0
+offset_right = 404.0
+offset_bottom = -38.0
 grow_vertical = 0
 script = ExtResource("1_insp")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 12
+theme_override_constants/separation = 7
 
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="HeaderRow" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="HeaderRow" type="HBoxContainer" parent="Margin/VBox"]
+[node name="OwnerEmblem" type="TextureRect" parent="VBox/HeaderRow"]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_emb")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="LocationNameLabel" type="Label" parent="Margin/VBox/HeaderRow"]
+[node name="TitleVBox" type="VBoxContainer" parent="VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="TitleTopRow" type="HBoxContainer" parent="VBox/HeaderRow/TitleVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LocationNameLabel" type="Label" parent="VBox/HeaderRow/TitleVBox/TitleTopRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.94, 0.82, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.961, 0.863, 1)
+theme_override_font_sizes/font_size = 17
 text = ""
 text_overrun_behavior = 3
 
-[node name="CloseBtn" type="Button" parent="Margin/VBox/HeaderRow"]
+[node name="CloseBtn" type="Button" parent="VBox/HeaderRow/TitleVBox/TitleTopRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 focus_mode = 0
+theme_override_font_sizes/font_size = 12
 text = "X"
 
-[node name="BadgeRow" type="HBoxContainer" parent="Margin/VBox"]
+[node name="SubtitleRow" type="HBoxContainer" parent="VBox/HeaderRow/TitleVBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
-[node name="StateNameLabel" type="Label" parent="Margin/VBox/BadgeRow"]
+[node name="StateNameLabel" type="Label" parent="VBox/HeaderRow/TitleVBox/SubtitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.72, 0.8, 0.89, 1)
+theme_override_colors/font_color = Color(0.608, 0.651, 0.722, 1)
+theme_override_font_sizes/font_size = 12
 text = ""
 text_overrun_behavior = 3
 
-[node name="StatusBadge" type="Label" parent="Margin/VBox/BadgeRow"]
+[node name="BadgeBox" type="HBoxContainer" parent="VBox/HeaderRow/TitleVBox/SubtitleRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 4
+
+[node name="CapitalIcon" type="TextureRect" parent="VBox/HeaderRow/TitleVBox/SubtitleRow/BadgeBox"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 4
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_star")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatusBadge" type="Label" parent="VBox/HeaderRow/TitleVBox/SubtitleRow/BadgeBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.76, 0.28, 1)
+theme_override_colors/font_color = Color(0.875, 0.729, 0.455, 1)
+theme_override_font_sizes/font_size = 11
 text = ""
 
-[node name="Sep1" type="HSeparator" parent="Margin/VBox"]
+[node name="Sep1" type="HSeparator" parent="VBox"]
 layout_mode = 2
 
-[node name="OwnerRow" type="HBoxContainer" parent="Margin/VBox"]
+[node name="OwnerCard" type="PanelContainer" parent="VBox"]
+layout_mode = 2
+theme_type_variation = &"SubCard"
+
+[node name="OwnerVBox" type="VBoxContainer" parent="VBox/OwnerCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OwnerRow" type="HBoxContainer" parent="VBox/OwnerCard/OwnerVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="OwnerSwatch" type="ColorRect" parent="Margin/VBox/OwnerRow"]
+[node name="OwnerSwatch" type="ColorRect" parent="VBox/OwnerCard/OwnerVBox/OwnerRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(14, 14)
 layout_mode = 2
 size_flags_vertical = 4
 color = Color(0.5, 0.5, 0.5, 1)
 
-[node name="OwnerLabel" type="Label" parent="Margin/VBox/OwnerRow"]
+[node name="OwnerLabel" type="Label" parent="VBox/OwnerCard/OwnerVBox/OwnerRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
 text = ""
 text_overrun_behavior = 3
 
-[node name="TraitLabel" type="Label" parent="Margin/VBox"]
+[node name="TraitLabel" type="Label" parent="VBox/OwnerCard/OwnerVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(332, 0)
+custom_minimum_size = Vector2(328, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.86, 0.74, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.616, 0.808, 0.682, 1)
+theme_override_font_sizes/font_size = 11
 text = ""
 autowrap_mode = 3
 
-[node name="Sep2" type="HSeparator" parent="Margin/VBox"]
+[node name="TerrainCard" type="PanelContainer" parent="VBox"]
 layout_mode = 2
+theme_type_variation = &"SubCard"
 
-[node name="TerrainLabel" type="Label" parent="Margin/VBox"]
+[node name="TerrainRow" type="HBoxContainer" parent="VBox/TerrainCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TerrainIcon" type="TextureRect" parent="VBox/TerrainCard/TerrainRow"]
+unique_name_in_owner = true
+texture_filter = 4
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TerrainLabel" type="Label" parent="VBox/TerrainCard/TerrainRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
 text = ""
 text_overrun_behavior = 3
 
-[node name="ControlRow" type="HBoxContainer" parent="Margin/VBox"]
+[node name="DefenseBadge" type="Label" parent="VBox/TerrainCard/TerrainRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TabularLabel"
+theme_override_colors/font_color = Color(0.608, 0.651, 0.722, 1)
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="ControlRow" type="HBoxContainer" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="ControlLabel" type="Label" parent="Margin/VBox/ControlRow"]
+[node name="ControlLabel" type="Label" parent="VBox/ControlRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 0)
+custom_minimum_size = Vector2(118, 0)
 layout_mode = 2
+theme_type_variation = &"TabularLabel"
+theme_override_font_sizes/font_size = 12
 text = ""
 
-[node name="ControlBar" type="ProgressBar" parent="Margin/VBox/ControlRow"]
+[node name="ControlBar" type="ProgressBar" parent="VBox/ControlRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
@@ -122,18 +193,20 @@ size_flags_vertical = 4
 max_value = 100.0
 show_percentage = false
 
-[node name="SupplyRow" type="HBoxContainer" parent="Margin/VBox"]
+[node name="SupplyRow" type="HBoxContainer" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="SupplyLabel" type="Label" parent="Margin/VBox/SupplyRow"]
+[node name="SupplyLabel" type="Label" parent="VBox/SupplyRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 0)
+custom_minimum_size = Vector2(118, 0)
 layout_mode = 2
+theme_type_variation = &"TabularLabel"
+theme_override_font_sizes/font_size = 12
 text = ""
 
-[node name="SupplyBar" type="ProgressBar" parent="Margin/VBox/SupplyRow"]
+[node name="SupplyBar" type="ProgressBar" parent="VBox/SupplyRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
@@ -142,11 +215,12 @@ size_flags_vertical = 4
 max_value = 100.0
 show_percentage = false
 
-[node name="DebugIdsLabel" type="Label" parent="Margin/VBox"]
+[node name="DebugIdsLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.68, 0.8, 1)
+theme_type_variation = &"TabularLabel"
+theme_override_colors/font_color = Color(0.608, 0.651, 0.722, 0.9)
 theme_override_font_sizes/font_size = 11
 text = ""
 text_overrun_behavior = 3

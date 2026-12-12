@@ -6,6 +6,8 @@ extends Node3D
 
 const GlobeProj = preload("res://scripts/map/globe_projection.gd")
 
+signal globe_factor_changed(globe_factor: float)
+
 const GLOBE_RADIUS: float = GlobeProj.GLOBE_RADIUS
 const HEIGHT_SCALE: float = 0.0
 const LABEL_SURFACE_CLEARANCE: float = 0.08
@@ -30,6 +32,7 @@ var _height_w: int = 0
 var _height_h: int = 0
 var _heightmap_is_16bit: bool = false
 var _world_layer_loaded: bool = false
+var _paper_grain_loaded: bool = false
 
 var _mex_lon_min: float = -118.5
 var _mex_lon_max: float = -86.5
@@ -93,7 +96,7 @@ func _build_map_mesh() -> void:
 	for kv in [
 		["globe_radius", GLOBE_RADIUS], ["height_scale", HEIGHT_SCALE],
 		["focus_lon_deg", _focus_lon_deg], ["focus_lat_deg", _focus_lat_deg],
-		["globe_factor", _globe_factor], ["has_world_layer", false],
+		["globe_factor", _globe_factor], ["has_world_layer", false], ["has_paper_grain", false],
 		["mexico_lon_min", _mex_lon_min], ["mexico_lon_max", _mex_lon_max],
 		["mexico_lat_min", _mex_lat_min], ["mexico_lat_max", _mex_lat_max],
 	]:
@@ -176,6 +179,17 @@ func _load_static_map_textures() -> void:
 		else:
 			push_error("Failed to load compiled World map textures from: %s" % world_dir)
 
+	var paper_res: Resource = load("res://assets/ui/cartography/paper_grain.png")
+	if paper_res is Texture2D:
+		var raw_img: Image = (paper_res as Texture2D).get_image()
+		if raw_img != null and not raw_img.is_empty():
+			var mip_img: Image = raw_img.duplicate()
+			if not mip_img.has_mipmaps():
+				mip_img.generate_mipmaps()
+			_shader_mat.set_shader_parameter("paper_grain_tex", ImageTexture.create_from_image(mip_img))
+			_shader_mat.set_shader_parameter("has_paper_grain", true)
+			_paper_grain_loaded = true
+
 func _on_lut_updated(lut_bytes: PackedByteArray, location_count: int, _lut_version: int) -> void:
 	if _shader_mat == null or location_count <= 0 or lut_bytes.size() != location_count * 3 * 4:
 		return
@@ -200,6 +214,7 @@ func set_camera_view(focus_lon_deg: float, focus_lat_deg: float, altitude: float
 			and absf(next_gf - _globe_factor) <= 1e-5 and next_cam.distance_squared_to(_cam_pos) <= 1e-10:
 		return
 
+	var gf_changed := (not _view_initialized) or absf(next_gf - _globe_factor) > 1e-5
 	_view_initialized = true
 	_focus_lon_deg = next_lon
 	_focus_lat_deg = next_lat
@@ -210,6 +225,8 @@ func set_camera_view(focus_lon_deg: float, focus_lat_deg: float, altitude: float
 		_shader_mat.set_shader_parameter("focus_lon_deg", _focus_lon_deg)
 		_shader_mat.set_shader_parameter("focus_lat_deg", _focus_lat_deg)
 		_shader_mat.set_shader_parameter("globe_factor", _globe_factor)
+	if gf_changed:
+		globe_factor_changed.emit(_globe_factor)
 	_update_label_transforms()
 
 func set_zoom_progress(progress: float) -> void:
@@ -220,6 +237,8 @@ func get_label_rebuild_count() -> int: return _label_rebuild_count
 func get_label_transform_update_count() -> int: return _label_transform_update_count
 func is_heightmap_16bit() -> bool: return _heightmap_is_16bit
 func is_world_layer_loaded() -> bool: return _world_layer_loaded
+func is_paper_grain_loaded() -> bool: return _paper_grain_loaded
+func get_globe_factor() -> float: return _globe_factor
 
 func get_label_tier_count(tier: int) -> int:
 	var count := 0

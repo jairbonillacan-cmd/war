@@ -12,8 +12,10 @@ uniform sampler2D world_heightmap_tex : filter_linear, repeat_enable;
 uniform sampler2D world_borders_sdf_tex : filter_linear, repeat_enable;
 
 uniform sampler2D lut_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D paper_grain_tex : filter_linear_mipmap, repeat_enable;
 
 uniform bool has_world_layer = true;
+uniform bool has_paper_grain = false;
 uniform int location_count = 280;
 uniform float globe_radius = 20.0;
 uniform float height_scale = 0.0;
@@ -228,9 +230,15 @@ void fragment() {
 		loc_id = int(round(world_id_sample.r * 255.0)) + int(round(world_id_sample.g * 255.0)) * 256;
 	}
 
+	// Subtle archival cartographic paper grain (flat 2D mode only, +-3.5% around neutral 0.5).
+	vec2 paper_uv = vec2(v_lon_deg, -v_lat_deg) * 0.16;
+	float flat_grain_w = 1.0 - smoothstep(0.0, 0.72, globe_factor);
+	float paper_delta = has_paper_grain ? (texture(paper_grain_tex, paper_uv).r - 0.502) : 0.0;
+
 	vec3 ocean_col = compute_ocean_color(
 		world_sdf, w_sb_fw, mex_sdf, m_coast_fw, mex_box_fade, g15_line, g5_line
 	);
+	ocean_col *= (1.0 + paper_delta * 0.85 * flat_grain_w);
 
 	// Fresnel atmospheric scattering rim on the 3D Globe silhouette.
 	float ndotv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
@@ -354,7 +362,7 @@ void fragment() {
 			col = mix(col, select_highlight_color, select_rim * 0.85);
 		}
 
-		vec3 final_col = mix(ocean_col, col, land_mask);
+		vec3 final_col = mix(ocean_col, col * (1.0 + paper_delta * 1.15 * flat_grain_w), land_mask);
 		float coast_ink_weight = mask_col.r > 0.5 ? 0.30 : 0.78;
 		final_col = mix(final_col, coast_border_color, coast_ink * coast_ink_weight);
 		final_col = mix(final_col, atmosphere_color * 0.65, atmo_rim * 0.26);

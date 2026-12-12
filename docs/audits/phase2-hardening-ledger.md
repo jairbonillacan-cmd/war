@@ -102,6 +102,31 @@ Persistent defect, mutation-testing, performance, allocation, stress, and visual
 
 ---
 
-## Stage C — Commercial Obsidian Brass UI & 2-Round Visual Critique
+## Stage C — Commercial Obsidian Brass UI & 2-Round Visual Critique (COMPLETE — COMMERCIAL SIGN-OFF)
 
-_In progress — pending Stage C asset generation, `StyleBoxTexture` theme wiring, and 1080p/1440p Vulkan critic loop._
+- **Art Direction:** "Obsidian Brass & Tactical Cartography" (`#12161E` 92% matte slate, `#1C2330` brushed graphite, `#C6A15B` burnished brass bevels, `#EFE9DC` WCAG AAA `14.97:1` ivory text with OpenType `tnum=1`, `#9BA6B8` pewter labels, semantic Emerald/Amber/Crimson accents only). Viewport open to map: `86.5–87.8%` in standard play (`79.6%` with Console + Inspector open).
+- **34 Nano Banana 3 RGBA UI Assets (`client-godot/assets/ui/`):**
+  - `frames/` (5): `panel_frame_9slice.png` (`128×128`, `20px` symmetric margins), `topbar_frame_9slice.png` (`256×64`, `20/20/6/12px`), `button_{normal,hover,active}_9slice.png` (`96×48`, `4px` chamfer / `8px` symmetric margins).
+  - `emblems/` (9, `128×128` RGBA, mipmapped): 8 Mexican Regional Bloc heraldic shields (`bloc_*`) + `world_diplomatic.png`.
+  - `icons/` (18, `64×64` RGBA, mipmapped): 5 resources (`money`, `material`, `manpower`, `stability`, `political_power`), 6 map modes & controls (`mode_{political,terrain,supply}`, `capital_star`, `pause`, `play`), 7 terrain medallions (`terrain_{plains,hills,forest,jungle,urban,mountain,impassable_ridge}`).
+  - `cartography/` (2): openwork `compass_rose.png` (`256×256` RGBA, mipmapped) + seamless tileable archival `paper_grain.png` (`512×512` `L`, wrap ratio `1.02–1.04`).
+  - **Pillow Alpha/Halo Audit:** `34/34` PASS (`0` magenta, `0` white, `0` dark-fringe edge pixels across all 28 cutouts; `h_diff=0, v_diff=0` symmetry on 9-slice frames).
+- **Godot 4.7 UI Implementation & Localization:**
+  - `client-godot/themes/kuro_tactical.tres`: `StyleBoxTexture` 9-slice theme + `FontVariation` `tnum=1`.
+  - Upgraded `hud_root`, `location_inspector` (Mexico + Foreign dual mode, dynamic emblem/terrain medallions, inset 14px bars), `kuro_tooltip` (BBCode rich tooltip with TopBar/viewport edge clamping), `debug_console`, and flat-mode `paper_grain` + `CompassRose`.
+  - Localization expanded to **`384` EN/ES keys** (100% key parity verified by `kuro-data` & `phase0_smoke_ui.gd`).
+
+### Stage C Visual Evaluator-Optimizer Loop (`visual-critic`, 14 Vulkan PNGs: `1080p` + `1440p`)
+
+| ID | Round | Sev | File:Line | Evidence (`stagec-r1` -> `stagec-r2`) | Fix & Verification | Status |
+| :--- | :---: | :---: | :--- | :--- | :--- | :---: |
+| **VC-01** | SC/R1 | P0 | `hud_root.gd:257` | Shot 07 cliff-dropped to `FPS 2` from startup-poisoned `Engine.get_frames_per_second()` bucket | Discard 3 warmup & `delta>0.25` spike frames; 0.5s rolling average -> R2 **`108–118 FPS` (1080p) / `112–141 FPS` (1440p)** | CLOSED |
+| **VC-02** | SC/R1 | P0 | `hud_root.gd:148,205` | `KuroTooltip` overlapped `TopBarPanel` bottom brass rail by `7 px` | Clamped TopBar tooltips to `y >= top_bar.end.y + 6.0` + smoke gate -> R2 clean `6 px` gap at `1080p` & `1440p` | CLOSED |
+| **VC-03** | SC/R1 | P0 | `project.godot`, `capture_visual_audit.gd:50` | Harness overwrote `content_scale_size`, disabling HiDPI scaling at `1440p` | Unified `1920×1080` `canvas_items` (`expand`, `1280×720` window override) -> R2 exact `1.333×` proportional scaling | CLOSED |
+| **VC-04** | SC/R1 | P1 | `button_*_9slice.png`, `kuro_tactical.tres`, `hud_root.tscn` | `7px` chamfer / `12px` margins squashed `26px` buttons into octagons & crowded `[3] Suministro` | Rebuilt buttons with `4px` chamfer / `8px` margins, `28px` height, `124×30` mode buttons -> R2 crisp silhouettes & padding | CLOSED |
+| **VC-05** | SC/R1 | P1 | `location_inspector.gd:77`, `kuro_tactical.tres:132` | `ProgressBar` fill overwrote `1 px` steel trough border | Added `expand_margin = -1.0`, `corner_radius = 1` -> R2 `12 px` fill seated cleanly inside `14 px` trough | CLOSED |
+| **VC-06** | SC/R1 | P1 | `assets/ui/{icons,emblems,cartography}/*.import`, UI scenes | `3.5×–4.6×` minified icons/emblems/compass aliased without mipmaps | Enabled `mipmaps/generate=true` on 28 cutouts (kept `false` on 5 frames) + `LINEAR_WITH_MIPMAPS` filter | CLOSED |
+| **VC-07** | SC/R1 | P2 | `location_inspector.{gd,tscn}`, `main.gd`, `kuro_tooltip.tscn` | Off-palette baby-blue ISO badge, tight ES subtitle, unlit `F1 Debug`, orphan `"trade."` wrap | Warm brass `#DFBA74` ISO, `388 px` Inspector, `DebugBtn.toggle_mode=true` sync, `292 px` tooltip width | CLOSED |
+| **VC-08** | SC/R1 | P2 | `map_surface.gdshader:241,365` | `paper_grain.png` near-imperceptible (`±1.1%`) | Boosted flat-mode weights (`0.65->1.15` land, `0.55->0.85` ocean) -> tactile archival vellum, `<0.1/255` RGB drift | CLOSED |
+
+**Final Stage C Visual Verdict (`#58`):** **`VISUAL ROUND 2: PASS (COMMERCIAL SIGN-OFF)`** — `0` open `P0`/`P1`/`P2` defects across `1920x1080` and `2560x1440`, `0` Vulkan validation/shader/script errors.

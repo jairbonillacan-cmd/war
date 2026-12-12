@@ -5,6 +5,7 @@ extends SceneTree
 ## 3-tier cached labels & horizon culling, Foreign vs Mexico Inspector, camera controls, and HUD hygiene.
 
 const GlobeSmoke = preload("res://scripts/tests/phase0_smoke_globe.gd")
+const UiSmoke = preload("res://scripts/tests/phase0_smoke_ui.gd")
 
 func _initialize() -> void:
 	_run_suite.call_deferred()
@@ -117,6 +118,10 @@ func _run_suite() -> void:
 		if not en_dict.has(k) or not es_dict.has(k):
 			_fail(8, "Missing localization key: %s" % k, ui_store)
 			return
+	err = UiSmoke.verify_theme_and_assets(en_dict, es_dict)
+	if not err.is_empty():
+		_fail(8, err, ui_store)
+		return
 
 	# 4. Unified 280x3 RGBA8 LUT updates across all 3 map modes.
 	_poll_bridge(bridge, 5)
@@ -201,29 +206,34 @@ func _run_suite() -> void:
 		_fail(16, err, ui_store)
 		return
 
-	# 5e. G-11: Console CloseBtn & Esc sync StrategicCamera._console_open.
+	# 5e. G-11 + VC-07: Console CloseBtn & Esc sync StrategicCamera._console_open and DebugBtn highlight.
+	var dbg_btn: Button = hud_root.get_node("%DebugBtn") as Button
 	main_scene.call("_toggle_console")
-	if not debug_console.visible or not bool(cam.get("_console_open")):
-		_fail(17, "Console open failed to sync camera lock", ui_store)
+	if not debug_console.visible or not bool(cam.get("_console_open")) or not dbg_btn.button_pressed:
+		_fail(17, "Console open failed to sync camera lock or DebugBtn toggle", ui_store)
 		return
 	debug_console.get_node("%CloseBtn").pressed.emit()
-	if debug_console.visible or bool(cam.get("_console_open")):
-		_fail(17, "Console CloseBtn left camera input frozen", ui_store)
+	if debug_console.visible or bool(cam.get("_console_open")) or dbg_btn.button_pressed:
+		_fail(17, "Console CloseBtn left camera input frozen or DebugBtn pressed", ui_store)
 		return
 	main_scene.call("_toggle_console")
 	var esc_ev := InputEventKey.new()
 	esc_ev.keycode = KEY_ESCAPE
 	esc_ev.pressed = true
 	debug_console.call("_input", esc_ev)
-	if debug_console.visible or bool(cam.get("_console_open")):
-		_fail(17, "Escape failed to close console and unlock camera", ui_store)
+	if debug_console.visible or bool(cam.get("_console_open")) or dbg_btn.button_pressed:
+		_fail(17, "Escape failed to close console and unlock camera/DebugBtn", ui_store)
 		return
 
-	# 5f. G-12: Buttons FOCUS_NONE + TopBar fits 1280px EN/ES + Space pauses after mode click.
-	for btn in _collect_buttons(hud_root) + _collect_buttons(inspector):
+	# 5f. G-12: Buttons FOCUS_NONE + TopBar fits 1280px EN/ES + Space pauses after mode click + Stage C UI checks.
+	for btn in _collect_buttons(hud_root) + _collect_buttons(inspector) + _collect_buttons(debug_console):
 		if btn.focus_mode != Control.FOCUS_NONE:
 			_fail(18, "Button %s focus_mode=%d (expected FOCUS_NONE)" % [btn.name, btn.focus_mode], ui_store)
 			return
+	err = UiSmoke.verify_live_ui(hud_root, inspector, map_renderer, cam, ui_store, bridge, usa_id)
+	if not err.is_empty():
+		_fail(18, err, ui_store)
+		return
 	hud_root.get_node("%ObserveBadge").visible = true
 	hud_root.get_node("%ChecksumLabel").visible = true
 	for lang in ["en", "es"]:

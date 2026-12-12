@@ -270,7 +270,7 @@ static func verify_bridge_guards_and_inspector(ui_store: Node, bridge: Node, ins
 	ui_store.call("select_location", 6)
 	OS.delay_msec(15)
 	ui_store.call("_poll_now", false)
-	if not inspector.visible or inspector.size.y < 100.0 or inspector.size.y > 340.0 or inspector.size.x > 380.0:
+	if not inspector.visible or inspector.size.y < 100.0 or inspector.size.y > 340.0 or inspector.size.x > 404.0:
 		ui_store.call("set_language", "en")
 		return "G-B11 Mexico ES Inspector size invalid on hidden->open: %s" % str(inspector.size)
 	ui_store.call("set_language", "en")
@@ -285,7 +285,7 @@ static func verify_bridge_guards_and_inspector(ui_store: Node, bridge: Node, ins
 	if not inspector.visible:
 		return "G-B11 Inspector not visible immediately after COD select"
 	var min_w := inspector.get_combined_minimum_size().x
-	if min_w > 380.0 or inspector.size.x > 380.0 or inspector.size.y > 340.0:
+	if min_w > 404.0 or inspector.size.x > 404.0 or inspector.size.y > 340.0:
 		return "G-B11 COD Inspector overflowed bounds (min_w=%.1f size=%s)" % [min_w, str(inspector.size)]
 	var loc_lbl := inspector.get_node("%LocationNameLabel") as Label
 	if loc_lbl.text_overrun_behavior != TextServer.OVERRUN_TRIM_ELLIPSIS:
