@@ -58,6 +58,13 @@ var _reveal_tween: Tween = null
 
 func _ready() -> void:
 	visible = false
+	offset_left = 68.0
+	offset_right = 68.0 + INSPECTOR_TARGET_W
+	UiStore.drawer_state_changed.connect(func(is_open: bool) -> void:
+		var left_x := 488.0 if is_open else 68.0
+		offset_left = left_x
+		offset_right = left_x + INSPECTOR_TARGET_W
+	)
 	_fill_high = _make_bar_fill(Color(0.298, 0.686, 0.478, 0.96))
 	_fill_mid = _make_bar_fill(Color(0.878, 0.643, 0.267, 0.96))
 	_fill_low = _make_bar_fill(Color(0.851, 0.322, 0.290, 0.96))

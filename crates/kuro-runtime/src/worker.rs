@@ -73,6 +73,9 @@ impl SimWorker {
                     self.session.production_version =
                         self.session.production_version.saturating_add(1);
                 }
+                if outcome.tech_dirty {
+                    self.session.tech_version = self.session.tech_version.saturating_add(1);
+                }
                 if let Some(line) = outcome.log_message {
                     self.console.push(line);
                 }
@@ -300,6 +303,9 @@ impl SimWorker {
         }
         if metrics.production_dirty {
             self.session.production_version = self.session.production_version.saturating_add(1);
+        }
+        if metrics.tech_dirty {
+            self.session.tech_version = self.session.tech_version.saturating_add(1);
         }
     }
 

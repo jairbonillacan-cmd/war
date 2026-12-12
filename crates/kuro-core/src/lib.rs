@@ -27,6 +27,7 @@ pub mod session;
 mod step_context;
 pub mod supply;
 pub mod tables;
+pub mod tech;
 pub mod weapons;
 
 pub use combat::{
@@ -62,6 +63,10 @@ pub use tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, ACTIVE_COMBAT,
     ACTIVE_OCCUPATION, ACTIVE_SUPPLY, MAX_BP,
 };
+pub use tech::{
+    build_nation_tech_view, is_tech_unlocked, recruit_corps, start_research, step_tech_research,
+    TechTable, TechView, RECRUIT_CORPS_MANPOWER_COST, RECRUIT_CORPS_MONEY_COST,
+};
 pub use weapons::{
     build_nation_production_view, compute_model_stats, design_weapon_model, nation_brigade_stats,
     set_production_factories, step_corps_reinforcement, step_military_production,
@@ -91,6 +96,7 @@ pub struct StepMetrics {
     pub corps_dirty: bool,
     pub battles_dirty: bool,
     pub production_dirty: bool,
+    pub tech_dirty: bool,
 }
 
 /// Central deterministic world state (pure Hot/Warm SoA tables — no UI, session, or static catalogs).
@@ -107,6 +113,8 @@ pub struct WorldState {
     pub combat: ActiveCombatTable,
     /// Per-nation 3-axis weapon designs & military production lines (`T-16`, ADR-005).
     pub weapons: WeaponsTable,
+    /// Per-nation 10-node Tech Tree state (`T-17`, ADR-006).
+    pub tech: TechTable,
     /// Consolidated flat stockpile `[nation][family][tier_bucket]` (`ADR-005` zero-bloat).
     pub weapon_stockpile: Vec<[[i32; 3]; 3]>,
     /// Dirty-region supply Dijkstra flags per nation (`T-15` incremental recompute).
@@ -262,6 +270,7 @@ impl WorldState {
             corps_dirty: active_corps_processed > 0,
             battles_dirty: false,
             production_dirty: false,
+            tech_dirty: false,
         }
     }
 }
@@ -287,6 +296,8 @@ mod tests_hardening;
 mod tests_lut;
 #[cfg(test)]
 mod tests_supply;
+#[cfg(test)]
+mod tests_tech;
 #[cfg(test)]
 mod tests_weapons;
 #[cfg(test)]

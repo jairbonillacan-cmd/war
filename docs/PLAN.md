@@ -112,10 +112,10 @@ flowchart LR
   - **Scope:** `Infantry`, `Artillery`, `Armor` in `.ron`, custom-named national models (`Attack / Defense / Mass Production`), consolidated flat stockpile anti-bloat ([ADR-005](adr/ADR-005-operational-corps-and-weapon-designer.md)), military factories (`40% → 100%` efficiency), and automatic troop reinforcement.
   - **Brand Kit Binding:** 3-Axis Weapon Designer card (`6 DP` budget, `0–5` sliders, live stat bar, flat stockpile row) strictly matches [SCREEN_BLUEPRINTS.md §6.2](brand/SCREEN_BLUEPRINTS.md) and `design/brand-kit/concepts/concept_ingame_hud_overview.png`.
   - **Polish Gate:** Designing *"Jaguar Mk.I Tank"*, assigning 3 factories, and watching tanks reinforce frontline Corps works seamlessly. *(Verified: `data/weapons/families.ron`, 3-axis 6-DP designer + O(1) flat stockpile shift + `40%->100%` 90d efficiency ramp + automatic Corps reinforcement, `0` allocs, live Vulkan `T16_VULKAN PASS` EN & ES + `verify.ps1` exit `0`).*
-- [ ] **`T-17` — `Weapons & Tech` Tab (10 Tech Nodes incl. `2100+` Repeatable) + `Army` Tab** *(3d)*
-  - **Scope:** `data/tech/*.ron` (3 branches × 3 generations + 1 repeatable `2100+` Frontier Horizon node), Left 4-Tab Tactical Rail (`Q`/`W`/`E`/`R`, Single Primary Left-Panel Rule, `>= 65%` open map, `<= 3` clicks), `weapons_tech_panel.tscn`, and `army_panel.tscn`.
+- [x] **`T-17` — `Weapons & Tech` Tab (10 Tech Nodes incl. `2100+` Repeatable) + `Army` Tab** *(3d)*
+  - **Scope:** `data/tech/*.ron` (3 branches × 3 generations + 1 repeatable `2100+` Frontier Horizon node), Left 4-Tab Tactical Rail (`Q`/`T`/`E`/`R` + `F2..F5`, Single Primary Left-Panel Rule, `>= 65%` open map, `<= 3` clicks), `weapons_tech_panel.gd`, and `army_panel.gd`.
   - **Brand Kit Binding:** Left rail (`56 px`) + `420 px` max drawer, `semantic.frontier` (`#DFCFA6`) repeatable node, and `icon_tech_frontier.png` strictly follow [SCREEN_BLUEPRINTS.md §6](brand/SCREEN_BLUEPRINTS.md) & [GODOT4_HANDOFF.md](brand/GODOT4_HANDOFF.md).
-  - **Polish Gate:** **Milestone 2 Complete** — Full *Research → Design Weapon → Manufacture → Deploy → Fight → Conquer* loop is genuinely fun.
+  - **Polish Gate:** **Milestone 2 Complete** — Full *Research → Design Weapon → Manufacture → Deploy → Fight → Conquer* loop is genuinely fun. *(Verified: `data/tech/tech_tree.ron` 10 nodes + repeatable `2100+` Frontier, Left 4-Tab Rail + `Weapons & Tech` + `Army` drawers, `75.2%` open map at `1080p` & `1440p` EN/ES, live Vulkan `T17_VULKAN PASS` + `verify.ps1` exit `0`).*
 
 ---
 

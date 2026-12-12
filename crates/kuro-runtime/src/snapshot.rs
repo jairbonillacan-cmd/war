@@ -3,14 +3,15 @@
 use kuro_core::{
     build_battle_and_alert_views, build_color_lut_rgba8, build_combat_forecast, build_corps_views,
     build_frontline_segments, build_map_labels, build_nation_production_view,
-    build_selected_location_view, build_supply_overlay, ConsoleLog, SimSessionState, WorldState,
+    build_nation_tech_view, build_selected_location_view, build_supply_overlay, ConsoleLog,
+    SimSessionState, WorldState,
 };
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
 use kuro_types::{
     ActiveBattleView, CorpsId, CorpsSnapshotView, FrameSnapshot, FrontlineSegmentView,
-    MapLabelView, NationId, NationProductionView, RailSegmentView, SimDate, SupplyHubView,
-    TacticalAlertView,
+    MapLabelView, NationId, NationProductionView, NationTechView, RailSegmentView, SimDate,
+    SupplyHubView, TacticalAlertView,
 };
 use std::fmt::Write;
 use std::sync::Arc;
@@ -35,6 +36,8 @@ pub(crate) struct SnapshotCache {
     supply_hubs: Arc<Vec<SupplyHubView>>,
     production_version: u64,
     player_production: Arc<NationProductionView>,
+    tech_version: u64,
+    player_tech: Arc<NationTechView>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
@@ -89,6 +92,7 @@ impl SnapshotCache {
             &world.weapon_stockpile,
             catalog,
         );
+        let player_tech = build_nation_tech_view(NationId(0), &world.tech, catalog);
         Self {
             date: world.date,
             date_text: format_date_exact(world.date),
@@ -120,6 +124,8 @@ impl SnapshotCache {
             supply_hubs: Arc::new(supply_hubs),
             production_version: session.production_version,
             player_production: Arc::new(player_production),
+            tech_version: session.tech_version,
+            player_tech: Arc::new(player_tech),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
             checksum_short: world.compute_checksum_short_hex(),
@@ -212,6 +218,10 @@ pub(crate) fn build_snapshot(
         ));
         cache.production_version = session.production_version;
     }
+    if cache.tech_version != session.tech_version {
+        cache.player_tech = Arc::new(build_nation_tech_view(NationId(0), &world.tech, catalog));
+        cache.tech_version = session.tech_version;
+    }
     if cache.console_version != console.version() {
         cache.console_lines = Arc::new(console.to_vec());
         cache.console_version = console.version();
@@ -278,6 +288,8 @@ pub(crate) fn build_snapshot(
         supply_hubs: Arc::clone(&cache.supply_hubs),
         production_version: session.production_version,
         player_production: Arc::clone(&cache.player_production),
+        tech_version: session.tech_version,
+        player_tech: Arc::clone(&cache.player_tech),
         ping_nonce: session.ping_nonce,
         console_lines: Arc::clone(&cache.console_lines),
     }

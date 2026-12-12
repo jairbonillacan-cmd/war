@@ -10,6 +10,8 @@ signal corps_updated(corps: Array, selected_ids: PackedInt32Array, corps_version
 signal battles_updated(battles: Array, alerts: Array, battles_version: int)
 signal supply_overlay_updated(frontlines: Array, rails: Array, hubs: Array)
 signal production_updated(prod: Dictionary, production_version: int)
+signal tech_updated(tech: Dictionary, tech_version: int)
+signal drawer_state_changed(open: bool)
 signal forecast_updated(forecast: Dictionary)
 signal selected_location_updated(info: Dictionary)
 signal console_updated(lines: PackedStringArray)
@@ -23,6 +25,7 @@ var last_labels_version: int = -1
 var last_corps_version: int = -1
 var last_battles_version: int = -1
 var last_production_version: int = -1
+var last_tech_version: int = -1
 var last_selected_location: int = -2
 var last_tick_count: int = -1
 
@@ -37,6 +40,7 @@ var frontline_segments_cache: Array = []
 var rail_segments_cache: Array = []
 var supply_hubs_cache: Array = []
 var production_cache: Dictionary = {}
+var tech_cache: Dictionary = {}
 var combat_forecast_cache: Dictionary = {}
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
@@ -120,6 +124,13 @@ func _poll_now(force: bool) -> void:
 			if bridge.has_method("get_player_production_dict"):
 				production_cache = bridge.call("get_player_production_dict")
 				production_updated.emit(production_cache, prod_ver)
+
+		var tech_ver: int = int(top_bar_cache.get("tech_version", 0))
+		if force or tech_ver != last_tech_version:
+			last_tech_version = tech_ver
+			if bridge.has_method("get_player_tech_dict"):
+				tech_cache = bridge.call("get_player_tech_dict")
+				tech_updated.emit(tech_cache, tech_ver)
 
 		if bridge.has_method("get_combat_forecast_dict"):
 			var next_fc: Dictionary = bridge.call("get_combat_forecast_dict")
@@ -233,6 +244,17 @@ func design_weapon_model(family: int, model_name: String, attack_pts: int, defen
 func set_production_factories(family: int, factories: int) -> void:
 	if bridge != null and bridge.has_method("set_production_factories"):
 		bridge.call("set_production_factories", clampi(family, 0, 2), maxi(0, factories))
+
+func start_research(tech_id: int) -> void:
+	if bridge != null and bridge.has_method("start_research"):
+		bridge.call("start_research", tech_id)
+
+func recruit_corps(location_id: int, inf: int, art: int, arm: int) -> void:
+	if bridge != null and bridge.has_method("recruit_corps"):
+		bridge.call("recruit_corps", location_id, inf, art, arm)
+
+func set_drawer_open(is_open: bool) -> void:
+	drawer_state_changed.emit(is_open)
 
 func pick_location_at_uv(u: float, v: float) -> int:
 	if bridge == null or not is_finite(u) or not is_finite(v):

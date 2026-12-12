@@ -197,6 +197,21 @@ impl WorldState {
         for &dirty in &self.supply_dirty_nations {
             h.update(&[u8::from(dirty)]);
         }
+        for &m in &self.tech.completed_mask {
+            h.update(&m.to_le_bytes());
+        }
+        for &fl in &self.tech.frontier_level {
+            h.update(&fl.to_le_bytes());
+        }
+        for &a in &self.tech.active_tech {
+            h.update(&[a.unwrap_or(u8::MAX)]);
+        }
+        for &p in &self.tech.progress_bp {
+            h.update(&p.to_le_bytes());
+        }
+        for &s in &self.tech.research_speed_bp {
+            h.update(&s.to_le_bytes());
+        }
 
         *h.finalize().as_bytes()
     }

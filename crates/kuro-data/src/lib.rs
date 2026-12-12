@@ -7,8 +7,8 @@
 mod validate;
 
 pub use validate::{
-    parse_eras_str, parse_localization_str, parse_scenario_str, parse_terrains_str,
-    parse_weapons_str, validate_l10n_parity,
+    parse_eras_str, parse_localization_str, parse_scenario_str, parse_tech_tree_str,
+    parse_terrains_str, parse_weapons_str, validate_l10n_parity,
 };
 
 use kuro_types::{BrigadeKind, NationId, StateId, TerrainId};
@@ -121,6 +121,29 @@ pub(crate) struct WeaponFamilyTableFile {
     pub families: Vec<WeaponFamilyDef>,
 }
 
+/// Declarative technology node loaded from `data/tech/tech_tree.ron` (`T-17`, ADR-006).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TechNodeDef {
+    pub id: u8,
+    pub key: String,
+    pub branch: u8,
+    pub tier: u8,
+    pub prereq: Option<u8>,
+    pub requires_any_tier3: bool,
+    pub repeatable: bool,
+    pub cost_days: u16,
+    pub effect_key: String,
+    pub unlock_family_gen: Option<BrigadeKind>,
+    pub mil_output_bonus_bp: u16,
+    pub supply_range_bonus_bp: u16,
+    pub research_speed_bonus_bp: u16,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub(crate) struct TechTreeFile {
+    pub nodes: Vec<TechNodeDef>,
+}
+
 /// Validated, immutable content catalog shared lock-free across runtime and simulation (`Arc<DataCatalog>`).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct DataCatalog {
@@ -129,6 +152,7 @@ pub struct DataCatalog {
     pub eras: Vec<EraDef>,
     pub scenarios: Vec<ScenarioDef>,
     pub weapon_families: Vec<WeaponFamilyDef>,
+    pub tech_nodes: Vec<TechNodeDef>,
     pub l10n_en: BTreeMap<String, String>,
     pub l10n_es: BTreeMap<String, String>,
 }
@@ -192,6 +216,7 @@ impl DataCatalog {
         let en_path = data_root.join("localization").join("en.ron");
         let es_path = data_root.join("localization").join("es.ron");
         let weapons_path = data_root.join("weapons").join("families.ron");
+        let tech_path = data_root.join("tech").join("tech_tree.ron");
 
         let terrains = parse_terrains_str(
             &terrains_path.display().to_string(),
@@ -214,6 +239,14 @@ impl DataCatalog {
         } else {
             default_weapon_families()
         };
+        let tech_nodes = if tech_path.is_file() {
+            parse_tech_tree_str(
+                &tech_path.display().to_string(),
+                &read_file_to_string(&tech_path)?,
+            )?
+        } else {
+            Vec::new()
+        };
 
         let en_path_str = en_path.display().to_string();
         let es_path_str = es_path.display().to_string();
@@ -229,6 +262,7 @@ impl DataCatalog {
             eras,
             scenarios: vec![scenario],
             weapon_families,
+            tech_nodes,
             l10n_en,
             l10n_es,
         })
@@ -254,6 +288,7 @@ impl DataCatalog {
             }],
             scenarios: Vec::new(),
             weapon_families: default_weapon_families(),
+            tech_nodes: Vec::new(),
             l10n_en: BTreeMap::new(),
             l10n_es: BTreeMap::new(),
         }

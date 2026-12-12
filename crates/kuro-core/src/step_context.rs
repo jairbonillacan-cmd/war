@@ -6,6 +6,7 @@ use crate::frontline::{step_assisted_frontline, FrontlineView};
 use crate::supply::{
     check_low_supply_corps_alerts, recompute_dirty_supply_networks, SupplyDijkstraView,
 };
+use crate::tech::{step_tech_research, TechView};
 use crate::weapons::{
     step_corps_reinforcement, step_military_production, ProductionView, ReinforcementView,
 };
@@ -95,6 +96,17 @@ impl WorldState {
             weapon_stockpile: &mut self.weapon_stockpile,
         };
         m.production_dirty |= step_military_production(&mut pv, catalog);
+
+        let mut tv = TechView {
+            tech: &mut self.tech,
+            weapons: &mut self.weapons,
+            nation_mil_output_bp: &mut self.nations.mil_output_bp,
+            nation_supply_range_bp: &mut self.nations.supply_range_bp,
+            supply_dirty_nations: &mut self.supply_dirty_nations,
+        };
+        let (tech_d, tech_prod_d) = step_tech_research(&mut tv, catalog);
+        m.tech_dirty |= tech_d;
+        m.production_dirty |= tech_prod_d;
 
         let mut rv = ReinforcementView {
             loc_supply_bp: &self.locations.supply_bp,

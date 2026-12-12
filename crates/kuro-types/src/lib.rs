@@ -21,7 +21,10 @@ pub use warfare::{
     CombatModifierEntry, CorpsSnapshotView, ForecastVerdict, FrontlineOrder, FrontlineSegmentView,
     RailSegmentView, SupplyHubView, TacticalAlertView,
 };
-pub use weapons::{NationProductionView, ProductionLineView, WeaponModelView};
+pub use weapons::{
+    NationProductionView, NationTechView, ProductionLineView, TechNodeState, TechNodeView,
+    WeaponModelView,
+};
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -246,6 +249,15 @@ pub enum SimCommand {
         family: BrigadeKind,
         factories: u16,
     },
+    StartResearch {
+        nation: NationId,
+        tech_id: u8,
+    },
+    RecruitCorps {
+        nation: NationId,
+        location: LocationId,
+        brigades: [u8; 3],
+    },
 }
 
 /// Local client and worker-thread controls that affect `SimSessionState` or runtime execution
@@ -383,6 +395,8 @@ pub struct FrameSnapshot {
     pub supply_hubs: Arc<Vec<SupplyHubView>>,
     pub production_version: u64,
     pub player_production: Arc<NationProductionView>,
+    pub tech_version: u64,
+    pub player_tech: Arc<NationTechView>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }

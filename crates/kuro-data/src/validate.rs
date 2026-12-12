@@ -1,8 +1,8 @@
 //! Strict `.ron` schema parsers and semantic validators for `kuro-data` (R-17 hardened).
 
 use crate::{
-    EraDef, EraTableFile, KuroDataError, LocalizationFile, ScenarioDef, TerrainDef,
-    TerrainTableFile, WeaponFamilyDef, WeaponFamilyTableFile, MAX_BP,
+    EraDef, EraTableFile, KuroDataError, LocalizationFile, ScenarioDef, TechNodeDef, TechTreeFile,
+    TerrainDef, TerrainTableFile, WeaponFamilyDef, WeaponFamilyTableFile, MAX_BP,
 };
 use kuro_types::BrigadeKind;
 use std::collections::{BTreeMap, BTreeSet};
@@ -331,4 +331,45 @@ pub fn parse_weapons_str(path: &str, content: &str) -> Result<Vec<WeaponFamilyDe
         }
     }
     Ok(file.families)
+}
+
+/// Parses and validates `data/tech/tech_tree.ron` (10 dense nodes, acyclic prereqs, `2100+` repeatable).
+pub fn parse_tech_tree_str(path: &str, content: &str) -> Result<Vec<TechNodeDef>, KuroDataError> {
+    let file: TechTreeFile = ron::from_str(content).map_err(|e| map_ron_err(path, e))?;
+    if file.nodes.is_empty() || file.nodes.len() > 16 {
+        return Err(KuroDataError::Validation {
+            path: path.to_string(),
+            message: format!("expected 1..=16 tech nodes, found {}", file.nodes.len()),
+        });
+    }
+    let mut seen_keys = BTreeSet::new();
+    for (idx, n) in file.nodes.iter().enumerate() {
+        if usize::from(n.id) != idx {
+            return Err(KuroDataError::Validation {
+                path: path.to_string(),
+                message: format!("non-dense tech id {} at index {idx}", n.id),
+            });
+        }
+        if n.key.trim().is_empty() || !seen_keys.insert(n.key.as_str()) {
+            return Err(KuroDataError::Validation {
+                path: path.to_string(),
+                message: format!("invalid or duplicate tech key '{}'", n.key),
+            });
+        }
+        if n.cost_days == 0 {
+            return Err(KuroDataError::Validation {
+                path: path.to_string(),
+                message: format!("tech '{}' has cost_days == 0", n.key),
+            });
+        }
+        if let Some(pr) = n.prereq {
+            if pr >= n.id {
+                return Err(KuroDataError::Validation {
+                    path: path.to_string(),
+                    message: format!("tech '{}' prereq {} must precede id {}", n.key, pr, n.id),
+                });
+            }
+        }
+    }
+    Ok(file.nodes)
 }

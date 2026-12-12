@@ -7,6 +7,7 @@ use crate::tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, TickScratch,
     ACTIVE_SUPPLY, MAX_BP,
 };
+use crate::tech::TechTable;
 use crate::weapons::{WeaponsTable, BASE_LINE_EFFICIENCY_BP};
 use crate::WorldState;
 use kuro_data::DataCatalog;
@@ -85,6 +86,8 @@ impl WorldState {
                 world.nations.mil_output_bp[n] = 11_500;
             } else if f.trait_key == "trait_bajio" {
                 world.nations.base_prod_eff_bp[n] = 5_500;
+            } else if f.trait_key == "trait_central_highlands" {
+                world.tech.research_speed_bp[n] = 12_000;
             }
         }
         world.weapons = WeaponsTable::new_for_nations(
@@ -289,6 +292,7 @@ impl WorldState {
             wars: Vec::new(),
             combat: ActiveCombatTable::default(),
             weapons,
+            tech: TechTable::new_for_nations(n_count),
             weapon_stockpile: vec![[[0; 3]; 3]; n_count],
             supply_dirty_nations: vec![false; n_count],
             nation_mods: NationModifiers::new_dirty(n_count),

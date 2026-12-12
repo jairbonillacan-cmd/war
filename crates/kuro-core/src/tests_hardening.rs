@@ -74,6 +74,12 @@ fn checksum_detects_every_persistent_world_field_mutation() {
         ("weapons.lines", |w| {
             w.weapons.lines[0][0].assigned_factories = 2;
         }),
+        ("tech.completed_mask", |w| {
+            w.tech.completed_mask[0] |= 1;
+        }),
+        ("tech.frontier_level", |w| {
+            w.tech.frontier_level[0] += 1;
+        }),
         ("locations.fort_level", |w| w.locations.fort_level[0] += 1),
         ("locations.infra_level", |w| w.locations.infra_level[0] += 1),
         ("locations.impassable", |w| {

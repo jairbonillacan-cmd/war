@@ -4,6 +4,7 @@ use crate::combat::register_war;
 use crate::corps::{halt_corps, order_move_corps};
 use crate::frontline::set_frontline_order;
 use crate::lut::faction_key;
+use crate::tech::{recruit_corps, start_research};
 use crate::weapons::{design_weapon_model, set_production_factories};
 use crate::WorldState;
 use kuro_data::DataCatalog;
@@ -19,6 +20,7 @@ pub struct SimCommandOutcome {
     pub corps_dirty: bool,
     pub battles_dirty: bool,
     pub production_dirty: bool,
+    pub tech_dirty: bool,
 }
 
 /// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.
@@ -211,6 +213,48 @@ pub fn apply_sim_command(
             },
             Err(err) => SimCommandOutcome {
                 log_message: Some(format!("[kuro] factory assignment rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
+        SimCommand::StartResearch { nation, tech_id } => {
+            match start_research(&mut world.tech, catalog, nation, tech_id) {
+                Ok(()) => SimCommandOutcome {
+                    log_message: Some(format!("[kuro] research started: tech #{tech_id}")),
+                    tech_dirty: true,
+                    ..SimCommandOutcome::default()
+                },
+                Err(err) => SimCommandOutcome {
+                    log_message: Some(format!("[kuro] research rejected: {err}")),
+                    ..SimCommandOutcome::default()
+                },
+            }
+        }
+        SimCommand::RecruitCorps {
+            nation,
+            location,
+            brigades,
+        } => match recruit_corps(
+            &mut world.corps,
+            &world.locations.controller,
+            &world.locations.impassable,
+            &mut world.nations.money,
+            &mut world.nations.manpower,
+            &mut world.weapon_stockpile,
+            nation,
+            location,
+            brigades,
+        ) {
+            Ok(cid) => SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] corps #{} recruited at loc {} ({}/{}/{})",
+                    cid.0, location.0, brigades[0], brigades[1], brigades[2]
+                )),
+                corps_dirty: true,
+                production_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] recruit rejected: {err}")),
                 ..SimCommandOutcome::default()
             },
         },

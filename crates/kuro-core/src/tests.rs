@@ -55,9 +55,9 @@ fn world_step_day_matches_golden_checksum() {
     }
     assert_eq!(w1.compute_checksum(), w2.compute_checksum());
     assert_eq!(w1.date.to_string(), "1909-12-30");
-    // Updated for T-16 (WeaponsTable models/lines & nation mil_output_bp/base_prod_eff_bp hashed):
-    // previous golden was "e5782fa1c47c5cb3".
-    assert_eq!(w1.compute_checksum_short_hex(), "8588f52e6d66e019");
+    // Updated for T-17 (TechTable completed_mask/frontier_level/active_tech/progress_bp/speed hashed):
+    // previous golden was "8588f52e6d66e019".
+    assert_eq!(w1.compute_checksum_short_hex(), "86d5fdb7d4d5bf49");
 }
 
 /// Toggling UI/session flags (`map_mode`, `observe_mode`) MUST NEVER alter the simulation checksum.

@@ -45,3 +45,41 @@ pub struct NationProductionView {
     pub models: Vec<WeaponModelView>,
     pub lines: Vec<ProductionLineView>,
 }
+
+/// Research status of a Tech Tree node (`T-17`, `SCREEN_BLUEPRINTS.md §6.2`).
+#[derive(
+    Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
+)]
+#[repr(u8)]
+pub enum TechNodeState {
+    #[default]
+    Locked = 0,
+    Available = 1,
+    Researching = 2,
+    Completed = 3,
+}
+
+/// Presentation view for one node in the 10-node Tech Tree (3x3 + 1 repeatable `2100+` Frontier).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TechNodeView {
+    pub id: u8,
+    pub key: String,
+    pub effect_key: String,
+    pub branch: u8,
+    pub tier: u8,
+    pub repeatable: bool,
+    pub state: TechNodeState,
+    pub progress_bp: u16,
+    pub cost_days: u16,
+    pub days_remaining: u16,
+    pub completed_level: u16,
+}
+
+/// Consolidated presentation payload for a nation's Tech Tree (`T-17`).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct NationTechView {
+    pub active_tech_id: Option<u8>,
+    pub research_speed_bp: u16,
+    pub frontier_level: u16,
+    pub nodes: Vec<TechNodeView>,
+}

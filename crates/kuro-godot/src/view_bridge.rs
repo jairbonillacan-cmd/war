@@ -1,0 +1,126 @@
+//! Thin Godot `VarDictionary` serializers for map info, top bar, inspector, labels, and tech tree.
+
+use godot::prelude::*;
+use kuro_runtime::MapRuntimeInfo;
+use kuro_types::{FrameSnapshot, MapLabelView, NationTechView};
+
+pub(crate) fn map_info_to_dict(info: &MapRuntimeInfo) -> VarDictionary {
+    vdict! {
+        "width" => i64::from(info.width),
+        "height" => i64::from(info.height),
+        "location_count" => i64::from(info.location_count),
+        "mexico_location_count" => i64::from(info.mexico_location_count),
+        "world_country_count" => i64::from(info.world_country_count),
+        "state_count" => i64::from(info.state_count),
+        "map_dir" => info.map_dir.as_str(),
+        "world_dir" => info.world_dir.as_str(),
+        "world_width" => i64::from(info.world_width),
+        "world_height" => i64::from(info.world_height),
+        "mexico_lon_min" => f64::from(info.mexico_lon_min_x100) / 100.0,
+        "mexico_lon_max" => f64::from(info.mexico_lon_max_x100) / 100.0,
+        "mexico_lat_min" => f64::from(info.mexico_lat_min_x100) / 100.0,
+        "mexico_lat_max" => f64::from(info.mexico_lat_max_x100) / 100.0,
+    }
+}
+
+pub(crate) fn top_bar_to_dict(snap: &FrameSnapshot) -> VarDictionary {
+    vdict! {
+        "snapshot_version" => snap.snapshot_version as i64,
+        "location_count" => i64::from(snap.location_count),
+        "date" => snap.date_text.as_str(),
+        "tick_count" => snap.tick_count as i64,
+        "paused" => snap.paused,
+        "speed" => i64::from(snap.speed.as_u8()),
+        "observe_mode" => snap.observe_mode,
+        "map_mode" => i64::from(snap.map_mode as u8),
+        "last_tick_us" => snap.last_tick_us as i64,
+        "checksum" => snap.checksum_short.as_str(),
+        "lut_version" => snap.lut_version as i64,
+        "labels_version" => snap.labels_version as i64,
+        "corps_version" => snap.corps_version as i64,
+        "battles_version" => snap.battles_version as i64,
+        "production_version" => snap.production_version as i64,
+        "tech_version" => snap.tech_version as i64,
+        "money" => snap.player_money,
+        "material" => snap.player_material,
+        "manpower" => snap.player_manpower,
+        "stability" => i64::from(snap.player_stability),
+        "political_power" => i64::from(snap.player_political_power),
+        "ping_nonce" => snap.ping_nonce as i64,
+        "selected_location" => snap.selected_location.map_or(-1i64, |l| i64::from(l.0)),
+        "hovered_location" => snap.hovered_location.map_or(-1i64, |l| i64::from(l.0)),
+    }
+}
+
+pub(crate) fn selected_location_to_dict(snap: &FrameSnapshot) -> VarDictionary {
+    let Some(view) = &snap.selected_location_view else {
+        return VarDictionary::new();
+    };
+    vdict! {
+        "location_id" => i64::from(view.location_id.0),
+        "location_key" => view.location_key.as_str(),
+        "state_id" => i64::from(view.state_id.0),
+        "state_key" => view.state_key.as_str(),
+        "terrain_id" => i64::from(view.terrain_id.0),
+        "terrain_key" => view.terrain_key.as_str(),
+        "defense_bonus_bp" => i64::from(view.defense_bonus_bp),
+        "is_state_capital" => view.is_state_capital,
+        "impassable" => view.impassable,
+        "owner_nation" => i64::from(view.owner_nation.0),
+        "owner_key" => view.owner_key.as_str(),
+        "owner_trait_key" => view.owner_trait_key.as_str(),
+        "owner_color_r" => i64::from(view.owner_color_rgb[0]),
+        "owner_color_g" => i64::from(view.owner_color_rgb[1]),
+        "owner_color_b" => i64::from(view.owner_color_rgb[2]),
+        "control_bp" => i64::from(view.control_bp),
+        "supply_bp" => i64::from(view.supply_bp),
+        "is_foreign" => view.is_foreign,
+        "iso_a3" => view.iso_a3.as_str(),
+        "continent_key" => view.continent_key.as_str(),
+    }
+}
+
+pub(crate) fn map_labels_to_array(labels: &[MapLabelView]) -> Array<VarDictionary> {
+    let mut out = Array::new();
+    for lbl in labels {
+        out.push(&vdict! {
+            "nation_id" => i64::from(lbl.nation_id.0),
+            "text_key" => lbl.text_key.as_str(),
+            "u" => (lbl.u_bp as f64) / 10_000.0,
+            "v" => (lbl.v_bp as f64) / 10_000.0,
+            "lon" => f64::from(lbl.lon_x100) / 100.0,
+            "lat" => f64::from(lbl.lat_x100) / 100.0,
+            "tier" => i64::from(lbl.tier),
+            "color_r" => i64::from(lbl.color_rgb[0]),
+            "color_g" => i64::from(lbl.color_rgb[1]),
+            "color_b" => i64::from(lbl.color_rgb[2]),
+            "location_count" => i64::from(lbl.location_count),
+        });
+    }
+    out
+}
+
+pub(crate) fn tech_to_dict(tech: &NationTechView) -> VarDictionary {
+    let mut nodes: Array<VarDictionary> = Array::new();
+    for n in &tech.nodes {
+        nodes.push(&vdict! {
+            "id" => i64::from(n.id),
+            "key" => n.key.as_str(),
+            "effect_key" => n.effect_key.as_str(),
+            "branch" => i64::from(n.branch),
+            "tier" => i64::from(n.tier),
+            "repeatable" => n.repeatable,
+            "state" => i64::from(n.state as u8),
+            "progress_bp" => i64::from(n.progress_bp),
+            "cost_days" => i64::from(n.cost_days),
+            "days_remaining" => i64::from(n.days_remaining),
+            "completed_level" => i64::from(n.completed_level),
+        });
+    }
+    vdict! {
+        "active_tech_id" => tech.active_tech_id.map_or(-1i64, i64::from),
+        "research_speed_bp" => i64::from(tech.research_speed_bp),
+        "frontier_level" => i64::from(tech.frontier_level),
+        "nodes" => &nodes,
+    }
+}
