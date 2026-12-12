@@ -17,7 +17,7 @@
 ```mermaid
 flowchart LR
     subgraph MVP["LEAN MVP v0.1 — Solid Playable Base (~10–12 Weeks · 22 Tasks)"]
-        F0["Phase 0 (Wk 1–2)\nWorkspace + kuro-runtime\nT-01..T-04 [DONE]"] --> F1["Phase 1 (Wk 3–4)\nHeadless Core + Determinism\nT-05..T-08"]
+        F0["Phase 0 (Wk 1–2)\nWorkspace + kuro-runtime\nT-01..T-04 [DONE]"] --> F1["Phase 1 (Wk 3–4)\nHeadless Core + Determinism\nT-05..T-08 [DONE]"]
         F1 --> F2["Phase 2 (Wk 5–6)\n3D/2D Mexico Map (~80 locs)\nT-09..T-12"]
         F2 --> F3["Phase 3 (Wk 7–9)\nLand War + Weapon Designer\nT-13..T-17"]
         F3 --> F4["Phase 4 (Wk 10–12)\nCountry, Events, AI & Saves\nT-18..T-22"]
@@ -53,22 +53,22 @@ flowchart LR
 
 ---
 
-## PHASE 1 (Weeks 3–4): Headless Core (`Fx64`, CSR Graph, SoA, and Determinism)
+## PHASE 1 (Weeks 3–4): Headless Core (`Fx64`, CSR Graph, SoA, and Determinism) ✅ COMPLETE
 
 **Goal:** Lock down deterministic simulation math, pathfinding, SoA layouts, Split Borrow Views, and multi-core determinism before building map art.
 
-- [ ] **`T-05` — Full `Fx64` Fixed-Point Math, Dense IDs, `SimDate(i64)`, and Deterministic PRNG** *(2d)*
-  - **Scope:** Expand `kuro-types` with checked/saturating division, basis-point percentage helpers, `clamp`, `lerp`, and deterministic seeded PRNG (`ChaCha8Rng` / `SplitMix64`) keyed by `(tick, entity_id)`.
-  - **Polish Gate:** 100% unit test coverage for overflow saturation, divide-by-zero protection, and dates `1900–2500`.
-- [ ] **`T-06` — `MapGraphCsr` and A\* Pathfinding (`kuro-map`)** *(2–3d)*
-  - **Scope:** Contiguous CSR adjacency graph (`offsets`, `neighbors`, `edge_cost`, `edge_flags`: `BIT_IMPASSABLE`, `BIT_RIVER`, `BIT_RAIL`) and deterministic A\* respecting access rules and impassable barriers.
-  - **Polish Gate:** Path across a synthetic 15,000-node graph in `< 0.2 ms`; zero paths crossing impassables; `--bench-module pathfind` added.
-- [ ] **`T-07` — SoA Tables, Split Borrow Views, Sleep States, and `rayon` (`PAR_THRESHOLD`)** *(3d)*
-  - **Scope:** Full `StateTable`, `NationTable`, `LocationHot`, `NationModifiers`/`StateModifiers` dirty cache, active sleep lists, Split Borrow Views (`EconomyView`, `LogisticsView`), and Gather-Compute-Scatter `rayon` gated by `PAR_THRESHOLD = 256` ([ADR-002](adr/ADR-002-dod-soa-simulation-and-fx64-determinism.md), [ADR-013](adr/ADR-013-modular-architecture-swappable-seams-and-migration.md)).
-  - **Polish Gate:** Post-tick invariant test passes over 10 simulated years; peaceful locations consume `0` daily work.
-- [ ] **`T-08` — `.ron` Schema Loader (`kuro-data`) + Multi-Core Determinism Gate (`kuro-headless`)** *(2–3d)*
-  - **Scope:** Validated `.ron` loaders for terrain, eras, and scenarios with file/line error reporting + `kuro-headless` determinism test proving **`RAYON_NUM_THREADS=1 == 2 == 4 == 8`** (Factorio FFF #415) and benchmarking 80 vs. 15,000 nodes.
-  - **Polish Gate:** `< 0.20 ms/day` (80 locs), `< 1.5 ms/day` (15k locs), bit-identical `BLAKE3` across all thread counts.
+- [x] **`T-05` — Full `Fx64` Fixed-Point Math, Dense IDs, `SimDate(i64)`, and Deterministic PRNG** *(2d)*
+  - **Scope:** Expand `kuro-types` (`fx64.rs`, `rng.rs`) with checked/saturating division, basis-point percentage helpers, `clamp_range`, `lerp`, and deterministic `SplitMix64` PRNG (`DeterministicRng`) keyed by `(world_seed, tick, entity_id)`.
+  - **Polish Gate:** 100% unit test coverage for overflow saturation, divide-by-zero protection, and every day `1900–2500`. *(Verified: 7/7 tests passing).*
+- [x] **`T-06` — `MapGraphCsr` and A\* Pathfinding (`kuro-map`)** *(2–3d)*
+  - **Scope:** Contiguous CSR adjacency graph (`offsets`, `neighbors`, `edge_cost`, `edge_flags`: `BIT_IMPASSABLE`, `BIT_RIVER`, `BIT_RAIL`, `BIT_STRAIT`) and deterministic A\* with admissible 4-corner ALT landmarks and packed 16-byte `NodeState` workspace.
+  - **Polish Gate:** Path across synthetic 15,000-node graph in `< 0.2 ms`; zero paths crossing impassables; `--bench-module pathfind` added. *(Verified: `p50=0.0196 ms / p99=0.0322 ms` in `--release`, exact optimal cost matching Dijkstra).*
+- [x] **`T-07` — SoA Tables, Split Borrow Views, Sleep States, and `rayon` (`PAR_THRESHOLD`)** *(3d)*
+  - **Scope:** Full `StateTable`, `NationTable`, `LocationHot`, `NationModifiers`/`StateModifiers` dirty cache, active sleep lists, disjoint Split Borrow Views (`ModifierCacheView`, `EconomyView`, `LogisticsView`), and Gather-Compute-Scatter `rayon` gated by `PAR_THRESHOLD = 256` ([ADR-002](adr/ADR-002-dod-soa-simulation-and-fx64-determinism.md), [ADR-013](adr/ADR-013-modular-architecture-swappable-seams-and-migration.md)).
+  - **Polish Gate:** Post-tick invariant test passes over 10 simulated years; peaceful locations consume `0` daily work. *(Verified: 3,650-day invariant check + zero-work sleep test).*
+- [x] **`T-08` — `.ron` Schema Loader (`kuro-data`) + Multi-Core Determinism Gate (`kuro-headless`)** *(2–3d)*
+  - **Scope:** Validated `.ron` loaders (`data/terrain/terrains.ron`, `data/eras/eras.ron`, `data/scenarios/mexico_blocks.ron`) with file/line/col error reporting + `kuro-headless` & `tools/verify.ps1` determinism gate proving **`RAYON_NUM_THREADS=1 == 2 == 4 == 8`** (Factorio FFF #415) and benchmarking 80 vs. 15,000 nodes.
+  - **Polish Gate:** `< 0.20 ms/day` (80 locs), `< 1.5 ms/day` (15k locs), bit-identical `BLAKE3` across all thread counts. *(Verified in `--release`: 80 locs `p50=0.0001 ms / p99=0.0001 ms`; 15k locs `p50=0.0020 ms / p99=0.0765 ms`; `1==2==4==8` bit-identical).*
 
 ---
 

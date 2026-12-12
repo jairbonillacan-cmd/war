@@ -9,6 +9,7 @@ blake3.workspace = true
 kuro-data.workspace = true
 kuro-map.workspace = true
 kuro-types.workspace = true
+rayon.workspace = true
 serde.workspace = true
 
 [lints]

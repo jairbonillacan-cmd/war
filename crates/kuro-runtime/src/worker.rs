@@ -66,11 +66,11 @@ pub(crate) fn build_snapshot(
         lut_version: session.lut_version,
         map_lut: Arc::clone(&cache.map_lut),
         labels_version: session.labels_version,
-        player_money: world.player_money,
-        player_material: world.player_material,
-        player_manpower: world.player_manpower,
-        player_stability: world.player_stability,
-        player_political_power: world.player_political_power,
+        player_money: world.player_money(),
+        player_material: world.player_material(),
+        player_manpower: world.player_manpower(),
+        player_stability: world.player_stability_pct(),
+        player_political_power: world.player_political_power(),
         active_tab: session.active_tab,
         selected_location: session.selected_location,
         selected_state: session.selected_state,
@@ -194,7 +194,7 @@ impl SimWorker {
                 let gen = next.reload_generation;
                 self.catalog_slot.store(Arc::clone(&next));
                 self.data_catalog = next;
-                self.world.dirty_modifiers.fill(true);
+                self.world.mark_all_modifiers_dirty();
                 self.session.lut_version = self.session.lut_version.saturating_add(1);
                 self.console
                     .push(format!("[kuro] data reloaded (gen {gen})"));

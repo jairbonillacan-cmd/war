@@ -5,6 +5,12 @@
 //! Architectural constraint (ADR-013): internal optimization tasks MUST NOT break this ABI.
 //! Floating-point arithmetic (`f32`/`f64`) is strictly denied in this crate.
 
+pub mod fx64;
+pub mod rng;
+
+pub use fx64::Fx64;
+pub use rng::DeterministicRng;
+
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::Arc;
@@ -39,54 +45,11 @@ pub struct NationId(pub u16);
 )]
 pub struct CorpsId(pub u32);
 
-/// Deterministic fixed-point number (scale `1 / 10_000` = 4 decimal places, saturating math).
+/// Dense identifier for a Terrain definition loaded from `data/terrain/terrains.ron`.
 #[derive(
-    Copy, Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize,
+    Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
 )]
-pub struct Fx64(pub i64);
-
-impl Fx64 {
-    pub const SCALE: i64 = 10_000;
-    pub const ZERO: Self = Self(0);
-    pub const ONE: Self = Self(Self::SCALE);
-
-    #[inline]
-    pub const fn from_int(value: i64) -> Self {
-        Self(value.saturating_mul(Self::SCALE))
-    }
-
-    #[inline]
-    pub const fn from_raw(raw: i64) -> Self {
-        Self(raw)
-    }
-
-    #[inline]
-    pub const fn raw(self) -> i64 {
-        self.0
-    }
-
-    #[inline]
-    pub const fn saturating_add(self, rhs: Self) -> Self {
-        Self(self.0.saturating_add(rhs.0))
-    }
-
-    #[inline]
-    pub const fn saturating_sub(self, rhs: Self) -> Self {
-        Self(self.0.saturating_sub(rhs.0))
-    }
-
-    #[inline]
-    pub const fn saturating_mul(self, rhs: Self) -> Self {
-        let wide = (self.0 as i128).saturating_mul(rhs.0 as i128) / (Self::SCALE as i128);
-        if wide > i64::MAX as i128 {
-            Self(i64::MAX)
-        } else if wide < i64::MIN as i128 {
-            Self(i64::MIN)
-        } else {
-            Self(wide as i64)
-        }
-    }
-}
+pub struct TerrainId(pub u8);
 
 /// Unbounded simulation date (`day_index = 0` maps to `1900-01-01`; supports `1900 -> infinity`).
 #[derive(
@@ -316,30 +279,53 @@ pub struct FrameSnapshot {
 mod tests {
     use super::*;
 
-    #[test]
-    fn sim_date_gregorian_accuracy_1900_to_2150() {
-        assert_eq!(SimDate::START_1900.to_ymd(), (1900, 1, 1));
-        assert_eq!(SimDate::START_1900.to_string(), "1900-01-01");
-        // 1900 is NOT a leap year: 31 + 28 = 59 days -> 1900-03-01
-        assert_eq!(SimDate::new(59).to_ymd(), (1900, 3, 1));
-        // 1904 IS a leap year: 4 * 365 = 1460 -> 1904-01-01
-        assert_eq!(SimDate::new(1460).to_ymd(), (1904, 1, 1));
-        assert_eq!(SimDate::new(1460 + 59).to_ymd(), (1904, 2, 29));
-        // 2000 IS a leap year: 1900..2000 has 24 leap years = 36,524 days
-        assert_eq!(SimDate::new(36_524).to_ymd(), (2000, 1, 1));
-        // Year 2150 (post-2100 extensibility) without overflow
-        let (y, _, _) = SimDate::new(91_311).to_ymd();
-        assert_eq!(y, 2150);
+    fn is_leap_year(year: i64) -> bool {
+        (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
     }
 
     #[test]
-    fn fx64_saturates_without_overflow() {
-        let max = Fx64::from_raw(i64::MAX);
-        assert_eq!(max.saturating_add(Fx64::ONE).raw(), i64::MAX);
-        assert_eq!(
-            Fx64::from_int(3).saturating_mul(Fx64::from_int(4)),
-            Fx64::from_int(12)
-        );
+    fn sim_date_gregorian_accuracy_1900_to_2500() {
+        assert_eq!(SimDate::START_1900.to_ymd(), (1900, 1, 1));
+        assert_eq!(SimDate::START_1900.to_string(), "1900-01-01");
+        assert!(SimDate::START_1900.is_first_of_year());
+        assert!(SimDate::START_1900.is_first_of_month());
+
+        // Walk every single day from 1900-01-01 through 2500-12-31 (601 full years)
+        // verifying Gregorian leap-year rules including 1900, 2000, 2100, 2200, 2300, 2400.
+        let mut expected_y: i64 = 1900;
+        let mut expected_m: u8 = 1;
+        let mut expected_d: u8 = 1;
+        let mut cur = SimDate::START_1900;
+
+        while expected_y <= 2500 {
+            assert_eq!(cur.to_ymd(), (expected_y, expected_m, expected_d));
+            assert_eq!(cur.is_first_of_month(), expected_d == 1);
+            assert_eq!(cur.is_first_of_year(), expected_m == 1 && expected_d == 1);
+
+            let days_in_month = match expected_m {
+                1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+                4 | 6 | 9 | 11 => 30,
+                2 => {
+                    if is_leap_year(expected_y) {
+                        29
+                    } else {
+                        28
+                    }
+                }
+                _ => 30,
+            };
+            expected_d += 1;
+            if expected_d > days_in_month {
+                expected_d = 1;
+                expected_m += 1;
+                if expected_m > 12 {
+                    expected_m = 1;
+                    expected_y += 1;
+                }
+            }
+            cur = cur.next_day();
+        }
+        assert_eq!(cur.to_ymd(), (2501, 1, 1));
     }
 
     #[test]
@@ -359,7 +345,7 @@ mod tests {
         assert_eq!(
             ctrl_parsed.ok(),
             Some(RuntimeMessage::Control(RuntimeControl::SetSpeed {
-                speed: 4
+                speed: 4,
             }))
         );
     }

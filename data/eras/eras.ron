@@ -1,0 +1,46 @@
+(
+    eras: [
+        (
+            id: 0,
+            key: "industrial_empires",
+            start_year: 1900,
+            end_year: Some(1918),
+            research_cost_scale_bp: 10000,
+        ),
+        (
+            id: 1,
+            key: "total_war",
+            start_year: 1919,
+            end_year: Some(1945),
+            research_cost_scale_bp: 12000,
+        ),
+        (
+            id: 2,
+            key: "cold_war",
+            start_year: 1946,
+            end_year: Some(1991),
+            research_cost_scale_bp: 14500,
+        ),
+        (
+            id: 3,
+            key: "modern_era",
+            start_year: 1992,
+            end_year: Some(2025),
+            research_cost_scale_bp: 17000,
+        ),
+        (
+            id: 4,
+            key: "near_future",
+            start_year: 2026,
+            end_year: Some(2100),
+            research_cost_scale_bp: 20000,
+        ),
+        (
+            id: 5,
+            key: "endless_horizon",
+            start_year: 2101,
+            end_year: None,
+            research_cost_scale_bp: 25000,
+        ),
+    ],
+)

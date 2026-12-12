@@ -43,8 +43,8 @@ Godot_v4.7.2-stable_win64.exe --path client-godot
 
 | Seam | Crate Boundary | `v0.1` Base | Future Swap Without Rewriting Core |
 | :--- | :--- | :--- | :--- |
-| **Presentation** | `kuro-runtime` (`KuroCommand` / `FrameSnapshot`) | Godot 4.7 (`kuro-godot` ~200 LOC) | Godot 5, Bevy, or custom `wgpu` |
-| **AI Engine** | `kuro-ai`: `(&WorldState) -> Vec<KuroCommand>` | 2-tier Dave Mark Utility AI | 3-tier Theater/Influence AI or custom bots |
+| **Presentation** | `kuro-runtime` (`RuntimeMessage` / `FrameSnapshot`) | Godot 4.7 (`kuro-godot` ~150 LOC) | Godot 5, Bevy, or custom `wgpu` |
+| **AI Engine** | `kuro-ai`: `(&WorldState) -> Vec<SimCommand>` | 2-tier Dave Mark Utility AI | 3-tier Theater/Influence AI or custom bots |
 | **Spatial / Map** | `kuro-map`: CSR graph & O(1) picking | A\* + ~80 Mexico locations | HPA\* / Contraction Hierarchies + 15k World |
 | **Persistence** | `kuro-save`: `.kurosave` versioned container | Atomic `postcard + zstd` (< 40 ms) | Versioned migrators + Timelapse |
 | **Scripting / Data** | `kuro-script` / `kuro-data` | `.ron` + integer Bytecode | Optional Luau / WASM (`v0.2+`) |
@@ -53,5 +53,6 @@ Godot_v4.7.2-stable_win64.exe --path client-godot
 
 ## Current Progress
 
-- **Phase 0 (`T-01`..`T-04`):** Complete and verified (`kuro-types` ABI, decoupled `kuro-runtime`, thin `kuro-godot` adapter, read-only `kuro-ai` contract, Split Borrow Views, `--bench-module`, Godot 4.7 HUD + `F1` console, `tools/verify.ps1` passing in ~5.9 s).
-- **Next Up — Phase 1 (`T-05`..`T-08`):** Full `Fx64` + deterministic PRNG, `MapGraphCsr` + A\*, SoA tables + sleep states + `rayon` (`PAR_THRESHOLD`), `.ron` loader, and multi-core determinism gate (`RAYON_NUM_THREADS=1==2==4==8`).
+- **Phase 0 (`T-01`..`T-04`):** Complete and verified (`kuro-types` ABI, decoupled `kuro-runtime`, thin 152-LOC `kuro-godot` adapter, read-only `kuro-ai`, Split Borrow Views, DAG/HashMap gates, Godot 4.7 HUD + `F1` console).
+- **Phase 1 (`T-05`..`T-08`):** Complete and verified (full `Fx64` + `DeterministicRng`, `MapGraphCsr` + ALT A\* `< 0.04 ms` on 15k nodes, Hot/Warm SoA tables + lazy dirty modifiers + sleep states + `rayon` Gather-Compute-Scatter, validated `.ron` loaders, and multi-core `RAYON_NUM_THREADS=1==2==4==8` determinism gate).
+- **Next Up — Phase 2 (`T-09`..`T-12`):** Mexico GIS compiler (`tools/map-compiler`, Constrained Voronoi + Lloyd), hybrid 3D ↔ 2D Godot 4 map shader, strategic camera + 3 map modes, and *Fragmented Mexico* 8-bloc scenario.

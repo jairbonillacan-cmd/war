@@ -5,6 +5,7 @@ edition.workspace = true
 authors.workspace = true
 
 [dependencies]
+kuro-types.workspace = true
 ron.workspace = true
 serde.workspace = true
 thiserror.workspace = true
