@@ -57,6 +57,7 @@ func set_console_open(is_open: bool) -> void:
 	_console_open = is_open
 	if is_open:
 		_reset_pointer_state()
+		_clear_hover()
 
 func set_view_geo_immediate(lon_deg: float, lat_deg: float, altitude: float) -> void:
 	var wrapped_lon := _wrap_lon_deg(lon_deg)
@@ -69,6 +70,7 @@ func set_view_geo_immediate(lon_deg: float, lat_deg: float, altitude: float) -> 
 	_target_altitude = clamped_alt
 	_current_altitude = clamped_alt
 	_apply_camera_transform(false)
+	_clear_hover()
 
 func get_focus_lon_deg() -> float:
 	return _current_lon_deg
@@ -97,6 +99,13 @@ static func _camera_pose_for_altitude(alt: float) -> Transform3D:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_reset_pointer_state()
+		_clear_hover()
+
+func _clear_hover() -> void:
+	_hover_dirty = false
+	if _last_hover_loc != -1:
+		_last_hover_loc = -1
+		UiStore.set_hover_location(-1)
 
 func _reset_pointer_state() -> void:
 	_is_panning = false

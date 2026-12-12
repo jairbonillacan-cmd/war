@@ -136,6 +136,7 @@ func _capture_stagec_set(
 	ui_store.call("set_language", "en")
 	ui_store.call("set_map_mode", 0)
 	ui_store.call("select_location", -1)
+	ui_store.call("set_hover_location", -1)
 	if hud_root != null and hud_root.has_method("show_audit_tooltip"):
 		hud_root.call("show_audit_tooltip", "")
 	_set_camera_geo(cam, -95.0, 22.0, 40.0)
@@ -213,6 +214,7 @@ func _capture_default_set(
 	ui_store.call("set_language", "en")
 	ui_store.call("set_map_mode", 0)
 	ui_store.call("select_location", -1)
+	ui_store.call("set_hover_location", -1)
 	_set_camera_geo(cam, -95.0, 22.0, 40.0)
 	await _wait_snapshot_state(ui_store, -1, 0, 24)
 	await _save_shot("01_globe_3d_overview_en.png")

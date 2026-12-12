@@ -40,6 +40,7 @@ anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 50.0
 grow_horizontal = 2
+mouse_force_pass_scroll_events = false
 theme_type_variation = &"TopBarContainer"
 
 [node name="HBox" type="HBoxContainer" parent="TopBarPanel"]
@@ -386,6 +387,7 @@ offset_right = -16.0
 offset_bottom = -38.0
 grow_horizontal = 0
 grow_vertical = 0
+mouse_force_pass_scroll_events = false
 
 [node name="ModeHBox" type="HBoxContainer" parent="MapModePanel"]
 layout_mode = 2
@@ -443,6 +445,7 @@ anchor_bottom = 1.0
 offset_top = -28.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_force_pass_scroll_events = false
 theme_override_styles/panel = SubResource("StyleBoxFlat_hintbar")
 
 [node name="ControlsHintLabel" type="Label" parent="BottomHintBar"]

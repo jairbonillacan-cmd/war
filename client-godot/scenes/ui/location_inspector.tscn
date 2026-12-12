@@ -15,6 +15,7 @@ offset_top = -38.0
 offset_right = 404.0
 offset_bottom = -38.0
 grow_vertical = 0
+mouse_force_pass_scroll_events = false
 script = ExtResource("1_insp")
 
 [node name="VBox" type="VBoxContainer" parent="."]

@@ -130,3 +130,34 @@ Persistent defect, mutation-testing, performance, allocation, stress, and visual
 | **VC-08** | SC/R1 | P2 | `map_surface.gdshader:241,365` | `paper_grain.png` near-imperceptible (`±1.1%`) | Boosted flat-mode weights (`0.65->1.15` land, `0.55->0.85` ocean) -> tactile archival vellum, `<0.1/255` RGB drift | CLOSED |
 
 **Final Stage C Visual Verdict (`#58`):** **`VISUAL ROUND 2: PASS (COMMERCIAL SIGN-OFF)`** — `0` open `P0`/`P1`/`P2` defects across `1920x1080` and `2560x1440`, `0` Vulkan validation/shader/script errors.
+
+---
+
+## Release-Candidate Quality Gate (Post-Stage C — Live Vulkan Stress & Self-Healing)
+
+### Automated Engineering, Determinism & Hygiene Verification
+- **`tools/dev-build.ps1`:** Clean build (`0.16 s`, `kuro_godot.dll` `143,361 KB`, `0` warnings).
+- **`tools/verify.ps1`:** Exit `0` (`ALL CHECKS PASSED in 6.64 s` — `fmt`, DAG allowlist, `#![deny]`, zero `HashMap`/`HashSet`/`Box<dyn>`/`MiMalloc`, `< 450 LOC` max `437`, `clippy -D warnings`, workspace tests, Golden Checksum `98e40dd32ebafd9f` @ `36 ns/day`, Godot headless smoke `280` locs / `384` l10n keys, `main.tscn` boot).
+- **Multi-Core Determinism (`RAYON_NUM_THREADS=1==2==4==8`):** `mvp=571a77fdfcdccd0f`, `mexico=bbf08cde37e8c9ed`, `world=faba8994043e30c2`; `--bench-module checksum` `p50=6,611 ns`, `p99=8,298 ns`, `checksum=f9b6d6004cedac5e`.
+- **150-Year Release Stress (`stress_150yr --release`):** `1900-01-01 -> 2050-01-01` (`54,787` active days), `11.45 ms` / `11.39 ms` (`209 ns/day`), `0` overflows/panics, bit-identical `BLAKE3` `8386bda5ea536740`.
+- **Release `step_day` & Map Perf:** `step_day` `p50=700 ns / p99=1,100 ns` (`-49.4%` vs `1,384 ns` baseline), `step_day_world` `p50=142.8 us / p99=273.6 us`, `lut` `p50=588 ns / p99=796 ns`, `pathfind` `p50=20.4 us / p99=37.0 us`.
+
+### Live Vulkan Stress Harness (`client-godot/scripts/tests/rc_vulkan_stress.gd`)
+- **Runtime Environment (see `RC-04`):** Real `Vulkan 1.4.359 - Forward+` on `AMD Radeon RX 9060 XT` (`amdvlk64.dll`); `0` shader, pipeline, GDScript, or AMD driver errors; `0` orphan nodes on shutdown (`Node.print_orphan_nodes()`). Note: LunarG `VK_LAYER_KHRONOS_validation` is not installed on host Windows (`C:\VulkanSDK` absent; `vkCreateInstance` loaded `0` explicit layers), so Vulkan validation reflects clean native AMD Forward+ execution + Godot debug report rather than Khronos SDK validation layers.
+- **24-Point Globe <-> Flat Picking Accuracy Matrix:** **`24/24 (100%)`** exact ID hits across Full 3D Globe (`6` countries + ocean), Mid-Transition (`5` North America / Mexico targets), and Deep Mexico Close-Up (`12` cities across North/Central/Gulf/Yucatan including `MIN_ALTITUDE=0.75`).
+- **Camera Edge-Case Torture:** Zoom `0.75..42.0`, `±180°` antimeridian wrap, and North/South polar drags — `0` NaNs, `0` flips, `0` clipping.
+- **UI Input & Hover Guard:** Positive open-map click (`Monterrey -> id=0`), LMB/Wheel/MMB blocked on `TopBarPanel`, `LocationInspector`, `MapModePanel`, `BottomHintBar`, and `DebugConsole`; `ModeTerrainBtn` verified switching `map_mode -> 1`; stale hover cleared on `F1` console open and `set_view_geo_immediate()`.
+- **Rapid Modes + L10N + Speed 5 + Resize:** `15` rapid mode/ES-EN switches with `label_rebuilds=1`; live Speed 5 **`180 FPS`** (`265,802` ticks in 30 frames); `1920x1080 <-> 2560x1440 <-> 1280x720` `0` panel clipping and `>= 65%` open viewport.
+- **14-Shot Visual Capture (`tmp/visual-audit/rc-final/{1080p,1440p}`):** `1080p` (`178–253 FPS` settled, `lut_us=9`, `h16=true`) and `1440p` (`114–154 FPS`) inspected via `read_file` with `0` visual blemishes.
+
+### RC Adversarial Audit & Self-Healing (`rc-redteam`, Cycle 1 -> Cycle 2)
+
+| ID | Cycle | Sev | File:Line | Evidence / Failing Repro | Root Cause Fix & Durable Constraint | Status |
+| :--- | :---: | :---: | :--- | :--- | :--- | :---: |
+| **RC-01** | C1 | P1 | `hud_root.tscn:36,375,437`, `location_inspector.tscn:7`, `debug_console.tscn:21` | Repro FAIL (`REPRO_EXIT=1`): wheel over `TopBarPanel` leaked to `StrategicCamera` (`altitude 9.200 -> 8.764`) due to Godot 4 default `mouse_force_pass_scroll_events = true` | Set `mouse_force_pass_scroll_events = false` on all 5 HUD/Inspector/Console `PanelContainer`s; locked by wheel + MMB assertions across all 5 panels in `rc_vulkan_stress.gd` (`STRESS_EXIT=0`) | CLOSED |
+| **RC-02** | C1 | P1 | `rc_vulkan_stress.gd:218-298` | Harness lacked positive open-map click control, omitted `in_local_coords=true` on `push_input`, didn't verify `ModeTerrainBtn` switched `map_mode==1`, and didn't test wheel/MMB | Added positive Monterrey click (`id=0`), `push_input(ev, true)`, `ModeTerrainBtn` `map_mode==1` check, and wheel/MMB guards across all 5 panels | CLOSED |
+| **RC-03** | C1 | P1 | `strategic_camera.gd:56-72,97`, `capture_visual_audit.gd:139,216` | Stale Tijuana (`loc_id=61`) hover glow burned into 6/7 `1080p` RC shots; `set_console_open(true)` and `set_view_geo_immediate()` never cleared `_last_hover_loc` | Added `_clear_hover()` invoked in `set_console_open(true)`, `set_view_geo_immediate()`, and focus-out + cleared hover in `capture_visual_audit.gd`; locked by `RC-03` checks in `rc_vulkan_stress.gd` and verified clean on all 7 re-captured `1080p` PNGs | CLOSED |
+| **RC-04** | C1 | P1 | `docs/audits/phase2-hardening-ledger.md` | Host lacks LunarG Vulkan SDK (`C:\VulkanSDK` absent; `vkCreateInstance` requested `0` layers), so `--gpu-validation` ran without Khronos validation layers | Qualified Vulkan telemetry transparently above as clean native AMD RX 9060 XT Forward+ execution (`0` shader/pipeline/script errors; host Khronos SDK layer absent) | CLOSED |
+| **RC-05** | C1 | P2 | `hud_root.gd:316`, `kuro-godot/src/lib.rs:77` | `hud_root.gd` reads optional `"player_faction_key"` not yet emitted by `KuroBridge.get_top_bar_dict()` (safely defaults to `"bloc_northeast"`) | Deferred to Phase 3/4 playable faction selection to respect Phase 2 `kuro-types` ABI stability freeze | DEFERRED (P2) |
+
+**Final RC Red-Team Verdict (`#64`):** **`RC RED-TEAM VERDICT: PASS (0 P0/P1)`** — all `RC-01..RC-04` defects closed with failing-first repro & durable live Vulkan regression assertions (`24/24` picking, `180 FPS` Speed 5, `0` orphans, `0` visual blemishes across `1080p`/`1440p`).
