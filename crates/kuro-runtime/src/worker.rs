@@ -1,5 +1,9 @@
 //! Dedicated simulation worker thread and fixed-deadline / Speed 5 scheduler.
 
+use crate::saves_runtime::{
+    apply_ui_focus, exec_load_game, exec_new_campaign, exec_reload_data, exec_save_game,
+    maybe_annual_autosave,
+};
 use crate::snapshot::{build_snapshot, SnapshotCache};
 use arc_swap::ArcSwap;
 use crossbeam_channel::{Receiver, RecvTimeoutError};
@@ -41,6 +45,7 @@ pub(crate) struct SimWorker {
     pub(crate) data_catalog: Arc<DataCatalog>,
     pub(crate) catalog_slot: Arc<ArcSwap<DataCatalog>>,
     pub(crate) data_root: Option<PathBuf>,
+    pub(crate) saves_dir: Option<PathBuf>,
     pub(crate) cmd_rx: Receiver<RuntimeMessage>,
     pub(crate) snapshot_slot: Arc<ArcSwap<FrameSnapshot>>,
     pub(crate) shutdown_flag: Arc<AtomicBool>,
@@ -120,31 +125,13 @@ impl SimWorker {
                 selected_location,
                 selected_state,
             } => {
-                let total_locs = self.map_static.total_location_count();
-                let mex_locs = self.map_static.location_count as usize;
-                let state_count = self.map_static.state_count as usize;
-                let normalized_loc = selected_location.filter(|loc| (loc.0 as usize) < total_locs);
-                let resolved_state = match normalized_loc {
-                    Some(loc) if (loc.0 as usize) < mex_locs => selected_state
-                        .filter(|st| (st.0 as usize) < state_count)
-                        .or_else(|| self.map_static.loc_state.get(loc.0 as usize).copied()),
-                    Some(_) => None,
-                    None => selected_state.filter(|st| (st.0 as usize) < state_count),
-                };
-                let prev = (
-                    self.session.active_tab,
-                    self.session.selected_location,
-                    self.session.selected_state,
-                );
-                let next = (tab, normalized_loc, resolved_state);
-                if prev != next {
-                    let sel_changed = self.session.selected_location != normalized_loc;
-                    self.session.active_tab = tab;
-                    self.session.selected_location = normalized_loc;
-                    self.session.selected_state = resolved_state;
-                    if sel_changed {
-                        self.session.lut_version = self.session.lut_version.saturating_add(1);
-                    }
+                if apply_ui_focus(
+                    &self.map_static,
+                    &mut self.session,
+                    tab,
+                    selected_location,
+                    selected_state,
+                ) {
                     ApplyOutcome::mutated()
                 } else {
                     ApplyOutcome::default()
@@ -194,29 +181,65 @@ impl SimWorker {
                 ));
                 ApplyOutcome::mutated()
             }
-            RuntimeControl::ReloadData => {
-                let prev_gen = self.data_catalog.reload_generation;
-                let reload_result = match &self.data_root {
-                    Some(dir) => DataCatalog::try_load_reloaded_from(dir, prev_gen),
-                    None => DataCatalog::try_load_reloaded(prev_gen),
-                };
-                match reload_result {
-                    Ok(catalog) => {
-                        let next = Arc::new(catalog);
-                        let gen = next.reload_generation;
-                        self.catalog_slot.store(Arc::clone(&next));
-                        self.data_catalog = next;
-                        self.world.mark_all_modifiers_dirty();
-                        self.session.lut_version = self.session.lut_version.saturating_add(1);
-                        self.session.labels_version = self.session.labels_version.saturating_add(1);
-                        self.console
-                            .push(format!("[kuro] data reloaded (gen {gen})"));
-                    }
-                    Err(err) => {
-                        self.console
-                            .push(format!("[kuro][error] data reload failed: {err}"));
-                    }
+            RuntimeControl::NewCampaign {
+                player_nation,
+                observe_mode,
+            } => {
+                exec_new_campaign(
+                    &self.map_static,
+                    &self.data_catalog,
+                    player_nation,
+                    observe_mode,
+                    &mut self.world,
+                    &mut self.session,
+                    &mut self.console,
+                );
+                self.cache.refresh_checksum(&self.world);
+                ApplyOutcome {
+                    shutdown: false,
+                    clock_changed: true,
+                    mutated: true,
                 }
+            }
+            RuntimeControl::SaveGame { slot_name } => {
+                let d = self.saves_dir.as_deref();
+                exec_save_game(
+                    d,
+                    &slot_name,
+                    &self.world,
+                    &self.data_catalog,
+                    &mut self.session,
+                    &mut self.console,
+                );
+                ApplyOutcome::mutated()
+            }
+            RuntimeControl::LoadGame { slot_name } => {
+                let d = self.saves_dir.as_deref();
+                let loaded = exec_load_game(
+                    d,
+                    &slot_name,
+                    &mut self.world,
+                    &mut self.session,
+                    &mut self.console,
+                );
+                if loaded {
+                    self.cache.refresh_checksum(&self.world);
+                }
+                ApplyOutcome {
+                    shutdown: false,
+                    clock_changed: loaded,
+                    mutated: true,
+                }
+            }
+            RuntimeControl::ReloadData => {
+                exec_reload_data(
+                    self.data_root.as_deref(),
+                    &mut self.data_catalog,
+                    &self.catalog_slot,
+                    &mut self.world,
+                    &mut self.session,
+                    &mut self.console,
+                );
                 ApplyOutcome::mutated()
             }
             RuntimeControl::DumpChecksum => {
@@ -268,12 +291,9 @@ impl SimWorker {
 
     pub(crate) fn step_one_day(&mut self) {
         let t0 = Instant::now();
-        let ai_cmds = kuro_ai::think_day(
-            &self.world,
-            &self.map_static,
-            &self.data_catalog,
-            self.session.observe_mode,
-        );
+        let human = (!self.session.observe_mode).then_some(self.session.player_nation);
+        let ai_cmds =
+            kuro_ai::think_day_for_player(&self.world, &self.map_static, &self.data_catalog, human);
         for cmd in ai_cmds {
             let outcome =
                 apply_sim_command(&mut self.world, &self.map_static, &self.data_catalog, cmd);
@@ -282,6 +302,13 @@ impl SimWorker {
         let metrics = self
             .world
             .step_day_with_context(&self.map_static, &self.data_catalog);
+        maybe_annual_autosave(
+            self.saves_dir.as_deref(),
+            &self.world,
+            &self.data_catalog,
+            &mut self.session,
+            &mut self.console,
+        );
         self.session.last_tick_us = t0.elapsed().as_micros() as u64;
         self.session.bump_from_metrics(&metrics);
     }

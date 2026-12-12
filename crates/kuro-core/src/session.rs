@@ -1,7 +1,7 @@
 //! Ephemeral session state and F1 console log buffer kept separate from deterministic `WorldState`.
 
 use crate::{SimCommandOutcome, StepMetrics};
-use kuro_types::{CorpsId, LocationId, MapMode, SimSpeed, StateId, UiTab};
+use kuro_types::{CorpsId, LocationId, MapMode, NationId, SimSpeed, StateId, UiTab};
 use std::collections::VecDeque;
 
 const MAX_CONSOLE_LINES: usize = 64;
@@ -38,6 +38,8 @@ pub struct SimSessionState {
     pub paused: bool,
     pub speed: SimSpeed,
     pub observe_mode: bool,
+    pub player_nation: NationId,
+    pub last_save_notice: String,
     pub map_mode: MapMode,
     pub lut_version: u64,
     pub labels_version: u64,
@@ -64,6 +66,8 @@ impl Default for SimSessionState {
             paused: true,
             speed: SimSpeed::Paused,
             observe_mode: false,
+            player_nation: NationId(0),
+            last_save_notice: String::new(),
             map_mode: MapMode::Political,
             lut_version: 1,
             labels_version: 1,
@@ -87,6 +91,19 @@ impl Default for SimSessionState {
 }
 
 impl SimSessionState {
+    /// Forces every cached presentation view to rebuild (used on NewCampaign / LoadGame).
+    pub fn bump_all_versions(&mut self) {
+        self.lut_version = self.lut_version.saturating_add(1);
+        self.labels_version = self.labels_version.saturating_add(1);
+        self.corps_version = self.corps_version.saturating_add(1);
+        self.battles_version = self.battles_version.saturating_add(1);
+        self.production_version = self.production_version.saturating_add(1);
+        self.tech_version = self.tech_version.saturating_add(1);
+        self.country_version = self.country_version.saturating_add(1);
+        self.diplomacy_version = self.diplomacy_version.saturating_add(1);
+        self.events_version = self.events_version.saturating_add(1);
+    }
+
     /// Applies dirty version bumps returned by a deterministic `SimCommand`.
     pub fn bump_from_command(&mut self, o: &SimCommandOutcome) {
         if o.lut_dirty {

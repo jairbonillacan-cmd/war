@@ -255,3 +255,75 @@ fn runtime_exposes_280_world_overlay_geo_picking_and_foreign_focus() {
     }
     rt.shutdown();
 }
+
+#[test]
+fn runtime_new_campaign_save_load_and_scenario_blocs_roundtrip() {
+    let dir = std::env::temp_dir().join(format!("kuro_rt_save_t22_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut rt = match SimRuntime::try_start_with_saves(Some(dir.clone())) {
+        Ok(r) => r,
+        Err(e) => panic!("failed to start runtime with saves_dir: {e}"),
+    };
+
+    let blocs = rt.scenario_blocs();
+    assert_eq!(blocs.len(), 8);
+    assert_eq!(blocs[0].key, "bloc_northeast");
+    assert_eq!(blocs[4].key, "bloc_west");
+
+    assert!(rt.enqueue_control(RuntimeControl::NewCampaign {
+        player_nation: kuro_types::NationId(4),
+        observe_mode: false,
+    }));
+    let Some(s_west) = wait_until(&rt, Duration::from_millis(400), |s| {
+        s.player_nation == kuro_types::NationId(4) && s.player_bloc_key.as_str() == "bloc_west"
+    }) else {
+        panic!("NewCampaign did not switch to West bloc");
+    };
+    assert_eq!(s_west.player_country.bloc_key, "bloc_west");
+
+    assert!(rt.enqueue_control(RuntimeControl::SetSpeed { speed: 5 }));
+    assert!(wait_until(&rt, Duration::from_millis(500), |s| s.tick_count >= 45).is_some());
+    assert!(rt.enqueue_control(RuntimeControl::SetPaused { paused: true }));
+    let Some(s_saved_pre) = wait_until(&rt, Duration::from_millis(400), |s| s.paused) else {
+        panic!("pause timed out");
+    };
+    let saved_tick = s_saved_pre.tick_count;
+
+    assert!(rt.enqueue_control(RuntimeControl::SaveGame {
+        slot_name: "manual".to_string(),
+    }));
+    let Some(s_after_save) = wait_until(&rt, Duration::from_millis(500), |s| {
+        s.last_save_notice.starts_with("Saved manual (")
+    }) else {
+        panic!("SaveGame notice did not appear");
+    };
+    assert!(s_after_save.last_save_notice.contains("ms)"));
+
+    let saves = rt.list_saves();
+    assert!(saves
+        .iter()
+        .any(|s| s.slot_name == "manual" && s.player_bloc_key == "bloc_west"));
+
+    assert!(rt.enqueue_control(RuntimeControl::NewCampaign {
+        player_nation: kuro_types::NationId(0),
+        observe_mode: false,
+    }));
+    assert!(wait_until(&rt, Duration::from_millis(400), |s| {
+        s.player_nation == kuro_types::NationId(0) && s.tick_count == 0
+    })
+    .is_some());
+
+    assert!(rt.enqueue_control(RuntimeControl::LoadGame {
+        slot_name: "manual".to_string(),
+    }));
+    let Some(s_loaded) = wait_until(&rt, Duration::from_millis(500), |s| {
+        s.player_nation == kuro_types::NationId(4) && s.tick_count == saved_tick
+    }) else {
+        panic!("LoadGame did not restore saved West campaign");
+    };
+    assert_eq!(s_loaded.player_bloc_key.as_str(), "bloc_west");
+    assert!(s_loaded.paused);
+
+    rt.shutdown();
+    let _ = std::fs::remove_dir_all(&dir);
+}

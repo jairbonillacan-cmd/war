@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_root.tscn" id="2_hud"]
@@ -15,6 +15,10 @@
 [ext_resource type="Script" path="res://scripts/ui/news_ticker.gd" id="13_ticker"]
 [ext_resource type="Script" path="res://scripts/ui/news_dispatch_modal.gd" id="14_news"]
 [ext_resource type="Script" path="res://scripts/ui/event_modal.gd" id="15_event"]
+[ext_resource type="Script" path="res://scripts/ui/boot_splash.gd" id="16_splash"]
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="17_menu"]
+[ext_resource type="Script" path="res://scripts/ui/scenario_select.gd" id="18_select"]
+[ext_resource type="Script" path="res://scripts/ui/pause_save_modal.gd" id="19_pause"]
 
 [sub_resource type="Environment" id="Environment_kuro"]
 background_mode = 1
@@ -149,3 +153,50 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("15_event")
+
+[node name="FrontendLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="MainMenu" type="Control" parent="FrontendLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("17_menu")
+
+[node name="ScenarioSelect" type="Control" parent="FrontendLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("18_select")
+
+[node name="PauseSaveModal" type="ColorRect" parent="FrontendLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("19_pause")
+
+[node name="BootSplash" type="ColorRect" parent="FrontendLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("16_splash")

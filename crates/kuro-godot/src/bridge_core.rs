@@ -4,7 +4,9 @@
 //! are directly unit-testable with `cargo test -p kuro-godot` outside the Godot runtime.
 
 use kuro_runtime::{MapRuntimeInfo, SimRuntime};
-use kuro_types::{FrameSnapshot, LocationId, RuntimeControl, RuntimeMessage};
+use kuro_types::{
+    FrameSnapshot, LocationId, RuntimeControl, RuntimeMessage, SavePreviewView, ScenarioBlocView,
+};
 use std::collections::BTreeMap;
 use std::io;
 use std::sync::Arc;
@@ -44,7 +46,11 @@ pub(crate) struct BridgeCore {
 
 impl BridgeCore {
     pub(crate) fn new() -> (Self, Option<io::Error>) {
-        let (runtime, spawn_err) = match SimRuntime::try_start_phase0() {
+        #[cfg(not(test))]
+        let start = SimRuntime::try_start_interactive();
+        #[cfg(test)]
+        let start = SimRuntime::try_start_phase0();
+        let (runtime, spawn_err) = match start {
             Ok(rt) => (rt, None),
             Err(err) => {
                 let degraded = SimRuntime::start_degraded(&err);
@@ -125,6 +131,16 @@ impl BridgeCore {
             selected_location,
             selected_state: None,
         })
+    }
+
+    #[inline]
+    pub(crate) fn list_saves(&self) -> Vec<SavePreviewView> {
+        self.runtime.list_saves()
+    }
+
+    #[inline]
+    pub(crate) fn scenario_blocs(&self) -> Vec<ScenarioBlocView> {
+        self.runtime.scenario_blocs()
     }
 
     #[inline]

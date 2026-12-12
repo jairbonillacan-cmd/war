@@ -11,6 +11,7 @@ kuro-ai.workspace = true
 kuro-core.workspace = true
 kuro-data.workspace = true
 kuro-map.workspace = true
+kuro-save.workspace = true
 kuro-types.workspace = true
 
 [dev-dependencies]

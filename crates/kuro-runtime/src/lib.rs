@@ -7,6 +7,7 @@
 //! `Arc<DataCatalog>`. Has ZERO dependencies on Godot, Bevy, wgpu, or any UI framework.
 
 pub mod debug_console;
+mod saves_runtime;
 mod snapshot;
 #[cfg(test)]
 mod tests_debug_console;
@@ -19,7 +20,10 @@ use crossbeam_channel::{bounded, Sender};
 use kuro_core::{ConsoleLog, SimSessionState, WorldState};
 use kuro_data::DataCatalog;
 use kuro_map::{MapLoadError, MapStaticData, MexicoInsetBounds};
-use kuro_types::{FrameSnapshot, LocationId, RuntimeControl, RuntimeMessage, SimCommand};
+use kuro_types::{
+    FrameSnapshot, LocationId, RuntimeControl, RuntimeMessage, SavePreviewView, ScenarioBlocView,
+    SimCommand,
+};
 use snapshot::{build_snapshot, SnapshotCache};
 use std::collections::BTreeMap;
 use std::io;
@@ -59,6 +63,7 @@ pub struct SimRuntime {
     map_static: Arc<MapStaticData>,
     map_dir: String,
     data_catalog: Arc<ArcSwap<DataCatalog>>,
+    saves_dir: Option<PathBuf>,
     worker: Option<JoinHandle<()>>,
 }
 
@@ -101,11 +106,22 @@ fn resolve_initial_catalog(data_root: Option<&Path>, console: &mut ConsoleLog) -
 }
 
 impl SimRuntime {
-    /// Starts the simulation worker thread, propagating OS thread-spawn errors cleanly.
+    /// Starts the simulation worker thread (headless/test default: annual disk autosave disabled).
     pub fn try_start_phase0() -> Result<Self, io::Error> {
+        Self::try_start_with_saves(None)
+    }
+
+    /// Starts an interactive desktop session with persistent `saves/` + annual `.kurosave` autosave.
+    pub fn try_start_interactive() -> Result<Self, io::Error> {
+        Self::try_start_with_saves(Some(saves_runtime::default_saves_dir()))
+    }
+
+    /// Starts the simulation worker thread with an explicit optional saves directory.
+    pub fn try_start_with_saves(saves_dir: Option<PathBuf>) -> Result<Self, io::Error> {
         Self::try_start_with_options(
             MapStaticData::load_mexico_compiled(),
             None,
+            saves_dir,
             |worker_state| {
                 thread::Builder::new()
                     .name("kuro-sim-worker".to_string())
@@ -155,6 +171,7 @@ impl SimRuntime {
             map_static,
             map_dir,
             data_catalog,
+            saves_dir: None,
             worker: None,
         }
     }
@@ -162,6 +179,7 @@ impl SimRuntime {
     pub(crate) fn try_start_with_options<F>(
         map_result: Result<(PathBuf, MapStaticData), MapLoadError>,
         data_root: Option<PathBuf>,
+        saves_dir: Option<PathBuf>,
         spawn_worker: F,
     ) -> Result<Self, io::Error>
     where
@@ -206,6 +224,7 @@ impl SimRuntime {
             data_catalog: initial_catalog,
             catalog_slot: Arc::clone(&data_catalog),
             data_root,
+            saves_dir: saves_dir.clone(),
             cmd_rx,
             snapshot_slot: Arc::clone(&snapshot),
             shutdown_flag: Arc::clone(&shutdown_flag),
@@ -220,6 +239,7 @@ impl SimRuntime {
             map_static,
             map_dir,
             data_catalog,
+            saves_dir,
             worker: Some(worker),
         })
     }
@@ -316,6 +336,21 @@ impl SimRuntime {
             mexico_lat_min_x100: bounds.lat_min_x100,
             mexico_lat_max_x100: bounds.lat_max_x100,
         }
+    }
+
+    /// Lists `.kurosave` slot previews directly from Block 1+2 headers (`< 5 ms`, zero decompression).
+    pub fn list_saves(&self) -> Vec<SavePreviewView> {
+        let dir = self
+            .saves_dir
+            .clone()
+            .unwrap_or_else(saves_runtime::default_saves_dir);
+        saves_runtime::list_save_views(&dir)
+    }
+
+    /// Returns starting dossier summaries for all 8 playable Mexican Regional Blocs from `DataCatalog`.
+    pub fn scenario_blocs(&self) -> Vec<ScenarioBlocView> {
+        let catalog = self.data_catalog.load();
+        saves_runtime::build_scenario_blocs(&self.map_static, &catalog)
     }
 
     /// Returns cloned localization key-value map for `"en"` or `"es"` without touching the worker.

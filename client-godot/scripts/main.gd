@@ -1,12 +1,21 @@
 extends Node3D
 
+@onready var ui_layer: CanvasLayer = $UiLayer
 @onready var hud_root: Control = %HudRoot
 @onready var debug_console: PanelContainer = %DebugConsole
 @onready var strategic_camera: Camera3D = %StrategicCamera
 @onready var map_renderer: Node3D = %MapRenderer
+@onready var boot_splash: ColorRect = %BootSplash
+@onready var main_menu: Control = %MainMenu
+@onready var scenario_select: Control = %ScenarioSelect
+@onready var pause_save_modal: ColorRect = %PauseSaveModal
+
+var _screen_mode: String = "gameplay" # "splash" | "main_menu" | "scenario_select" | "gameplay"
 
 func _ready() -> void:
 	hud_root.toggle_console_requested.connect(_toggle_console)
+	if hud_root.has_signal("pause_menu_requested"):
+		hud_root.connect("pause_menu_requested", func() -> void: open_pause_modal("pause"))
 	debug_console.visibility_changed.connect(_on_console_visibility_changed)
 	_on_console_visibility_changed()
 	if map_renderer != null:
@@ -14,6 +23,85 @@ func _ready() -> void:
 			map_renderer.connect("globe_factor_changed", _on_globe_factor_changed)
 		if map_renderer.has_method("get_globe_factor"):
 			_on_globe_factor_changed(float(map_renderer.call("get_globe_factor")))
+
+	boot_splash.connect("splash_finished", func() -> void: show_frontend_screen("main_menu"))
+	main_menu.connect("continue_requested", _on_continue_requested)
+	main_menu.connect("new_campaign_requested", func() -> void: show_frontend_screen("scenario_select"))
+	main_menu.connect("load_game_requested", func() -> void: pause_save_modal.call("open_modal", "load", true))
+	main_menu.connect("settings_requested", func() -> void: pause_save_modal.call("open_modal", "settings", true))
+	main_menu.connect("quit_requested", func() -> void: get_tree().quit())
+
+	scenario_select.connect("back_requested", func() -> void: show_frontend_screen("main_menu"))
+	scenario_select.connect("start_campaign_requested", _on_start_campaign_requested)
+
+	pause_save_modal.connect("modal_closed", _sync_camera_lock)
+	pause_save_modal.connect("return_main_menu_requested", func() -> void: show_frontend_screen("main_menu"))
+	pause_save_modal.connect("quit_requested", func() -> void: get_tree().quit())
+	pause_save_modal.connect("game_loaded_enter_gameplay", func() -> void: show_frontend_screen("gameplay"))
+
+	# Keep headless boot tests and standalone `--script` visual suites directly in gameplay unless
+	# they explicitly invoke `show_frontend_screen(...)`; interactive players start at Boot Splash!
+	var is_script_harness := DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("--script")
+	if is_script_harness:
+		show_frontend_screen("gameplay")
+	else:
+		show_frontend_screen("splash")
+
+func show_frontend_screen(screen: String) -> void:
+	_screen_mode = screen
+	boot_splash.visible = false
+	main_menu.visible = false
+	scenario_select.visible = false
+	pause_save_modal.visible = false
+
+	match screen:
+		"splash":
+			ui_layer.visible = false
+			if strategic_camera != null:
+				strategic_camera.call("set_menu_orbit", true)
+			boot_splash.call("start_sequence")
+		"main_menu":
+			ui_layer.visible = false
+			UiStore.set_paused(true)
+			if strategic_camera != null:
+				strategic_camera.call("set_menu_orbit", true)
+			main_menu.call("open_menu")
+		"scenario_select":
+			ui_layer.visible = false
+			UiStore.set_paused(true)
+			if strategic_camera != null:
+				strategic_camera.call("frame_mexico_selection")
+			scenario_select.call("open_selection")
+		_:
+			_screen_mode = "gameplay"
+			ui_layer.visible = true
+			if strategic_camera != null:
+				strategic_camera.call("set_menu_orbit", false)
+	_sync_camera_lock()
+
+func open_pause_modal(mode: String = "pause") -> void:
+	if _screen_mode != "gameplay":
+		return
+	pause_save_modal.call("open_modal", mode, false)
+	_sync_camera_lock()
+
+func _on_continue_requested(slot_name: String) -> void:
+	UiStore.load_game(slot_name)
+	show_frontend_screen("gameplay")
+	if strategic_camera != null:
+		strategic_camera.call("set_view_geo_immediate", -101.5, 22.8, 9.2)
+
+func _on_start_campaign_requested(nation_id: int, observe_mode: bool) -> void:
+	UiStore.start_new_campaign(nation_id, observe_mode)
+	show_frontend_screen("gameplay")
+	if strategic_camera != null:
+		strategic_camera.call("set_view_geo_immediate", -101.5, 22.8, 9.2)
+
+func _sync_camera_lock() -> void:
+	if strategic_camera == null or not strategic_camera.has_method("set_input_locked"):
+		return
+	var locked := (_screen_mode == "splash") or (_screen_mode == "main_menu") or pause_save_modal.visible
+	strategic_camera.call("set_input_locked", locked)
 
 func _on_globe_factor_changed(gf: float) -> void:
 	if hud_root != null and hud_root.has_method("set_globe_factor"):
@@ -40,13 +128,29 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			debug_console.visible = false
 			get_viewport().set_input_as_handled()
 		return
+	if pause_save_modal.visible:
+		if event.keycode == KEY_ESCAPE:
+			pause_save_modal.call("close_modal")
+			get_viewport().set_input_as_handled()
+		return
+	if _screen_mode != "gameplay":
+		return
 
 	match event.keycode:
+		KEY_F5:
+			UiStore.save_game("quicksave")
+			get_viewport().set_input_as_handled()
+		KEY_F9:
+			UiStore.load_game("quicksave")
+			get_viewport().set_input_as_handled()
 		KEY_SPACE:
 			UiStore.toggle_pause()
 			get_viewport().set_input_as_handled()
 		KEY_ESCAPE:
-			UiStore.select_location(-1)
+			if int(UiStore.top_bar_cache.get("selected_location", -1)) >= 0:
+				UiStore.select_location(-1)
+			else:
+				open_pause_modal("pause")
 			get_viewport().set_input_as_handled()
 		KEY_1:
 			UiStore.set_map_mode(0)

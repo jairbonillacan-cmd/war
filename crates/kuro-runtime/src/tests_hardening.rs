@@ -96,6 +96,7 @@ fn r03_shutdown_does_not_deadlock_when_command_channel_is_full() {
         data_catalog: catalog,
         catalog_slot: Arc::clone(&data_catalog),
         data_root: None,
+        saves_dir: None,
         cmd_rx,
         snapshot_slot: Arc::clone(&snapshot),
         shutdown_flag: Arc::clone(&shutdown_flag),
@@ -116,6 +117,7 @@ fn r03_shutdown_does_not_deadlock_when_command_channel_is_full() {
         map_static: map,
         map_dir: String::new(),
         data_catalog,
+        saves_dir: None,
         worker,
     };
 
@@ -155,6 +157,7 @@ fn r04_reload_data_malformed_ron_preserves_catalog_and_logs_location() {
     let mut rt = match SimRuntime::try_start_with_options(
         MapStaticData::load_mexico_compiled(),
         Some(temp_dir.clone()),
+        None,
         |worker| {
             thread::Builder::new()
                 .name("r04-reload-test".to_string())
@@ -235,7 +238,7 @@ fn r04_failed_map_load_clears_map_dir_and_logs_error() {
         path: "fake/map_meta.ron".to_string(),
         message: "simulated corrupt map".to_string(),
     };
-    let mut rt = match SimRuntime::try_start_with_options(Err(err), None, |worker| {
+    let mut rt = match SimRuntime::try_start_with_options(Err(err), None, None, |worker| {
         thread::Builder::new()
             .name("r04-map-fallback-test".to_string())
             .spawn(move || worker.run())
@@ -265,6 +268,7 @@ fn r04_failed_map_load_clears_map_dir_and_logs_error() {
 fn r04_worker_spawn_failure_propagates_and_degraded_runtime_logs_loudly() {
     let res = SimRuntime::try_start_with_options(
         MapStaticData::load_mexico_compiled(),
+        None,
         None,
         |_worker| Err(io::Error::other("simulated os thread limit")),
     );
@@ -313,6 +317,7 @@ fn r09_step_one_day_bumps_lut_version_when_supply_changes_in_supply_mode() {
         data_catalog: catalog,
         catalog_slot,
         data_root: None,
+        saves_dir: None,
         cmd_rx,
         snapshot_slot: Arc::clone(&snapshot_slot),
         shutdown_flag: Arc::new(AtomicBool::new(false)),

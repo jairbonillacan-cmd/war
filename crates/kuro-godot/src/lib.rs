@@ -375,6 +375,38 @@ impl KuroBridge {
     }
 
     #[func]
+    fn start_new_campaign(&self, player_nation: i32, observe_mode: bool) -> bool {
+        self.core.enqueue_control(RuntimeControl::NewCampaign {
+            player_nation: NationId(player_nation.clamp(0, 7) as u16),
+            observe_mode,
+        })
+    }
+
+    #[func]
+    fn save_game(&self, slot_name: GString) -> bool {
+        self.core.enqueue_control(RuntimeControl::SaveGame {
+            slot_name: slot_name.to_string(),
+        })
+    }
+
+    #[func]
+    fn load_game(&self, slot_name: GString) -> bool {
+        self.core.enqueue_control(RuntimeControl::LoadGame {
+            slot_name: slot_name.to_string(),
+        })
+    }
+
+    #[func]
+    fn list_saves_array(&self) -> Array<VarDictionary> {
+        view_bridge::saves_to_array(&self.core.list_saves())
+    }
+
+    #[func]
+    fn get_scenario_blocs_array(&self) -> Array<VarDictionary> {
+        view_bridge::scenario_blocs_to_array(&self.core.scenario_blocs())
+    }
+
+    #[func]
     fn exec_debug_command(&self, line: GString) -> GString {
         GString::from(&self.core.exec_debug_command(&line.to_string()))
     }

@@ -114,6 +114,7 @@ fn make_test_worker(map: Arc<MapStaticData>, catalog: Arc<DataCatalog>) -> SimWo
         data_catalog: catalog,
         catalog_slot,
         data_root: None,
+        saves_dir: None,
         cmd_rx,
         snapshot_slot,
         shutdown_flag: Arc::new(AtomicBool::new(false)),

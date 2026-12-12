@@ -4,6 +4,7 @@ use godot::prelude::*;
 use kuro_runtime::MapRuntimeInfo;
 use kuro_types::{
     FrameSnapshot, MapLabelView, NationCountryView, NationDiplomacyView, NationTechView,
+    SavePreviewView, ScenarioBlocView,
 };
 
 pub(crate) fn map_info_to_dict(info: &MapRuntimeInfo) -> VarDictionary {
@@ -34,6 +35,9 @@ pub(crate) fn top_bar_to_dict(snap: &FrameSnapshot) -> VarDictionary {
         "paused" => snap.paused,
         "speed" => i64::from(snap.speed.as_u8()),
         "observe_mode" => snap.observe_mode,
+        "player_nation" => i64::from(snap.player_nation.0),
+        "player_bloc_key" => snap.player_bloc_key.as_str(),
+        "last_save_notice" => snap.last_save_notice.as_str(),
         "map_mode" => i64::from(snap.map_mode as u8),
         "last_tick_us" => snap.last_tick_us as i64,
         "checksum" => snap.checksum_short.as_str(),
@@ -213,4 +217,45 @@ pub(crate) fn diplomacy_to_dict(d: &NationDiplomacyView) -> VarDictionary {
         "blocs" => &blocs,
         "market_prices" => &prices,
     }
+}
+
+pub(crate) fn saves_to_array(saves: &[SavePreviewView]) -> Array<VarDictionary> {
+    let mut out = Array::new();
+    for s in saves {
+        out.push(&vdict! {
+            "slot_name" => s.slot_name.as_str(),
+            "player_nation" => i64::from(s.player_nation),
+            "player_bloc_key" => s.player_bloc_key.as_str(),
+            "sim_date" => s.sim_date.as_str(),
+            "tick_count" => s.tick_count as i64,
+            "checksum_short" => s.checksum_short.as_str(),
+            "saved_unix_secs" => s.saved_unix_secs as i64,
+            "file_size_bytes" => s.file_size_bytes as i64,
+        });
+    }
+    out
+}
+
+pub(crate) fn scenario_blocs_to_array(blocs: &[ScenarioBlocView]) -> Array<VarDictionary> {
+    let mut out = Array::new();
+    for b in blocs {
+        out.push(&vdict! {
+            "nation_id" => i64::from(b.nation_id),
+            "key" => b.key.as_str(),
+            "trait_key" => b.trait_key.as_str(),
+            "capital_loc" => i64::from(b.capital_loc),
+            "capital_key" => b.capital_key.as_str(),
+            "color_r" => i64::from(b.color_rgb[0]),
+            "color_g" => i64::from(b.color_rgb[1]),
+            "color_b" => i64::from(b.color_rgb[2]),
+            "state_count" => i64::from(b.state_count),
+            "location_count" => i64::from(b.location_count),
+            "population" => b.population,
+            "mil_factories" => i64::from(b.mil_factories),
+            "starting_money" => b.starting_money,
+            "lon" => f64::from(b.lon_x100) / 100.0,
+            "lat" => f64::from(b.lat_x100) / 100.0,
+        });
+    }
+    out
 }

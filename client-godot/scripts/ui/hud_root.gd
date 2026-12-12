@@ -4,6 +4,7 @@ extends Control
 ## Zero simulation logic: reacts strictly to `UiStore` signals and map `globe_factor`.
 
 signal toggle_console_requested
+signal pause_menu_requested
 
 const TEX_PAUSE: Texture2D = preload("res://assets/ui/icons/pause.png")
 const TEX_PLAY: Texture2D = preload("res://assets/ui/icons/play.png")
@@ -73,6 +74,10 @@ var _last_checksum: String = "--------"
 var _observe_mode: bool = false
 var _active_tooltip_key: String = ""
 var _last_emblem_key: String = ""
+var _menu_btn: Button = null
+var _save_toast: PanelContainer = null
+var _save_toast_lbl: Label = null
+var _save_toast_timer: float = 0.0
 
 func _ready() -> void:
 	_clock_group = ButtonGroup.new()
@@ -98,6 +103,7 @@ func _ready() -> void:
 	debug_btn.focus_mode = Control.FOCUS_NONE
 	lang_btn.pressed.connect(func(): UiStore.toggle_language())
 	debug_btn.pressed.connect(func(): toggle_console_requested.emit())
+	_setup_menu_btn_and_save_toast()
 
 	_wire_rich_tooltip(money_pill, "money")
 	_wire_rich_tooltip(material_pill, "material")
@@ -111,6 +117,8 @@ func _ready() -> void:
 	UiStore.top_bar_updated.connect(_on_top_bar_updated)
 	UiStore.language_changed.connect(_on_language_changed)
 	UiStore.debug_ids_toggled.connect(func(_enabled: bool): _refresh_checksum_label())
+	UiStore.save_notice_updated.connect(_show_save_toast)
+	UiStore.settings_changed.connect(_refresh_perf_label)
 
 	set_globe_factor(0.0)
 	_apply_static_l10n()
@@ -260,11 +268,52 @@ func _on_language_changed(_lang: String) -> void:
 		else:
 			_on_tooltip_hover(_active_tooltip_key)
 
+func _setup_menu_btn_and_save_toast() -> void:
+	if debug_btn != null and debug_btn.get_parent() != null:
+		_menu_btn = Button.new()
+		_menu_btn.name = "MenuBtn"
+		_menu_btn.focus_mode = Control.FOCUS_NONE
+		_menu_btn.custom_minimum_size = Vector2(58.0, 26.0)
+		_menu_btn.pressed.connect(func() -> void: pause_menu_requested.emit())
+		debug_btn.get_parent().add_child(_menu_btn)
+
+	_save_toast = PanelContainer.new()
+	_save_toast.visible = false
+	_save_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_save_toast.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_save_toast.offset_left = -260.0
+	_save_toast.offset_top = 56.0
+	_save_toast.offset_right = -16.0
+	_save_toast.offset_bottom = 88.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.082, 0.145, 0.118, 0.94)
+	sb.border_color = Color(0.239, 0.722, 0.478, 0.90)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.set_content_margin_all(6.0)
+	_save_toast.add_theme_stylebox_override("panel", sb)
+	add_child(_save_toast)
+
+	_save_toast_lbl = Label.new()
+	_save_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_toast_lbl.add_theme_font_size_override("font_size", 12)
+	_save_toast_lbl.add_theme_color_override("font_color", Color(0.239, 0.722, 0.478, 1.0))
+	_save_toast.add_child(_save_toast_lbl)
+
+func _show_save_toast(notice: String) -> void:
+	if _save_toast == null or _save_toast_lbl == null or notice.is_empty():
+		return
+	_save_toast_lbl.text = notice
+	_save_toast.visible = true
+	_save_toast_timer = 3.2
+
 func _apply_static_l10n() -> void:
 	_set_text(brand_label, UiStore.tr_key("ui_title"))
 	_set_text(observe_badge, UiStore.tr_key("ui_observe"))
 	_set_btn_text(lang_btn, UiStore.tr_key("ui_lang_btn"))
 	_set_btn_text(debug_btn, UiStore.tr_key("ui_debug"))
+	if _menu_btn != null:
+		_set_btn_text(_menu_btn, UiStore.tr_key("hud_menu_btn"))
 	_set_btn_text(map_mode_buttons[0], UiStore.tr_key("ui_mode_political"))
 	_set_btn_text(map_mode_buttons[1], UiStore.tr_key("ui_mode_terrain"))
 	_set_btn_text(map_mode_buttons[2], UiStore.tr_key("ui_mode_supply"))
@@ -273,6 +322,10 @@ func _apply_static_l10n() -> void:
 	_refresh_checksum_label()
 
 func _process(delta: float) -> void:
+	if _save_toast != null and _save_toast.visible:
+		_save_toast_timer -= delta
+		if _save_toast_timer <= 0.0:
+			_save_toast.visible = false
 	# Discard boot warmup & shader/load spike frames so live FPS never cliff-drops to 2 (VC-01).
 	if _warmup_frames < 3:
 		_warmup_frames += 1
@@ -293,6 +346,9 @@ func _process(delta: float) -> void:
 		_refresh_perf_label()
 
 func _refresh_perf_label() -> void:
+	perf_label.visible = UiStore.show_perf_telemetry
+	if not UiStore.show_perf_telemetry:
+		return
 	var raw_fps := _rolling_fps if _rolling_fps > 0.0 else _ema_fps
 	var display_fps := int(round(raw_fps))
 	_set_text(perf_label, "%s %d | %s %d us" % [
@@ -313,7 +369,7 @@ func _refresh_checksum_label() -> void:
 func _on_top_bar_updated(data: Dictionary) -> void:
 	if data.is_empty():
 		return
-	var faction_key := str(data.get("player_faction_key", "bloc_northeast"))
+	var faction_key := str(data.get("player_bloc_key", data.get("player_faction_key", "bloc_northeast")))
 	if faction_key != _last_emblem_key:
 		_last_emblem_key = faction_key
 		player_emblem.texture = EMBLEM_MAP.get(faction_key, EMBLEM_MAP["bloc_northeast"])

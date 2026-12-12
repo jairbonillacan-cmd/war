@@ -125,3 +125,20 @@ fn twenty_year_mexico_ai_campaign_produces_wars_upgrades_diplomacy_and_multicore
         );
     }
 }
+
+#[test]
+fn stress_150_years_1900_to_2050_full_ai_and_events_zero_overflows() {
+    // T-22 150-year stress test (54,750 simulated days: 1900 -> 2050) with all 8 AI blocs,
+    // warfare, tech (including repeatable 2100+ frontier), diplomacy, and historical events.
+    let summary = run_ai_campaign(54_750);
+    assert!(
+        summary.techs_started >= 40,
+        "expected >= 40 tech starts across 150 yrs"
+    );
+    assert!(summary.wars_declared >= 1, "expected wars across 150 yrs");
+    assert!(
+        summary.buildings_queued >= 20,
+        "expected construction across 150 yrs"
+    );
+    assert_ne!(summary.checksum, [0u8; 32]);
+}

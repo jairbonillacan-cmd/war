@@ -27,6 +27,8 @@ data/raw_gis/
 
 # Savegames, Profiling & Temp Outputs
 saves/
+*.kurosave
+*.kurosave.tmp
 *.tracy
 *.prof
 *.log

@@ -21,6 +21,8 @@ signal selected_location_updated(info: Dictionary)
 signal console_updated(lines: PackedStringArray)
 signal language_changed(lang: String)
 signal debug_ids_toggled(enabled: bool)
+signal save_notice_updated(notice: String)
+signal settings_changed()
 
 var bridge: Node = null
 var last_snapshot_version: int = -1
@@ -59,6 +61,10 @@ var map_info_cache: Dictionary = {}
 var current_lang: String = "en"
 var l10n_dict: Dictionary = {}
 var debug_ids_enabled: bool = false
+var reduced_motion: bool = false
+var show_perf_telemetry: bool = true
+var ui_scale_pct: int = 100
+var _last_save_notice: String = ""
 var _console_visible: bool = false
 var _console_dirty: bool = true
 
@@ -84,6 +90,11 @@ func _poll_now(force: bool) -> void:
 		last_snapshot_version = ver
 		top_bar_cache = bridge.call("get_top_bar_dict")
 		top_bar_updated.emit(top_bar_cache)
+		var next_notice: String = str(top_bar_cache.get("last_save_notice", ""))
+		if next_notice != _last_save_notice:
+			_last_save_notice = next_notice
+			if not next_notice.is_empty():
+				save_notice_updated.emit(next_notice)
 
 		if _console_visible:
 			console_lines_cache = bridge.call("get_console_lines")
@@ -322,6 +333,47 @@ func choose_event_option(event_idx: int, option_index: int) -> void:
 func dismiss_news() -> void:
 	if bridge != null and bridge.has_method("dismiss_news"):
 		bridge.call("dismiss_news")
+
+func start_new_campaign(player_nation: int, observe_mode: bool = false) -> void:
+	if bridge != null and bridge.has_method("start_new_campaign"):
+		bridge.call("start_new_campaign", clampi(player_nation, 0, 7), observe_mode)
+
+func save_game(slot_name: String) -> void:
+	if bridge != null and bridge.has_method("save_game"):
+		bridge.call("save_game", slot_name)
+
+func load_game(slot_name: String) -> void:
+	if bridge != null and bridge.has_method("load_game"):
+		bridge.call("load_game", slot_name)
+
+func list_saves() -> Array:
+	if bridge != null and bridge.has_method("list_saves_array"):
+		return bridge.call("list_saves_array")
+	return []
+
+func get_scenario_blocs() -> Array:
+	if bridge != null and bridge.has_method("get_scenario_blocs_array"):
+		return bridge.call("get_scenario_blocs_array")
+	return []
+
+func set_reduced_motion(enabled: bool) -> void:
+	if reduced_motion != enabled:
+		reduced_motion = enabled
+		settings_changed.emit()
+
+func set_show_perf_telemetry(enabled: bool) -> void:
+	if show_perf_telemetry != enabled:
+		show_perf_telemetry = enabled
+		settings_changed.emit()
+
+func set_ui_scale_pct(pct: int) -> void:
+	var clamped := clampi(pct, 90, 125)
+	if ui_scale_pct != clamped:
+		ui_scale_pct = clamped
+		var win := get_window()
+		if win != null:
+			win.content_scale_factor = float(clamped) / 100.0
+		settings_changed.emit()
 
 func set_drawer_open(is_open: bool) -> void:
 	drawer_state_changed.emit(is_open)

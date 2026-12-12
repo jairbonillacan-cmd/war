@@ -257,6 +257,37 @@ pub struct MapLabelView {
     pub location_count: u32,
 }
 
+/// Instant preview metadata for a `.kurosave` slot shown in the Save/Load modal (`T-22`).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SavePreviewView {
+    pub slot_name: String,
+    pub player_nation: u16,
+    pub player_bloc_key: String,
+    pub sim_date: String,
+    pub tick_count: u64,
+    pub checksum_short: String,
+    pub saved_unix_secs: u64,
+    pub file_size_bytes: u64,
+}
+
+/// Starting dossier summary for one playable Mexican Regional Bloc (`Scenario Selection`, `T-22`).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ScenarioBlocView {
+    pub nation_id: u16,
+    pub key: String,
+    pub trait_key: String,
+    pub capital_loc: u32,
+    pub capital_key: String,
+    pub color_rgb: [u8; 3],
+    pub state_count: u16,
+    pub location_count: u16,
+    pub population: i64,
+    pub mil_factories: u16,
+    pub starting_money: i64,
+    pub lon_x100: i32,
+    pub lat_x100: i32,
+}
+
 /// Immutable, client-agnostic snapshot published lock-free by `kuro-runtime` (`ArcSwap`).
 /// Shared buffers (`map_lut`, `console_lines`, `map_labels`) are `Arc`-cached to avoid reallocations.
 #[derive(Clone, Debug)]
@@ -269,6 +300,9 @@ pub struct FrameSnapshot {
     pub paused: bool,
     pub speed: SimSpeed,
     pub observe_mode: bool,
+    pub player_nation: NationId,
+    pub player_bloc_key: Arc<String>,
+    pub last_save_notice: Arc<String>,
     pub map_mode: MapMode,
     pub last_tick_us: u64,
     pub checksum_short: String,

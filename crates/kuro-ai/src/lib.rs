@@ -33,36 +33,50 @@ pub fn think_day(
     catalog: &DataCatalog,
     include_player_observe: bool,
 ) -> Vec<SimCommand> {
-    let mut out = Vec::new();
-    think_day_into(world, map, catalog, include_player_observe, &mut out);
-    out
+    let human = if include_player_observe {
+        None
+    } else {
+        Some(NationId(0))
+    };
+    think_day_for_player(world, map, catalog, human)
 }
 
-/// Reusable-buffer variant of [`think_day`] eliminating per-day `Vec` allocations inside `SimWorker`.
-pub fn think_day_into(
+/// Evaluates deterministic 2-tier AI decisions skipping `human_nation` (or controlling all nations
+/// when `human_nation` is `None` in Observer Mode).
+pub fn think_day_for_player(
     world: &WorldState,
     map: &MapStaticData,
     catalog: &DataCatalog,
-    include_player_observe: bool,
+    human_nation: Option<NationId>,
+) -> Vec<SimCommand> {
+    let mut out = Vec::new();
+    think_day_into_for_player(world, map, catalog, human_nation, &mut out);
+    out
+}
+
+/// Reusable-buffer variant of [`think_day_for_player`] eliminating per-day `Vec` allocations.
+pub fn think_day_into_for_player(
+    world: &WorldState,
+    map: &MapStaticData,
+    catalog: &DataCatalog,
+    human_nation: Option<NationId>,
     out: &mut Vec<SimCommand>,
 ) {
     out.clear();
     if world.nations.len() < 2 || catalog.scenarios.is_empty() {
         return;
     }
-    let start_idx = if include_player_observe {
-        0usize
-    } else {
-        1usize
-    };
     let is_monthly = world.date.is_first_of_month();
     let has_wars = !world.wars.is_empty();
     if !is_monthly && !has_wars {
         return;
     }
 
-    for n in start_idx..world.nations.len() {
+    for n in 0..world.nations.len() {
         let nation = NationId(n as u16);
+        if human_nation == Some(nation) {
+            continue;
+        }
         if is_monthly {
             strategist::evaluate_monthly_strategy(world, map, catalog, nation, out);
         }

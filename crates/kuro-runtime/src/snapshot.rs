@@ -1,5 +1,6 @@
 //! Cached `FrameSnapshot` builder avoiding redundant LUT, label, corps, battle, console, and BLAKE3 work.
 
+use crate::saves_runtime::player_bloc_key_for;
 use kuro_core::{
     build_battle_and_alert_views, build_color_lut_rgba8, build_combat_forecast, build_corps_views,
     build_frontline_segments, build_map_labels, build_nation_country_view,
@@ -48,6 +49,9 @@ pub(crate) struct SnapshotCache {
     player_events: Arc<NationEventsView>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
+    player_nation: NationId,
+    player_bloc_key: Arc<String>,
+    last_save_notice: Arc<String>,
     checksum_short: String,
 }
 
@@ -91,8 +95,9 @@ impl SnapshotCache {
             &world.wars,
             map,
         );
+        let pn = session.player_nation;
         let player_production = build_nation_production_view(
-            NationId(0),
+            pn,
             &world.states.owner,
             &world.states.mil_factories,
             &world.nations.mil_output_bp,
@@ -100,9 +105,9 @@ impl SnapshotCache {
             &world.weapon_stockpile,
             catalog,
         );
-        let player_tech = build_nation_tech_view(NationId(0), &world.tech, catalog);
-        let player_country = build_nation_country_view(world, map, catalog, NationId(0));
-        let player_diplomacy = build_nation_diplomacy_view(world, map, catalog, NationId(0));
+        let player_tech = build_nation_tech_view(pn, &world.tech, catalog);
+        let player_country = build_nation_country_view(world, map, catalog, pn);
+        let player_diplomacy = build_nation_diplomacy_view(world, map, catalog, pn);
         let player_events = build_nation_events_view(world, map, catalog);
         Self {
             date: world.date,
@@ -145,6 +150,9 @@ impl SnapshotCache {
             player_events: Arc::new(player_events),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
+            player_nation: pn,
+            player_bloc_key: Arc::new(player_bloc_key_for(catalog, pn)),
+            last_save_notice: Arc::new(session.last_save_notice.clone()),
             checksum_short: world.compute_checksum_short_hex(),
         }
     }
@@ -223,9 +231,10 @@ pub(crate) fn build_snapshot(
         cache.wars = Arc::new(collect_wars(world));
         cache.battles_version = session.battles_version;
     }
+    let pn = session.player_nation;
     if cache.production_version != session.production_version {
         cache.player_production = Arc::new(build_nation_production_view(
-            NationId(0),
+            pn,
             &world.states.owner,
             &world.states.mil_factories,
             &world.nations.mil_output_bp,
@@ -236,21 +245,15 @@ pub(crate) fn build_snapshot(
         cache.production_version = session.production_version;
     }
     if cache.tech_version != session.tech_version {
-        cache.player_tech = Arc::new(build_nation_tech_view(NationId(0), &world.tech, catalog));
+        cache.player_tech = Arc::new(build_nation_tech_view(pn, &world.tech, catalog));
         cache.tech_version = session.tech_version;
     }
     if cache.country_version != session.country_version {
-        cache.player_country =
-            Arc::new(build_nation_country_view(world, map, catalog, NationId(0)));
+        cache.player_country = Arc::new(build_nation_country_view(world, map, catalog, pn));
         cache.country_version = session.country_version;
     }
     if cache.diplomacy_version != session.diplomacy_version {
-        cache.player_diplomacy = Arc::new(build_nation_diplomacy_view(
-            world,
-            map,
-            catalog,
-            NationId(0),
-        ));
+        cache.player_diplomacy = Arc::new(build_nation_diplomacy_view(world, map, catalog, pn));
         cache.diplomacy_version = session.diplomacy_version;
     }
     if cache.events_version != session.events_version {
@@ -260,6 +263,13 @@ pub(crate) fn build_snapshot(
     if cache.console_version != console.version() {
         cache.console_lines = Arc::new(console.to_vec());
         cache.console_version = console.version();
+    }
+    if cache.player_nation != pn {
+        cache.player_nation = pn;
+        cache.player_bloc_key = Arc::new(player_bloc_key_for(catalog, pn));
+    }
+    if cache.last_save_notice.as_str() != session.last_save_notice.as_str() {
+        cache.last_save_notice = Arc::new(session.last_save_notice.clone());
     }
 
     let selected_location_view = session
@@ -293,6 +303,9 @@ pub(crate) fn build_snapshot(
         paused: session.paused,
         speed: session.speed,
         observe_mode: session.observe_mode,
+        player_nation: pn,
+        player_bloc_key: Arc::clone(&cache.player_bloc_key),
+        last_save_notice: Arc::clone(&cache.last_save_notice),
         map_mode: session.map_mode,
         last_tick_us: session.last_tick_us,
         checksum_short: cache.checksum_short.clone(),
@@ -300,11 +313,11 @@ pub(crate) fn build_snapshot(
         map_lut: Arc::clone(&cache.map_lut),
         labels_version: session.labels_version,
         map_labels: Arc::clone(&cache.map_labels),
-        player_money: world.player_money(),
-        player_material: world.player_material(),
-        player_manpower: world.player_manpower(),
-        player_stability: world.player_stability_pct(),
-        player_political_power: world.player_political_power(),
+        player_money: world.nation_money(pn),
+        player_material: world.nation_material(pn),
+        player_manpower: world.nation_manpower(pn),
+        player_stability: world.nation_stability_pct(pn),
+        player_political_power: world.nation_political_power(pn),
         active_tab: session.active_tab,
         hovered_location: session.hovered_location,
         selected_location: session.selected_location,

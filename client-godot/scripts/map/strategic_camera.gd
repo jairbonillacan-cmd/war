@@ -52,6 +52,8 @@ var _last_hover_loc: int = -2
 var _pending_hover_pos: Vector2 = Vector2.ZERO
 var _hover_dirty: bool = false
 var _console_open: bool = false
+var _input_locked: bool = false
+var _menu_orbit: bool = false
 
 func _ready() -> void:
 	if not map_renderer_path.is_empty():
@@ -65,6 +67,21 @@ func set_console_open(is_open: bool) -> void:
 	if is_open:
 		_reset_pointer_state()
 		_clear_hover()
+
+func set_input_locked(locked: bool) -> void:
+	_input_locked = locked
+	if locked:
+		_reset_pointer_state()
+		_clear_hover()
+
+func set_menu_orbit(enabled: bool) -> void:
+	_menu_orbit = enabled
+	if enabled:
+		set_view_geo_immediate(-112.0, 21.0, 31.5)
+
+func frame_mexico_selection() -> void:
+	_menu_orbit = false
+	set_view_geo_immediate(-96.5, 22.8, 10.6)
 
 func set_view_geo_immediate(lon_deg: float, lat_deg: float, altitude: float) -> void:
 	var wrapped_lon := _wrap_lon_deg(lon_deg)
@@ -126,7 +143,9 @@ func _reset_pointer_state() -> void:
 	_hover_dirty = false
 
 func _process(delta: float) -> void:
-	if not _console_open:
+	if _menu_orbit and not UiStore.reduced_motion:
+		_target_lon_deg = _wrap_lon_deg(_target_lon_deg + 0.6 * maxf(delta, 0.0))
+	if not _console_open and not _input_locked:
 		_handle_keyboard_pan(delta)
 
 	# Frame-rate independent exponential smoothing with shortest-arc longitude wrapping (G-04).
@@ -145,14 +164,14 @@ func _process(delta: float) -> void:
 
 	# Dirty-gated camera & shader uniform push + hover refresh on camera motion (G-B10).
 	var view_moved := _apply_camera_transform(false)
-	if view_moved and not _console_open and not _is_panning:
+	if view_moved and not _console_open and not _input_locked and not _is_panning:
 		var vp_move := get_viewport()
 		if vp_move != null:
 			_pending_hover_pos = vp_move.get_mouse_position()
 			_hover_dirty = true
 
 	# Coalesced once-per-frame hover pick + clear hover when cursor rests over UI (G-10, G-13).
-	if not _console_open and not _is_panning:
+	if not _console_open and not _input_locked and not _is_panning:
 		var vp := get_viewport()
 		if vp != null and vp.gui_get_hovered_control() != null:
 			_hover_dirty = false
@@ -211,7 +230,7 @@ func _apply_camera_transform(force: bool = false) -> bool:
 	return true
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _console_open:
+	if _console_open or _input_locked:
 		return
 
 	if event is InputEventMouseButton:

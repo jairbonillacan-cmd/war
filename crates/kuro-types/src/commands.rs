@@ -136,6 +136,16 @@ pub enum RuntimeControl {
         nonce: u64,
     },
     ToggleObserve,
+    NewCampaign {
+        player_nation: NationId,
+        observe_mode: bool,
+    },
+    SaveGame {
+        slot_name: String,
+    },
+    LoadGame {
+        slot_name: String,
+    },
     ReloadData,
     DumpChecksum,
     Shutdown,

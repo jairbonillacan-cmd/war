@@ -162,28 +162,76 @@ pub struct WorldState {
 
 impl WorldState {
     #[inline]
+    pub fn nation_money(&self, nation: kuro_types::NationId) -> i64 {
+        self.nations
+            .money
+            .get(nation.0 as usize)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    #[inline]
+    pub fn nation_material(&self, nation: kuro_types::NationId) -> i64 {
+        self.nations
+            .material
+            .get(nation.0 as usize)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    #[inline]
+    pub fn nation_manpower(&self, nation: kuro_types::NationId) -> i64 {
+        self.nations
+            .manpower
+            .get(nation.0 as usize)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    #[inline]
+    pub fn nation_stability_pct(&self, nation: kuro_types::NationId) -> i32 {
+        i32::from(
+            self.nations
+                .stability_bp
+                .get(nation.0 as usize)
+                .copied()
+                .unwrap_or(0)
+                / 100,
+        )
+    }
+
+    #[inline]
+    pub fn nation_political_power(&self, nation: kuro_types::NationId) -> i32 {
+        self.nations
+            .political_power
+            .get(nation.0 as usize)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    #[inline]
     pub fn player_money(&self) -> i64 {
-        self.nations.money.first().copied().unwrap_or(0)
+        self.nation_money(kuro_types::NationId(0))
     }
 
     #[inline]
     pub fn player_material(&self) -> i64 {
-        self.nations.material.first().copied().unwrap_or(0)
+        self.nation_material(kuro_types::NationId(0))
     }
 
     #[inline]
     pub fn player_manpower(&self) -> i64 {
-        self.nations.manpower.first().copied().unwrap_or(0)
+        self.nation_manpower(kuro_types::NationId(0))
     }
 
     #[inline]
     pub fn player_stability_pct(&self) -> i32 {
-        i32::from(self.nations.stability_bp.first().copied().unwrap_or(0) / 100)
+        self.nation_stability_pct(kuro_types::NationId(0))
     }
 
     #[inline]
     pub fn player_political_power(&self) -> i32 {
-        self.nations.political_power.first().copied().unwrap_or(0)
+        self.nation_political_power(kuro_types::NationId(0))
     }
 
     pub fn mark_all_modifiers_dirty(&mut self) {
