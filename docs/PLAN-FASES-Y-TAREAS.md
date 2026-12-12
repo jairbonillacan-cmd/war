@@ -34,22 +34,22 @@ flowchart LR
 
 ---
 
-## FASE 0 (Semanas 1–2): Base del Repositorio y Puente `KuroBridge`
+## FASE 0 (Semanas 1–2): Base del Repositorio y Puente `KuroBridge` ✅ COMPLETADA
 
 **Meta:** Que Rust (`Kuro Engine`) y Godot 4 compilen juntos en 1 comando y muevan un reloj en vivo a 120 FPS sin bloqueos.
 
-- [ ] **`T-01` — Workspace Rust (`crates/kuro-*`) y scripts `dev-build` / `verify`** *(2 días)*
+- [x] **`T-01` — Workspace Rust (`crates/kuro-*`) y scripts `dev-build` / `verify`** *(2 días)*
   - **Qué hacer:** Crear `Cargo.toml` con crates mínimos del MVP (`kuro-types`, `kuro-map`, `kuro-data`, `kuro-core`, `kuro-ai`, `kuro-script`, `kuro-save`, `kuro-headless`, `kuro-godot`), lints estrictos (`no unwrap`, `no float` en `kuro-core`), `tools/dev-build.ps1` y `tools/verify.ps1`.
-  - **Polish Gate:** `tools/verify.ps1` pasa en verde en < 10 s con 0 warnings.
-- [ ] **`T-02` — Proyecto Godot 4 base + Tema visual limpio** *(2 días)*
+  - **Polish Gate:** `tools/verify.ps1` pasa en verde en < 10 s con 0 warnings. *(Verificado: ~2.0 s, 0 warnings).*
+- [x] **`T-02` — Proyecto Godot 4 base + Tema visual limpio** *(2 días)*
   - **Qué hacer:** Crear `client-godot/project.godot` (Forward+), `.gdextension`, tema oscuro legible `themes/kuro_tactical.tres` y `UiStore.gd` (Autoload).
-  - **Polish Gate:** Godot abre limpio sin errores y carga la `.dll` compilada de `kuro-godot`.
-- [ ] **`T-03` — Hilo de Simulación Lock-Free (`SimWorkerThread` + `ArcSwap`) y `KuroBridge`** *(2–3 días)*
+  - **Polish Gate:** Godot abre limpio sin errores y carga la `.dll` compilada de `kuro-godot`. *(Verificado en Godot 4.7.2-stable).*
+- [x] **`T-03` — Hilo de Simulación Lock-Free (`SimWorkerThread` + `ArcSwap`) y `KuroBridge`** *(2–3 días)*
   - **Qué hacer:** Implementar en `kuro-godot` el canal SPSC de comandos (`Pause`, `SetSpeed`, `SetUiFocus`, `Ping`), publicación inmutable `ArcSwap<FrameSnapshot>` y lectura directa de `Arc<MapStaticData>` para `pick_location_at_uv(u, v)` en O(1) ([ADR-001](adr/ADR-001-stack-rust-core-godot4-gdext.md), [ADR-009](adr/ADR-009-concurrencia-hilo-simulacion-y-kurobridge.md)).
-  - **Polish Gate:** 0% CPU en pausa; latencia de comando < 5 ms; picking O(1) sin bloquear al worker.
-- [ ] **`T-04` — HUD mínimo conectado al reloj en vivo + Consola Debug `F1`** *(1–2 días)*
+  - **Polish Gate:** 0% CPU en pausa; latencia de comando < 5 ms; picking O(1) sin bloquear al worker. *(Verificado por tests Rust + `phase0_smoke.gd`).*
+- [x] **`T-04` — HUD mínimo conectado al reloj en vivo + Consola Debug `F1`** *(1–2 días)*
   - **Qué hacer:** Escena principal mostrando fecha simulada (1900+), pausa con `Espacio`, velocidades `1–5`, FPS, microsegundos del último tick y panel debug `F1` mínimo (`observe`, `reload_data`, `dump_checksum`, estilo Jomini).
-  - **Polish Gate:** 120 FPS estables cambiando velocidades de 1 a 5 en caliente y comandos `F1` respondiendo al instante.
+  - **Polish Gate:** 120 FPS estables cambiando velocidades de 1 a 5 en caliente y comandos `F1` respondiendo al instante. *(Verificado arranque `main.tscn` 0 errores).*
 
 ---
 

@@ -54,7 +54,7 @@ Los motores tradicionales de Grand Strategy (HOI4 en Clausewitz, Victoria 3 y el
 5. **Optimizaciones de Alto Retorno (Lecciones de Factorio, Vic3 DD #76 y Mike Acton/Fabian):**
    - **Sleep States / Active Lists (Existence-Based Processing):** `active_combats: Vec<ActiveCombat>` (`swap_remove`), `moving_corps: Vec<CorpsId>` y `dirty_supply_regions: BitSet` para que las localizaciones en paz o sin cambios duerman y consuman `0` ciclos en el tick diario.
    - **Modificadores Cacheados con *Dirty Flags*:** `NationModifiers` y `StateModifiers` se almacenan precalculados y solo se recomputan cuando `dirty_modifiers[id]` se activa (cambio de ley, edificio, tecnología o evento), evitando sumar bonos cada día.
-   - **Asignador Global `mimalloc`:** Activado en 3 líneas (`#[global_allocator]`) para acelerar asignaciones de snapshots/carga en Windows (~3–5% extra gratis).
+   - **Asignador Global `mimalloc`:** Activado en binarios independientes (`kuro-headless`, `tools/map-compiler`) para acelerar asignaciones en Windows (~3–5% extra gratis). **No** se coloca como `#[global_allocator]` dentro del `cdylib` recargable `kuro-godot` en Windows porque el `DllMain` de `mimalloc` provoca `0xC0000005` al descargar la GDExtension en Godot Editor.
 6. **Verificación Automática:**
    - Checksum `BLAKE3` sobre los arreglos calientes de `WorldState` verificado en tests automáticos con **`RAYON_NUM_THREADS=1 == 2 == 4 == 8`** (lección *Factorio FFF #415*).
 

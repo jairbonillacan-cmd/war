@@ -1,0 +1,12 @@
+[package]
+name = "kuro-map"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+kuro-types.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

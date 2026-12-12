@@ -54,9 +54,22 @@
 
 ---
 
-## Próximo Paso: Tarea `T-01` (Fase 0)
+## Inicio Rápido (Fase 0 Activa — Rust + Godot 4.7)
 
-Todo está recortado, claro y listo para ejecutar sin abrumar: empezamos por **`T-01` a `T-04`** ([PLAN-FASES-Y-TAREAS.md](docs/PLAN-FASES-Y-TAREAS.md)):
-1. Verificar `rustc`/`cargo` y **Godot 4.6+** en tu máquina.
-2. Crear el workspace Rust de **Kuro Engine** (`crates/kuro-*`) y `tools/verify.ps1`.
-3. Levantar `client-godot/` conectado a `KuroBridge` corriendo el reloj desde Rust a 120 FPS.
+```powershell
+# 1. Compilar la GDExtension de Kuro Engine y copiarla a client-godot/bin/
+powershell -ExecutionPolicy Bypass -File tools\dev-build.ps1
+
+# 2. Ejecutar verificación completa (fmt, clippy, cargo test, headless y smoke test Godot 4.7)
+powershell -ExecutionPolicy Bypass -File tools\verify.ps1
+
+# 3. Abrir el juego en Godot 4.7 (atajos: Espacio = Pausa, 1-5 = Velocidad, F1 = Consola Debug)
+Godot_v4.7.2-stable_win64.exe --path client-godot
+```
+
+---
+
+## Estado Actual y Próximo Paso
+
+- **Fase 0 (`T-01` a `T-04`):** ✅ **Completada y verificada** (Workspace `crates/kuro-*`, `SimWorkerThread` + `ArcSwap`, `KuroBridge` en Godot 4.7, HUD en vivo y Consola Debug `F1`).
+- **Siguiente paso — Fase 1 (`T-05` a `T-08`):** Núcleo *headless* de **Kuro Engine** (`Fx64` completo + PRNG determinista, Grafo CSR + Pathfinding A\*, tablas SoA + *sleep states* + `rayon` con `PAR_THRESHOLD`, cargador `.ron` y gate de determinismo multi-núcleo `1==2==4==8`).

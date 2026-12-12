@@ -1,0 +1,13 @@
+[package]
+name = "kuro-headless"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+kuro-core.workspace = true
+kuro-map.workspace = true
+mimalloc.workspace = true
+
+[lints]
+workspace = true

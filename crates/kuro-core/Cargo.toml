@@ -1,0 +1,17 @@
+[package]
+name = "kuro-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+arc-swap.workspace = true
+blake3.workspace = true
+crossbeam-channel.workspace = true
+kuro-data.workspace = true
+kuro-map.workspace = true
+kuro-types.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true
