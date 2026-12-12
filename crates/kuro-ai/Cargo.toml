@@ -6,10 +6,12 @@ authors.workspace = true
 
 [dependencies]
 kuro-core.workspace = true
+kuro-data.workspace = true
+kuro-map.workspace = true
 kuro-types.workspace = true
 
 [dev-dependencies]
-kuro-map.workspace = true
+rayon.workspace = true
 
 [lints]
 workspace = true

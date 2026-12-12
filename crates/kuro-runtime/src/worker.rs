@@ -268,6 +268,17 @@ impl SimWorker {
 
     pub(crate) fn step_one_day(&mut self) {
         let t0 = Instant::now();
+        let ai_cmds = kuro_ai::think_day(
+            &self.world,
+            &self.map_static,
+            &self.data_catalog,
+            self.session.observe_mode,
+        );
+        for cmd in ai_cmds {
+            let outcome =
+                apply_sim_command(&mut self.world, &self.map_static, &self.data_catalog, cmd);
+            self.session.bump_from_command(&outcome);
+        }
         let metrics = self
             .world
             .step_day_with_context(&self.map_static, &self.data_catalog);

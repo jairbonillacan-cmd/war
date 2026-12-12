@@ -1,33 +1,84 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
-//! Pure read-only Utility AI actor for Kuro Engine (Dave Mark pattern in Fx64 — Phase 4: `T-21`).
+//! Pure read-only 2-Tier Utility AI actor for Kuro Engine (Dave Mark pattern in Fx64 — `T-21`).
 //!
-//! Architectural invariant (ADR-008, ADR-013):
-//! `kuro-ai` NEVER receives `&mut WorldState` and can ONLY emit `SimCommand`s,
-//! making it type-impossible for AI actors to emit runtime controls like `Shutdown` or `SetSpeed`.
+//! Architectural invariants (ADR-008, ADR-013):
+//! - `kuro-ai` NEVER receives `&mut WorldState` and emits ONLY validated `SimCommand`s.
+//! - Zero hardcoded nation `if/else` personalities: driven strictly by `DataCatalog::ai_context`
+//!   (`data/lore/graph/ai_strategic_context.ron`).
+
+mod diplomacy_ai;
+mod strategist;
+mod tactician;
+pub mod utility;
+
+#[cfg(test)]
+mod tests_campaign;
 
 use kuro_core::WorldState;
-use kuro_types::SimCommand;
+use kuro_data::DataCatalog;
+use kuro_map::MapStaticData;
+use kuro_types::{NationId, SimCommand};
 
-/// Evaluates AI actions from immutable world state and returns deterministic gameplay commands.
+/// Lightweight smoke entrypoint preserving the Phase 0 ABI contract.
 pub fn evaluate_ai_commands(_world: &WorldState) -> Vec<SimCommand> {
     Vec::new()
+}
+
+/// Evaluates deterministic 2-tier AI decisions purely from immutable `&WorldState`, `&MapStaticData`,
+/// and `&DataCatalog`. Controls nations `1..N`, plus `NationId(0)` when `include_player_observe` is true.
+pub fn think_day(
+    world: &WorldState,
+    map: &MapStaticData,
+    catalog: &DataCatalog,
+    include_player_observe: bool,
+) -> Vec<SimCommand> {
+    let mut out = Vec::new();
+    think_day_into(world, map, catalog, include_player_observe, &mut out);
+    out
+}
+
+/// Reusable-buffer variant of [`think_day`] eliminating per-day `Vec` allocations inside `SimWorker`.
+pub fn think_day_into(
+    world: &WorldState,
+    map: &MapStaticData,
+    catalog: &DataCatalog,
+    include_player_observe: bool,
+    out: &mut Vec<SimCommand>,
+) {
+    out.clear();
+    if world.nations.len() < 2 || catalog.scenarios.is_empty() {
+        return;
+    }
+    let start_idx = if include_player_observe {
+        0usize
+    } else {
+        1usize
+    };
+    let is_monthly = world.date.is_first_of_month();
+    let has_wars = !world.wars.is_empty();
+    if !is_monthly && !has_wars {
+        return;
+    }
+
+    for n in start_idx..world.nations.len() {
+        let nation = NationId(n as u16);
+        if is_monthly {
+            strategist::evaluate_monthly_strategy(world, map, catalog, nation, out);
+        }
+        tactician::evaluate_daily_tactics(world, catalog, nation, out);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kuro_core::WorldState;
 
     #[test]
     fn ai_accepts_read_only_world_reference() {
-        let map = kuro_map_placeholder();
+        let map = MapStaticData::synthetic_mexico_placeholder();
         let world = WorldState::new_phase0_demo(&map);
         let cmds: Vec<SimCommand> = evaluate_ai_commands(&world);
         assert!(cmds.is_empty());
-    }
-
-    fn kuro_map_placeholder() -> kuro_map::MapStaticData {
-        kuro_map::MapStaticData::synthetic_mexico_placeholder()
     }
 }

@@ -23,6 +23,7 @@ kuro-types = { path = "crates/kuro-types" }
 kuro-map = { path = "crates/kuro-map" }
 kuro-data = { path = "crates/kuro-data" }
 kuro-core = { path = "crates/kuro-core" }
+kuro-ai = { path = "crates/kuro-ai" }
 kuro-runtime = { path = "crates/kuro-runtime" }
 
 arc-swap = "1.9"

@@ -8,8 +8,9 @@ pub mod lore_graph;
 mod validate;
 
 pub use lore_graph::{
-    parse_external_market_str, parse_mexico_graph_edges_str, ExternalMarketConfig, GraphEdge,
-    LoreEdgeKind,
+    parse_ai_strategic_context_str, parse_external_market_str, parse_mexico_graph_edges_str,
+    AiPosture, AiStrategicContext, DoctrineArchetype, ExternalMarketConfig, GraphEdge,
+    LoreEdgeKind, RelevantActor, ResponseCurve, StrategicProfile,
 };
 pub use validate::{
     parse_eras_str, parse_localization_str, parse_scenario_str, parse_tech_tree_str,
@@ -161,6 +162,7 @@ pub struct DataCatalog {
     pub tech_nodes: Vec<TechNodeDef>,
     pub mexico_graph_edges: Vec<GraphEdge>,
     pub external_market: ExternalMarketConfig,
+    pub ai_context: AiStrategicContext,
     pub compiled_events: CompiledEventCatalog,
     pub l10n_en: BTreeMap<String, String>,
     pub l10n_es: BTreeMap<String, String>,
@@ -272,14 +274,15 @@ impl DataCatalog {
         } else {
             Vec::new()
         };
-        let external_market = if ai_ctx_path.is_file() {
-            parse_external_market_str(
+        let ai_context = if ai_ctx_path.is_file() {
+            parse_ai_strategic_context_str(
                 &ai_ctx_path.display().to_string(),
                 &read_file_to_string(&ai_ctx_path)?,
             )?
         } else {
-            ExternalMarketConfig::default()
+            AiStrategicContext::default()
         };
+        let external_market = ai_context.v01_external_market.clone();
 
         let lore_ev_path = data_root
             .join("lore")
@@ -341,6 +344,7 @@ impl DataCatalog {
             tech_nodes,
             mexico_graph_edges,
             external_market,
+            ai_context,
             compiled_events,
             l10n_en,
             l10n_es,
@@ -370,6 +374,7 @@ impl DataCatalog {
             tech_nodes: Vec::new(),
             mexico_graph_edges: Vec::new(),
             external_market: ExternalMarketConfig::default(),
+            ai_context: AiStrategicContext::default(),
             compiled_events: CompiledEventCatalog::default(),
             l10n_en: BTreeMap::new(),
             l10n_es: BTreeMap::new(),

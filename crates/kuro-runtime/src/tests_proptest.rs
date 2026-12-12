@@ -190,7 +190,11 @@ proptest! {
         for op in &ops {
             apply_op(&mut w1, op);
             apply_op(&mut w2, op);
-            if !matches!(op, WorkerOp::Control(_)) {
+            // `ToggleObserve` intentionally transfers `NationId(0)` to/from `kuro-ai`;
+            // every other `RuntimeControl` is pure UI/session and must never perturb `WorldState`.
+            if !matches!(op, WorkerOp::Control(_))
+                || matches!(op, WorkerOp::Control(RuntimeControl::ToggleObserve))
+            {
                 apply_op(&mut w_sim_only, op);
             }
             prop_assert!(w1.world.verify_invariants().is_ok());
@@ -224,7 +228,9 @@ proptest! {
 
         for op in &ops {
             apply_op(&mut w1, op);
-            if !matches!(op, WorkerOp::Control(_)) {
+            if !matches!(op, WorkerOp::Control(_))
+                || matches!(op, WorkerOp::Control(RuntimeControl::ToggleObserve))
+            {
                 apply_op(&mut w_sim_only, op);
             }
             prop_assert!(w1.world.verify_invariants().is_ok());

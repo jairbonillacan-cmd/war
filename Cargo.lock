@@ -375,8 +375,10 @@ name = "kuro-ai"
 version = "0.1.0"
 dependencies = [
  "kuro-core",
+ "kuro-data",
  "kuro-map",
  "kuro-types",
+ "rayon",
 ]
 
 [[package]]
@@ -445,6 +447,7 @@ version = "0.1.0"
 dependencies = [
  "arc-swap",
  "crossbeam-channel",
+ "kuro-ai",
  "kuro-core",
  "kuro-data",
  "kuro-map",
