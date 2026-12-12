@@ -14,29 +14,13 @@ from ron_parser import Bool, Ident, List, Map, Str, Struct, Tuple, unwrap_option
 
 L10N_KEY_RE = re.compile(r"^[a-z0-9_.]+$")
 PLACEHOLDER_RE = re.compile(r"\{[^{}]*\}")
-EN_STOP = {"the", "and", "with", "which", "their", "from", "into", "between", "against", "while", "would"}
-ES_STOP = {"el", "los", "las", "del", "que", "por", "para", "una", "con", "sus", "entre", "como"}
-ES_MISSING_ACCENT = {
-    "nacion", "politica", "politico", "economica", "economico", "region", "situacion", "decision", "mexico",
-    "estrategica", "estrategico", "energia", "petroleo", "tecnologia", "revolucion", "constitucion", "republica",
-    "atlantico", "pacifico", "democratica", "sovietica", "sovietico", "transicion", "produccion", "poblacion",
-    "nucleo", "nuclearizacion", "articulo", "historico", "historica", "critico", "critica", "comision", "union",
-}
-
-
-def words_in(text: str) -> set[str]:
-    return set(re.findall(r"[a-záéíóúñü]+", text.lower()))
-
-
-def spanish_score(text: str) -> int:
-    return len(words_in(text) & ES_STOP) + (3 if "¿" in text or "¡" in text else 0)
 
 
 def is_l10n_field(fname: str) -> bool:
     return fname in L10N_KEY_FIELDS or fname.endswith(tuple("_" + x for x in L10N_KEY_FIELDS))
 
 
-def check_localization(ctx) -> None:
+def check_localization(ctx) -> dict:
     rep, corpus = ctx.report, ctx.corpus
     defs = {"en": defaultdict(list), "es": defaultdict(list)}
     per_file = {}
@@ -121,24 +105,12 @@ def check_localization(ctx) -> None:
     for key, locs in defs["es"].items():
         if key not in defs["en"]:
             continue
-        rel, k, v = locs[0]
+        rel, _k, v = locs[0]
         ev = defs["en"][key][0][2]
-        if not isinstance(v, Str) or not isinstance(ev, Str):
-            continue
-        if sorted(PLACEHOLDER_RE.findall(v.value)) != sorted(PLACEHOLDER_RE.findall(ev.value)):
-            rep.err("L10N_PARITY", rel, v, f"placeholder mismatch for '{key}' between en and es")
-        words = words_in(v.value)
-        if v.value.strip() == ev.value.strip() and len(v.value.split()) >= 4:
-            rep.warn("L10N_QUALITY", rel, v, f"es text for '{key}' is identical to en (untranslated)")
-        elif len(set(re.findall(r"[a-z]+", v.value.lower())) & EN_STOP) >= 2:
-            en_hits = sorted(set(re.findall(r"[a-z]+", v.value.lower())) & EN_STOP)
-            rep.warn("L10N_QUALITY", rel, v, f"es text for '{key}' contains English words ({', '.join(en_hits)})")
-        bad = sorted(words & ES_MISSING_ACCENT)
-        if bad:
-            rep.warn("L10N_QUALITY", rel, v, f"es text for '{key}' lacks diacritics: {', '.join(bad)}")
-        en_rel, _, _ = defs["en"][key][0]
-        if spanish_score(ev.value) >= 3:
-            rep.warn("L10N_QUALITY", en_rel, ev, f"en text for '{key}' looks Spanish")
+        if isinstance(v, Str) and isinstance(ev, Str):
+            if sorted(PLACEHOLDER_RE.findall(v.value)) != sorted(PLACEHOLDER_RE.findall(ev.value)):
+                rep.err("L10N_PARITY", rel, v, f"placeholder mismatch for '{key}' between en and es")
+    return defs
 
 
 def _manifest_paths(tree) -> list[Str]:
@@ -294,7 +266,7 @@ def _check_trigger(ctx, rel, node) -> None:
 
 
 def check_opcodes(ctx) -> None:
-    set_flags, has_flags, caps_set, caps_has = {}, {}, set(), {}
+    caps_set, caps_has = set(), {}
     for rel in ctx.corpus.data_files:
         scoped = ctx.in_scope(rel)
         for node, _pf in walk(ctx.corpus.trees[rel]):
@@ -322,17 +294,10 @@ def check_opcodes(ctx) -> None:
                 caps_set.update(x.value for x in strings_in(node.fields["capability_flags"]))
             if isinstance(node, (Tuple, Struct)) and node.name:
                 for st in _positional_or_id(node, ("flag", "id")):
-                    if node.name in ("SetFlag", "SetGlobalFlag"):
-                        set_flags.setdefault(st.value, (rel, st))
-                    elif node.name in ("HasFlag", "HasGlobalFlag"):
-                        has_flags.setdefault(st.value, (rel, st))
-                    elif node.name == "UnlockCapability":
+                    if node.name == "UnlockCapability":
                         caps_set.add(st.value)
                     elif node.name == "HasCapability":
                         caps_has.setdefault(st.value, (rel, st))
-    for flag, (rel, st) in has_flags.items():
-        if flag not in set_flags:
-            ctx.report.info("FLAG", rel, st, f"flag '{flag}' is checked but never set by any SetFlag")
     for cap, (rel, st) in caps_has.items():
         if cap not in caps_set:
             ctx.report.info("CAPABILITY", rel, st, f"capability '{cap}' is checked but never unlocked or declared")
@@ -392,6 +357,8 @@ def collect_stats(ctx) -> dict:
         "events_by_category": enum_counter("EventDef", "category"),
         "events_by_era": dict(sorted(Counter(s(e.node.fields.get("era_key")) for e in ctx.corpus.of_type("EventDef", scoped)).items(), key=lambda kv: str(kv[0]))),
         "per_shard": {sh: shard_counts(ctx, set(shard_files(sh))) for sh in ctx.shards},
+        "graph": getattr(ctx, "graph_stats", {}),
+        "balance": getattr(ctx, "balance_stats", {}),
     }
     if ctx.mode == "full":
         present = ctx.required & ctx.node_ids

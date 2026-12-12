@@ -33,7 +33,7 @@
             flavor_response_key: "news_euw_war_1914_resp",
             origin_actor: "country:DEU",
             affected_actors: ["country:BEL", "country:FRA", "country:GBR", "country:AUT", "country:RUS"],
-            trigger_source: Some("evt_euw_july_crisis_1914"),
+            trigger_source: Some("evt_euw_belgium_invasion_1914"),
         ),
         NewsDispatchDef(
             id: "news_euw_armistice_1918",

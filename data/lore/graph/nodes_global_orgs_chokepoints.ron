@@ -843,7 +843,7 @@
                 EraSnapshot(era_key: "cold_war", alignment_tag: "maquiladora_freight_bridge", stability_bp: 7800, economic_weight_bp: 7400, military_weight_bp: 4800),
                 EraSnapshot(era_key: "modern_era", alignment_tag: "top_north_american_land_port", stability_bp: 7700, economic_weight_bp: 9400, military_weight_bp: 5200),
                 EraSnapshot(era_key: "near_future", alignment_tag: "automated_usmca_freight_spine", stability_bp: 7900, economic_weight_bp: 9600, military_weight_bp: 5600),
-                EraSnapshot(era_key: "endless_horizon", alignment_tag: "continental_maglev_customs_gate", stability_bp: 8200, economic_weight_bp: 9500, military_weight_bp: 5600),
+                EraSnapshot(era_key: "endless_horizon", alignment_tag: "automated_electric_freight_gate", stability_bp: 8200, economic_weight_bp: 9500, military_weight_bp: 5600),
             ],
         ),
         GraphNode(

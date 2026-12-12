@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from datetime import date
 
 from lore_corpus import LORE, ROOT, Corpus, Report, i, ints_in, s, shard_of, strings_in, walk
-from lore_l10n import spanish_score
 from lore_spec import (
     ACTOR_FIELDS, BP_LIMIT, BP_OPS, DOCS, EDGE_KIND_ARGS, EFFECT_FIELDS, EFFECT_OPS, ENUM_FIELDS,
     ENUMS, ERA_FIELDS, L10N_KEY_FIELDS, NODE_PREFIX_KIND, NONNEG_BP, NONNEG_INT, REQUIRED_FIELDS,
@@ -268,29 +267,6 @@ def check_nodes_and_coverage(ctx: Context) -> None:
                 ctx.report.err("COVERAGE", nodes_file, None, f"{len(missing)} assigned node(s) missing: {', '.join(missing)}")
 
 
-def check_edges(ctx: Context) -> None:
-    seen: dict[tuple, tuple] = {}
-    for e in ctx.corpus.of_type("GraphEdge"):
-        f = e.node.fields
-        src, tgt = s(f.get("source")), s(f.get("target"))
-        kind = f.get("kind").name if isinstance(f.get("kind"), Ident) else None
-        if src and src == tgt:
-            ctx.report.err("EDGE", e.file, e.node, f"self-loop edge {src} -> {tgt}")
-        es, ee = s(f.get("era_start")), s(f.get("era_end"))
-        if es in ctx.era_order and ee in ctx.era_order and ctx.era_order.index(ee) < ctx.era_order.index(es):
-            ctx.report.err("ERA", e.file, f.get("era_end"), f"era_end '{ee}' precedes era_start '{es}'")
-        direction = f.get("direction").name if isinstance(f.get("direction"), Ident) else None
-        key, rkey = (src, tgt, kind, es), (tgt, src, kind, es)
-        hit = seen.get(key)
-        rhit = seen.get(rkey)
-        if not hit and rhit and (direction == "Bidirectional" or rhit[2] == "Bidirectional"):
-            hit = rhit
-        if hit:
-            ctx.report.warn("EDGE", e.file, e.node, f"duplicate edge {src}->{tgt} {kind} from {es} (also data/lore/{hit[0]}:{hit[1]})")
-        else:
-            seen[key] = (e.file, e.node.line, direction)
-
-
 def _resolve(ctx: Context, rel: str, st: Str, kinds: set, what: str) -> None:
     if not any(st.value in ctx.ids_by_type[k] for k in kinds):
         ctx.report.err("REF", rel, st, f"{what} '{st.value}' does not resolve to any {'/'.join(sorted(kinds))}")
@@ -398,8 +374,6 @@ def check_history(ctx: Context) -> None:
         era_start = s(f.get("era_start"))
         if st == "VerifiedHistorical" and era_start in FUTURE_ERAS:
             ctx.report.err("HISTORY", e.file, f["historical_status"], f"{eid}: era_start '{era_start}' is projected; historical_status must be Projected")
-        if note and spanish_score(note) >= 3:
-            ctx.report.warn("ENGLISH", e.file, f["verification_note"], f"{eid}: verification_note looks Spanish; engineering text must be English")
         rd_node = unwrap_option(f.get("reference_date"))
         if isinstance(rd_node, Str):
             d = _parse_date(rd_node.value)

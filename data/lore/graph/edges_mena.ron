@@ -533,7 +533,7 @@
             historical_status: VerifiedHistorical,
             trigger_event_id: None,
             rationale_key: "edge_mena_irq_hormuz_exposure_why",
-            verification_note: "Southern Basra terminals carry the bulk of Iraqi crude exports; the Kirkuk-Ceyhan line has been largely halted since March 2023.",
+            verification_note: "Southern Basra terminals carry over 80% of Iraqi crude exports; northern Kirkuk-Ceyhan flows resumed on 2025-09-27 after the March 2023 to September 2025 halt.",
         ),
         GraphEdge(
             id: "edge_mena_are_hormuz_exposure",
@@ -674,20 +674,6 @@
             trigger_event_id: Some("evt_mena_green_march"),
             rationale_key: "edge_mena_mar_dza_rivalry_why",
             verification_note: "Sand War October 1963; land border closed since 1994; Algeria severed relations 2021-08-24.",
-        ),
-        GraphEdge(
-            id: "edge_mena_tur_grc_dispute",
-            source: "country:TUR",
-            target: "country:GRC",
-            kind: TerritorialDispute,
-            direction: Bidirectional,
-            weight_bp: 6500,
-            era_start: "cold_war",
-            era_end: None,
-            historical_status: VerifiedHistorical,
-            trigger_event_id: None,
-            rationale_key: "edge_mena_tur_grc_dispute_why",
-            verification_note: "Imia/Kardak crisis January 1996; 2020 Oruc Reis survey standoff.",
         ),
         GraphEdge(
             id: "edge_mena_tur_cyp_dispute",
@@ -1387,7 +1373,7 @@
             historical_status: Projected,
             trigger_event_id: Some("evt_mena_proj_trans_saharan_supergrid"),
             rationale_key: "edge_mena_mar_gbr_power_why",
-            verification_note: "Projected: modeled on the proposed Xlinks Morocco-UK power project.",
+            verification_note: "Projected: following the UK government's June 2025 rejection of CfD backing for Xlinks, models a revived 2040s Morocco-UK subsea HVDC link alongside continental European interconnectors.",
         ),
         GraphEdge(
             id: "edge_mena_sau_egy_grid",

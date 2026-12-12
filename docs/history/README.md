@@ -14,7 +14,8 @@
 | :--- | :--- |
 | [SCHEMA_SPEC.md](SCHEMA_SPEC.md) | Authoritative `schema_version: 1` `.ron` specification: fixed-point `bp` bounds, enum whitelists, `kuro-script` Trigger/Effect opcodes, Graph ontology, and EN/ES localization parity rules. |
 | [08-geopolitical-graph-and-ai-context.md](08-geopolitical-graph-and-ai-context.md) | Multi-hop causality ripple math, chokepoint disruption cascades, `v0.1 → v0.2 → v1.0` Off-Map promotion pipeline, and deterministic `kuro-ai` Dave Mark Utility AI (`O(N * k)`) integration. |
-| [09-verification-audit-report.md](09-verification-audit-report.md) | Final automated QA and historical-rigor verification audit covering syntax, zero-float enforcement, 283-node coverage, referential integrity, bilingual parity, and git scope safety. |
+| [09-verification-audit-report.md](09-verification-audit-report.md) | Wave 1 automated QA and historical-rigor verification audit covering syntax, zero-float enforcement, 283-node coverage, referential integrity, bilingual parity, and git scope safety. |
+| [VALIDATION_REPORT.md](VALIDATION_REPORT.md) | Final Wave 2 hardened validator gate report recording verified corpus counts, 283/283 single-component connectivity, 210/210 `kuro-ai` readiness, 19/19 chokepoint cascade coverage, and zero-error/zero-warning exit status. |
 
 ---
 
@@ -59,7 +60,7 @@ All `80` data and localization shards are registered in [`data/lore/schema_manif
 - **`data/lore/events/`** — ADR-006 declarative `EventDef` packs with multi-step `ScheduleEvent` narrative chains across all 9 territorial shards.
 - **`data/lore/decisions/`** — Strategic `DecisionDef` acts costing Political Power, Money, and Industrial Material across all 9 territorial shards.
 - **`data/lore/news/`** — Breaking world, regional, and national `NewsDispatchDef` feeds (`global_news.ron` + 9 regional news shards).
-- **`data/lore/graph/`** — `283` `GraphNode` definitions (`nodes_*.ron`), `600+` typed weighted `GraphEdge` causality records (`edges_*.ron`), and `ai_strategic_context.ron`.
+- **`data/lore/graph/`** — `283` `GraphNode` definitions (`nodes_*.ron`), `850+` typed weighted `GraphEdge` causality records (`edges_*.ron`), and `ai_strategic_context.ron`.
 - **`data/lore/localization/{en,es}/`** — Parallel English and natural Spanish string tables (`global_core.ron`, `mexico.ron`, and 8 regional shards) enforcing 100% 1:1 key parity.
 
 ---

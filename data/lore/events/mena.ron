@@ -1,4 +1,4 @@
-// MENA Historical & Projected Events (35). Owner: mena-lead.
+// MENA Historical & Projected Events (36). Owner: mena-lead.
 (
     schema_version: 1,
     region_id: "mena",
@@ -24,7 +24,7 @@
                     id: "opt_convoke_majlis",
                     label_key: "evt_mena_persian_constitutional_rev_opt_convoke_majlis_label",
                     ai_weight_bp: 7500,
-                    effects: [SetFlag("persian_majlis_decree"), AddStability(300), AddPoliticalPower(60)],
+                    effects: [SetFlag("persian_majlis_decree"), AddStability(300), AddMoney(150), AddPoliticalPower(-45)],
                     graph_ripples: [
                         EdgeDelta( source: "country:GBR", target: "country:IRN", relation: EnergyDependency, delta_bp: 300 ),
                     ],
@@ -33,7 +33,7 @@
                     id: "opt_resist_reformers",
                     label_key: "evt_mena_persian_constitutional_rev_opt_resist_reformers_label",
                     ai_weight_bp: 2500,
-                    effects: [SetFlag("persian_majlis_decree"), AddStability(-450), AddTension(250)],
+                    effects: [SetFlag("persian_majlis_decree"), AddPoliticalPower(70), AddStability(-400), AddTension(250)],
                     graph_ripples: [
                         EdgeDelta( source: "country:IRN", target: "country:RUS", relation: DiplomaticAlignment, delta_bp: 350 ),
                     ],
@@ -61,7 +61,7 @@
                     id: "opt_restore_constitution",
                     label_key: "evt_mena_young_turk_revolution_opt_restore_constitution_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("second_constitutional_era"), AddPoliticalPower(75), AddStability(200)],
+                    effects: [SetFlag("second_constitutional_era"), AddStability(250), AddMaterial(140), AddPoliticalPower(-40)],
                     graph_ripples: [
                         EdgeDelta( source: "country:TUR", target: "country:DEU", relation: DiplomaticAlignment, delta_bp: 450 ),
                     ],
@@ -70,7 +70,7 @@
                     id: "opt_crush_cup",
                     label_key: "evt_mena_young_turk_revolution_opt_crush_cup_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("second_constitutional_era"), AddStability(-550), AddTension(300)],
+                    effects: [SetFlag("second_constitutional_era"), AddPoliticalPower(65), AddMoney(180), AddStability(-450), AddTension(300)],
                     graph_ripples: [
                         EdgeDelta( source: "country:TUR", target: "country:GBR", relation: DiplomaticAlignment, delta_bp: 250 ),
                     ],
@@ -98,7 +98,7 @@
                     id: "opt_enforce_mandates",
                     label_key: "evt_mena_sykes_picot_arab_revolt_opt_enforce_mandates_label",
                     ai_weight_bp: 7000,
-                    effects: [SetFlag("sykes_picot_triggered"), SetFlag("sykes_picot_enforced"), StartSituation("sit_mena_ottoman_collapse_mandates"), ScheduleEvent(id: "evt_mena_treaty_of_lausanne", delay_days: 720)],
+                    effects: [SetFlag("sykes_picot_triggered"), SetFlag("sykes_picot_enforced"), StartSituation("sit_mena_ottoman_collapse_mandates"), AddMoney(240), AddTension(350), ScheduleEvent(id: "evt_mena_treaty_of_lausanne", delay_days: 2625)],
                     graph_ripples: [
                         EdgeDelta( source: "country:GBR", target: "country:IRQ", relation: DiplomaticAlignment, delta_bp: 600 ),
                         EdgeDelta( source: "country:FRA", target: "country:SYR", relation: DiplomaticAlignment, delta_bp: 600 ),
@@ -108,7 +108,7 @@
                     id: "opt_back_arab_kingdom",
                     label_key: "evt_mena_sykes_picot_arab_revolt_opt_back_arab_kingdom_label",
                     ai_weight_bp: 3000,
-                    effects: [SetFlag("sykes_picot_triggered"), SetFlag("arab_revolt_backed"), StartSituation("sit_mena_ottoman_collapse_mandates"), ScheduleEvent(id: "evt_mena_treaty_of_lausanne", delay_days: 720)],
+                    effects: [SetFlag("sykes_picot_triggered"), SetFlag("arab_revolt_backed"), StartSituation("sit_mena_ottoman_collapse_mandates"), AddPoliticalPower(65), AddStability(200), AddMoney(-180), ScheduleEvent(id: "evt_mena_treaty_of_lausanne", delay_days: 2625)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "country:JOR", relation: Alliance, delta_bp: 700 ),
                         EdgeDelta( source: "country:TUR", target: "country:SYR", relation: Rivalry, delta_bp: 500 ),
@@ -137,7 +137,7 @@
                     id: "opt_proclaim_republic",
                     label_key: "evt_mena_treaty_of_lausanne_opt_proclaim_republic_label",
                     ai_weight_bp: 8500,
-                    effects: [SetFlag("lausanne_signed"), AddStability(550), AddSituationProgress(id: "sit_mena_ottoman_collapse_mandates", delta_bp: 3000)],
+                    effects: [SetFlag("lausanne_signed"), AddStability(500), AddTension(-250), AddPoliticalPower(-40), AddSituationProgress(id: "sit_mena_ottoman_collapse_mandates", delta_bp: 3000)],
                     graph_ripples: [
                         EdgeDelta( source: "country:TUR", target: "chokepoint:turkish_straits", relation: ChokepointControl, delta_bp: 1200 ),
                         EdgeDelta( source: "country:TUR", target: "country:GRC", relation: TerritorialDispute, delta_bp: -500 ),
@@ -147,7 +147,7 @@
                     id: "opt_press_mosul_claim",
                     label_key: "evt_mena_treaty_of_lausanne_opt_press_mosul_claim_label",
                     ai_weight_bp: 1500,
-                    effects: [SetFlag("lausanne_signed"), AddTension(500), AddSituationProgress(id: "sit_mena_ottoman_collapse_mandates", delta_bp: 2000)],
+                    effects: [SetFlag("lausanne_signed"), AddPoliticalPower(75), AddMaterial(220), AddTension(500), AddStability(-200), AddSituationProgress(id: "sit_mena_ottoman_collapse_mandates", delta_bp: 2000)],
                     graph_ripples: [
                         EdgeDelta( source: "country:TUR", target: "country:IRQ", relation: TerritorialDispute, delta_bp: 900 ),
                         EdgeDelta( source: "country:TUR", target: "country:GBR", relation: Rivalry, delta_bp: 600 ),
@@ -214,7 +214,7 @@
                     id: "opt_1949_armistice",
                     label_key: "evt_mena_israel_independence_opt_1949_armistice_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("war_1948_fought"), StartSituation("sit_mena_arab_israeli_suez"), AddTension(900)],
+                    effects: [SetFlag("war_1948_fought"), StartSituation("sit_mena_arab_israeli_suez"), AddPoliticalPower(55), AddMaterial(160), AddTension(900)],
                     graph_ripples: [
                         EdgeDelta( source: "country:ISR", target: "country:PSX", relation: TerritorialDispute, delta_bp: 1500 ),
                         EdgeDelta( source: "country:ISR", target: "country:EGY", relation: Rivalry, delta_bp: 1200 ),
@@ -224,7 +224,7 @@
                     id: "opt_un_partition_talks",
                     label_key: "evt_mena_israel_independence_opt_un_partition_talks_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("war_1948_fought"), StartSituation("sit_mena_arab_israeli_suez"), AddTension(350)],
+                    effects: [SetFlag("war_1948_fought"), StartSituation("sit_mena_arab_israeli_suez"), AddStability(200), AddPoliticalPower(-45), AddTension(350)],
                     graph_ripples: [
                         EdgeDelta( source: "country:PSX", target: "org:un", relation: Membership, delta_bp: 500 ),
                         EdgeDelta( source: "country:ISR", target: "country:JOR", relation: DiplomaticAlignment, delta_bp: 400 ),
@@ -330,7 +330,7 @@
                     id: "opt_unef_withdrawal",
                     label_key: "evt_mena_suez_tripartite_crisis_opt_unef_withdrawal_label",
                     ai_weight_bp: 8500,
-                    effects: [SetFlag("suez_crisis_ended"), AddStability(300), AddSituationProgress(id: "sit_mena_arab_israeli_suez", delta_bp: 2000)],
+                    effects: [SetFlag("suez_crisis_ended"), AddStability(300), AddTension(-350), AddMoney(-200), AddSituationProgress(id: "sit_mena_arab_israeli_suez", delta_bp: 2000)],
                     graph_ripples: [
                         EdgeDelta( source: "country:EGY", target: "chokepoint:suez_canal", relation: ChokepointControl, delta_bp: 1000 ),
                         EdgeDelta( source: "country:EGY", target: "org:arab_league", relation: Membership, delta_bp: 700 ),
@@ -340,7 +340,7 @@
                     id: "opt_hold_canal_zone",
                     label_key: "evt_mena_suez_tripartite_crisis_opt_hold_canal_zone_label",
                     ai_weight_bp: 1500,
-                    effects: [SetFlag("suez_crisis_ended"), AddTension(900), DisruptChokepoint(id: "chokepoint:suez_canal", severity_bp: 4500, duration_days: 180)],
+                    effects: [SetFlag("suez_crisis_ended"), AddPoliticalPower(80), AddMaterial(180), AddTension(900), DisruptChokepoint(id: "chokepoint:suez_canal", severity_bp: 4500, duration_days: 180)],
                     graph_ripples: [
                         EdgeDelta( source: "country:GBR", target: "country:USA", relation: Alliance, delta_bp: -900 ),
                     ],
@@ -482,7 +482,7 @@
                     id: "opt_impose_full_embargo",
                     label_key: "evt_mena_oapec_embargo_opt_impose_full_embargo_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("oapec_embargo_done"), StartSituation("sit_mena_oil_shock_iran_revolution"), AddMoney(900), ScheduleEvent(id: "evt_mena_camp_david", delay_days: 180)],
+                    effects: [SetFlag("oapec_embargo_done"), StartSituation("sit_mena_oil_shock_iran_revolution"), AddMoney(900), AddTension(850), AddStability(-150), ScheduleEvent(id: "evt_mena_camp_david", delay_days: 1796)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "org:opec", relation: Membership, delta_bp: 900 ),
                         EdgeDelta( source: "country:JPN", target: "country:SAU", relation: EnergyDependency, delta_bp: 800 ),
@@ -492,7 +492,7 @@
                     id: "opt_calibrated_cuts",
                     label_key: "evt_mena_oapec_embargo_opt_calibrated_cuts_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("oapec_embargo_done"), StartSituation("sit_mena_oil_shock_iran_revolution"), AddMoney(450), ScheduleEvent(id: "evt_mena_camp_david", delay_days: 180)],
+                    effects: [SetFlag("oapec_embargo_done"), StartSituation("sit_mena_oil_shock_iran_revolution"), AddMoney(450), AddPoliticalPower(60), AddTension(200), ScheduleEvent(id: "evt_mena_camp_david", delay_days: 1796)],
                     graph_ripples: [
                         EdgeDelta( source: "country:USA", target: "country:SAU", relation: DiplomaticAlignment, delta_bp: 500 ),
                     ],
@@ -552,13 +552,13 @@
             weight: 55,
             is_chain_followup: true,
             news_dispatch_id: Some("news_mena_camp_david_peace"),
-            trigger: AllOf([EraIs("cold_war"), Not(HasFlag("camp_david_signed"))]),
+            trigger: AllOf([EraIs("cold_war"), Not(HasFlag("camp_david_resolved"))]),
             options: [
                 EventOption(
                     id: "opt_sign_sinai_peace",
                     label_key: "evt_mena_camp_david_opt_sign_sinai_peace_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("camp_david_signed"), AddMoney(450), AddTension(-500)],
+                    effects: [SetFlag("camp_david_resolved"), SetFlag("camp_david_signed"), AddMoney(450), AddTension(-500), AddPoliticalPower(-40)],
                     graph_ripples: [
                         EdgeDelta( source: "country:ISR", target: "country:EGY", relation: DiplomaticAlignment, delta_bp: 2000 ),
                         EdgeDelta( source: "country:USA", target: "country:EGY", relation: ArmsSupply, delta_bp: 1800 ),
@@ -568,7 +568,7 @@
                     id: "opt_insist_comprehensive_pact",
                     label_key: "evt_mena_camp_david_opt_insist_comprehensive_pact_label",
                     ai_weight_bp: 2000,
-                    effects: [AddPoliticalPower(60), AddTension(350)],
+                    effects: [SetFlag("camp_david_resolved"), AddPoliticalPower(60), AddTension(350)],
                     graph_ripples: [
                         EdgeDelta( source: "country:EGY", target: "org:arab_league", relation: Membership, delta_bp: 700 ),
                     ],
@@ -584,7 +584,7 @@
             historical_status: VerifiedHistorical,
             reference_year: 1979,
             reference_date: "1979-02-11",
-            verification_note: "Victory of the Iranian Revolution on 1979-02-11; Islamic Republic approved by referendum March 1979.",
+            verification_note: "Victory of the Iranian Revolution on 1979-02-11; Islamic Republic approved by referendum 30-31 March 1979 and proclaimed 1979-04-01.",
             actor_tags: ["country:IRN", "country:SAU", "country:IRQ", "country:BHR", "country:OMN"],
             cooldown_days: 3650,
             weight: 65,
@@ -596,7 +596,7 @@
                     id: "opt_export_revolution",
                     label_key: "evt_mena_iranian_revolution_opt_export_revolution_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("iranian_revolution_complete"), SetFlag("tehran_revolutionary_export"), AddTension(1200), ScheduleEvent(id: "evt_mena_iran_iraq_war", delay_days: 360)],
+                    effects: [SetFlag("iranian_revolution_complete"), SetFlag("tehran_revolutionary_export"), AddPoliticalPower(95), AddManpower(18000), AddStability(-250), AddTension(1200), ScheduleEvent(id: "evt_mena_iran_iraq_war", delay_days: 589)],
                     graph_ripples: [
                         EdgeDelta( source: "country:ISR", target: "country:IRN", relation: Rivalry, delta_bp: 2500 ),
                         EdgeDelta( source: "country:SAU", target: "country:IRN", relation: Rivalry, delta_bp: 1800 ),
@@ -607,7 +607,7 @@
                     id: "opt_nationalist_republic",
                     label_key: "evt_mena_iranian_revolution_opt_nationalist_republic_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("iranian_revolution_complete"), AddStability(300), ScheduleEvent(id: "evt_mena_iran_iraq_war", delay_days: 360)],
+                    effects: [SetFlag("iranian_revolution_complete"), AddStability(300), AddMoney(250), AddPoliticalPower(-45), ScheduleEvent(id: "evt_mena_iran_iraq_war", delay_days: 589)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "country:IRN", relation: Rivalry, delta_bp: 600 ),
                     ],
@@ -674,7 +674,7 @@
                     id: "opt_coalition_liberation",
                     label_key: "evt_mena_kuwait_invasion_opt_coalition_liberation_label",
                     ai_weight_bp: 8500,
-                    effects: [SetFlag("gulf_war_1991_done"), StartSituation("sit_mena_gulf_wars_arab_spring_proxies"), AddTension(1100)],
+                    effects: [SetFlag("gulf_war_1991_done"), StartSituation("sit_mena_gulf_wars_arab_spring_proxies"), AddMoney(250), AddStability(150), AddTension(1100)],
                     graph_ripples: [
                         EdgeDelta( source: "country:USA", target: "country:SAU", relation: ArmsSupply, delta_bp: 1200 ),
                         EdgeDelta( source: "country:USA", target: "country:BHR", relation: Alliance, delta_bp: 1000 ),
@@ -685,7 +685,7 @@
                     id: "opt_arab_mediation_bid",
                     label_key: "evt_mena_kuwait_invasion_opt_arab_mediation_bid_label",
                     ai_weight_bp: 1500,
-                    effects: [SetFlag("gulf_war_1991_done"), StartSituation("sit_mena_gulf_wars_arab_spring_proxies"), AddPoliticalPower(-50)],
+                    effects: [SetFlag("gulf_war_1991_done"), StartSituation("sit_mena_gulf_wars_arab_spring_proxies"), AddTension(-200), AddPoliticalPower(-50), AddStability(-250)],
                     graph_ripples: [
                         EdgeDelta( source: "country:IRQ", target: "country:KWT", relation: TerritorialDispute, delta_bp: 900 ),
                     ],
@@ -713,7 +713,7 @@
                     id: "opt_ratify_oslo",
                     label_key: "evt_mena_oslo_accords_opt_ratify_oslo_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("oslo_signed"), AddTension(-550), AddStability(250)],
+                    effects: [SetFlag("oslo_signed"), AddTension(-550), AddMoney(220), AddPoliticalPower(-55)],
                     graph_ripples: [
                         EdgeDelta( source: "country:JOR", target: "country:ISR", relation: InfrastructureLink, delta_bp: 1000 ),
                         EdgeDelta( source: "country:ISR", target: "country:PSX", relation: TerritorialDispute, delta_bp: -700 ),
@@ -723,7 +723,7 @@
                     id: "opt_reject_interim_deal",
                     label_key: "evt_mena_oslo_accords_opt_reject_interim_deal_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("oslo_signed"), AddTension(650)],
+                    effects: [SetFlag("oslo_signed"), AddPoliticalPower(75), AddMaterial(150), AddStability(-200), AddTension(650)],
                     graph_ripples: [
                         EdgeDelta( source: "country:ISR", target: "country:PSX", relation: TerritorialDispute, delta_bp: 900 ),
                     ],
@@ -751,7 +751,7 @@
                     id: "opt_federal_transition",
                     label_key: "evt_mena_iraq_invasion_2003_opt_federal_transition_label",
                     ai_weight_bp: 7500,
-                    effects: [SetFlag("iraq_2003_invaded"), AddStability(-500), AddSituationProgress(id: "sit_mena_gulf_wars_arab_spring_proxies", delta_bp: 2000)],
+                    effects: [SetFlag("iraq_2003_invaded"), AddMoney(320), AddMaterial(160), AddStability(-500), AddTension(600), AddSituationProgress(id: "sit_mena_gulf_wars_arab_spring_proxies", delta_bp: 2000)],
                     graph_ripples: [
                         EdgeDelta( source: "country:IRN", target: "country:IRQ", relation: ProxySupport, delta_bp: 1600 ),
                         EdgeDelta( source: "country:SAU", target: "country:IRN", relation: Rivalry, delta_bp: 900 ),
@@ -761,7 +761,7 @@
                     id: "opt_close_northern_front",
                     label_key: "evt_mena_iraq_invasion_2003_opt_close_northern_front_label",
                     ai_weight_bp: 2500,
-                    effects: [SetFlag("iraq_2003_invaded"), AddPoliticalPower(65), AddSituationProgress(id: "sit_mena_gulf_wars_arab_spring_proxies", delta_bp: 1500)],
+                    effects: [SetFlag("iraq_2003_invaded"), AddPoliticalPower(65), AddStability(200), AddMoney(-240), AddSituationProgress(id: "sit_mena_gulf_wars_arab_spring_proxies", delta_bp: 1500)],
                     graph_ripples: [
                         EdgeDelta( source: "country:TUR", target: "country:USA", relation: Alliance, delta_bp: -600 ),
                         EdgeDelta( source: "country:TUR", target: "country:IRQ", relation: TradeDependency, delta_bp: 500 ),
@@ -829,7 +829,7 @@
                     id: "opt_proxy_escalation",
                     label_key: "evt_mena_syrian_civil_war_opt_proxy_escalation_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("syrian_war_erupted"), AddTension(1100), AddStability(-450), ScheduleEvent(id: "evt_mena_assad_falls", delay_days: 720)],
+                    effects: [SetFlag("syrian_war_erupted"), AddPoliticalPower(55), AddMaterial(140), AddTension(1100), AddStability(-450), ScheduleEvent(id: "evt_mena_assad_falls", delay_days: 5017)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SYR", target: "country:TUR", relation: MigrationCorridor, delta_bp: 2000 ),
                         EdgeDelta( source: "country:RUS", target: "country:SYR", relation: ArmsSupply, delta_bp: 1500 ),
@@ -840,7 +840,7 @@
                     id: "opt_diplomatic_freeze",
                     label_key: "evt_mena_syrian_civil_war_opt_diplomatic_freeze_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("syrian_war_erupted"), AddTension(300), ScheduleEvent(id: "evt_mena_assad_falls", delay_days: 720)],
+                    effects: [SetFlag("syrian_war_erupted"), AddMoney(-220), AddTension(300), ScheduleEvent(id: "evt_mena_assad_falls", delay_days: 5017)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SYR", target: "org:arab_league", relation: Membership, delta_bp: 500 ),
                     ],
@@ -868,7 +868,7 @@
                     id: "opt_launch_air_campaign",
                     label_key: "evt_mena_yemen_decisive_storm_opt_launch_air_campaign_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("yemen_coalition_launched"), AddMoney(-350), AddTension(800)],
+                    effects: [SetFlag("yemen_coalition_launched"), AddPoliticalPower(65), AddMaterial(140), AddMoney(-350), AddTension(800)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "country:ARE", relation: Alliance, delta_bp: 900 ),
                         EdgeDelta( source: "country:IRN", target: "country:YEM", relation: ProxySupport, delta_bp: 1400 ),
@@ -878,7 +878,7 @@
                     id: "opt_muscat_truce_track",
                     label_key: "evt_mena_yemen_decisive_storm_opt_muscat_truce_track_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("yemen_coalition_launched"), AddTension(-200), AddPoliticalPower(45)],
+                    effects: [SetFlag("yemen_coalition_launched"), AddMoney(180), AddTension(-200), AddPoliticalPower(-45), AddStability(-150)],
                     graph_ripples: [
                         EdgeDelta( source: "country:OMN", target: "country:YEM", relation: DiplomaticAlignment, delta_bp: 600 ),
                     ],
@@ -938,13 +938,13 @@
             weight: 55,
             is_chain_followup: false,
             news_dispatch_id: Some("news_mena_abraham_accords_signed"),
-            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2020-09-15"), Not(HasFlag("abraham_accords_signed"))]),
+            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2020-09-15"), Not(HasFlag("abraham_accords_resolved"))]),
             options: [
                 EventOption(
                     id: "opt_normalize_and_integrate",
                     label_key: "evt_mena_abraham_accords_opt_normalize_and_integrate_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("abraham_accords_signed"), AddMoney(320), AddTension(-250)],
+                    effects: [SetFlag("abraham_accords_resolved"), SetFlag("abraham_accords_signed"), AddMoney(320), AddTension(-250), AddPoliticalPower(-30)],
                     graph_ripples: [
                         EdgeDelta( source: "country:ISR", target: "country:ARE", relation: DiplomaticAlignment, delta_bp: 1800 ),
                         EdgeDelta( source: "country:ISR", target: "country:MAR", relation: DiplomaticAlignment, delta_bp: 1500 ),
@@ -954,7 +954,7 @@
                     id: "opt_link_to_palestine",
                     label_key: "evt_mena_abraham_accords_opt_link_to_palestine_label",
                     ai_weight_bp: 2000,
-                    effects: [AddPoliticalPower(70), AddTension(-100)],
+                    effects: [SetFlag("abraham_accords_resolved"), AddPoliticalPower(70), AddMoney(-120), AddTension(-100)],
                     graph_ripples: [
                         EdgeDelta( source: "country:PSX", target: "org:arab_league", relation: Membership, delta_bp: 600 ),
                     ],
@@ -976,13 +976,13 @@
             weight: 55,
             is_chain_followup: false,
             news_dispatch_id: Some("news_mena_beijing_saudi_iran"),
-            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2023-03-10"), Not(HasFlag("beijing_detente_active"))]),
+            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2023-03-10"), Not(HasFlag("beijing_rapprochement_resolved"))]),
             options: [
                 EventOption(
                     id: "opt_reopen_embassies",
                     label_key: "evt_mena_beijing_rapprochement_opt_reopen_embassies_label",
                     ai_weight_bp: 8500,
-                    effects: [SetFlag("beijing_detente_active"), AddTension(-500), AddStability(250)],
+                    effects: [SetFlag("beijing_rapprochement_resolved"), SetFlag("beijing_detente_active"), AddTension(-500), AddStability(250), AddPoliticalPower(-45)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "country:IRN", relation: Rivalry, delta_bp: -1200 ),
                         EdgeDelta( source: "country:CHN", target: "country:SAU", relation: DiplomaticAlignment, delta_bp: 900 ),
@@ -992,7 +992,7 @@
                     id: "opt_maintain_containment",
                     label_key: "evt_mena_beijing_rapprochement_opt_maintain_containment_label",
                     ai_weight_bp: 1500,
-                    effects: [AddTension(400)],
+                    effects: [SetFlag("beijing_rapprochement_resolved"), AddPoliticalPower(65), AddMaterial(160), AddMoney(-180), AddTension(400)],
                     graph_ripples: [
                         EdgeDelta( source: "country:USA", target: "country:SAU", relation: ArmsSupply, delta_bp: 600 ),
                     ],
@@ -1058,7 +1058,7 @@
                     id: "opt_maritime_defense_coalition",
                     label_key: "evt_mena_red_sea_shipping_crisis_opt_maritime_defense_coalition_label",
                     ai_weight_bp: 7500,
-                    effects: [SetFlag("red_sea_crisis_active"), StartSituation("sit_mena_red_sea_hormuz_chokepoints"), DisruptChokepoint(id: "chokepoint:bab_el_mandeb", severity_bp: 4200, duration_days: 365), ScheduleEvent(id: "evt_mena_twelve_day_war", delay_days: 180)],
+                    effects: [SetFlag("red_sea_crisis_active"), StartSituation("sit_mena_red_sea_hormuz_chokepoints"), AddMoney(-200), AddStability(150), DisruptChokepoint(id: "chokepoint:bab_el_mandeb", severity_bp: 4200, duration_days: 365), ScheduleEvent(id: "evt_mena_twelve_day_war", delay_days: 572)],
                     graph_ripples: [
                         EdgeDelta( source: "country:EGY", target: "chokepoint:bab_el_mandeb", relation: ChokepointExposure, delta_bp: 1200 ),
                         EdgeDelta( source: "country:YEM", target: "chokepoint:bab_el_mandeb", relation: ChokepointControl, delta_bp: 900 ),
@@ -1068,7 +1068,7 @@
                     id: "opt_escalate_coastal_strikes",
                     label_key: "evt_mena_red_sea_shipping_crisis_opt_escalate_coastal_strikes_label",
                     ai_weight_bp: 2500,
-                    effects: [SetFlag("red_sea_crisis_active"), StartSituation("sit_mena_red_sea_hormuz_chokepoints"), AddTension(900), ScheduleEvent(id: "evt_mena_twelve_day_war", delay_days: 180)],
+                    effects: [SetFlag("red_sea_crisis_active"), StartSituation("sit_mena_red_sea_hormuz_chokepoints"), AddPoliticalPower(55), AddMaterial(-140), AddTension(900), ScheduleEvent(id: "evt_mena_twelve_day_war", delay_days: 572)],
                     graph_ripples: [
                         EdgeDelta( source: "country:IRN", target: "country:YEM", relation: ProxySupport, delta_bp: 800 ),
                     ],
@@ -1135,7 +1135,7 @@
                     id: "opt_doha_washington_ceasefire",
                     label_key: "evt_mena_twelve_day_war_opt_doha_washington_ceasefire_label",
                     ai_weight_bp: 8500,
-                    effects: [SetFlag("twelve_day_war_ended"), AddTension(800), AddSituationProgress(id: "sit_mena_red_sea_hormuz_chokepoints", delta_bp: 2500)],
+                    effects: [SetFlag("twelve_day_war_ended"), AddStability(200), AddPoliticalPower(-50), AddTension(800), AddSituationProgress(id: "sit_mena_red_sea_hormuz_chokepoints", delta_bp: 2500)],
                     graph_ripples: [
                         EdgeDelta( source: "country:ISR", target: "country:IRN", relation: Rivalry, delta_bp: 1500 ),
                         EdgeDelta( source: "country:USA", target: "country:QAT", relation: Alliance, delta_bp: 600 ),
@@ -1145,7 +1145,7 @@
                     id: "opt_close_hormuz_retaliation",
                     label_key: "evt_mena_twelve_day_war_opt_close_hormuz_retaliation_label",
                     ai_weight_bp: 1500,
-                    effects: [SetFlag("twelve_day_war_ended"), AddTension(1800), DisruptChokepoint(id: "chokepoint:strait_of_hormuz", severity_bp: 5500, duration_days: 120)],
+                    effects: [SetFlag("twelve_day_war_ended"), AddPoliticalPower(80), AddMoney(260), AddTension(1800), DisruptChokepoint(id: "chokepoint:strait_of_hormuz", severity_bp: 5500, duration_days: 120)],
                     graph_ripples: [
                         EdgeDelta( source: "country:IRN", target: "chokepoint:strait_of_hormuz", relation: ChokepointControl, delta_bp: 1000 ),
                     ],
@@ -1173,7 +1173,7 @@
                     id: "opt_accelerate_diversification",
                     label_key: "evt_mena_proj_oil_demand_plateau_opt_accelerate_diversification_label",
                     ai_weight_bp: 7500,
-                    effects: [SetFlag("proj_oil_plateau_hit"), StartSituation("sit_mena_proj_post_oil_water_heat"), AddMoney(-250), AddMaterial(240), ScheduleEvent(id: "evt_mena_proj_trans_saharan_supergrid", delay_days: 365)],
+                    effects: [SetFlag("proj_oil_plateau_hit"), StartSituation("sit_mena_proj_post_oil_water_heat"), AddMoney(-250), AddMaterial(240), ScheduleEvent(id: "evt_mena_proj_trans_saharan_supergrid", delay_days: 5272)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "org:brics", relation: EraTransition, delta_bp: 1200 ),
                         EdgeDelta( source: "country:CHN", target: "country:SAU", relation: EnergyDependency, delta_bp: -800 ),
@@ -1183,7 +1183,7 @@
                     id: "opt_defend_market_share",
                     label_key: "evt_mena_proj_oil_demand_plateau_opt_defend_market_share_label",
                     ai_weight_bp: 2500,
-                    effects: [SetFlag("proj_oil_plateau_hit"), StartSituation("sit_mena_proj_post_oil_water_heat"), AddMoney(180), AddStability(-300), ScheduleEvent(id: "evt_mena_proj_trans_saharan_supergrid", delay_days: 365)],
+                    effects: [SetFlag("proj_oil_plateau_hit"), StartSituation("sit_mena_proj_post_oil_water_heat"), AddMoney(180), AddStability(-300), ScheduleEvent(id: "evt_mena_proj_trans_saharan_supergrid", delay_days: 5272)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "org:opec", relation: Membership, delta_bp: -700 ),
                     ],
@@ -1211,7 +1211,7 @@
                     id: "opt_ratify_corridor",
                     label_key: "evt_mena_proj_red_sea_maritime_compact_opt_ratify_corridor_label",
                     ai_weight_bp: 7500,
-                    effects: [SetFlag("proj_maritime_compact_done"), SetFlag("red_sea_compact_ratified"), AddTension(-550), AddMoney(320)],
+                    effects: [SetFlag("proj_maritime_compact_done"), SetFlag("red_sea_compact_ratified"), AddTension(-550), AddMoney(320), AddPoliticalPower(-50), AddMaterial(-100)],
                     graph_ripples: [
                         EdgeDelta( source: "country:ARE", target: "country:IND", relation: InfrastructureLink, delta_bp: 1200 ),
                         EdgeDelta( source: "country:SAU", target: "country:IRN", relation: DiplomaticAlignment, delta_bp: 700 ),
@@ -1221,7 +1221,7 @@
                     id: "opt_unilateral_deterrence",
                     label_key: "evt_mena_proj_red_sea_maritime_compact_opt_unilateral_deterrence_label",
                     ai_weight_bp: 2500,
-                    effects: [SetFlag("proj_maritime_compact_done"), AddTension(250)],
+                    effects: [SetFlag("proj_maritime_compact_done"), AddPoliticalPower(65), AddMaterial(150), AddMoney(-200), AddTension(250)],
                     graph_ripples: [
                         EdgeDelta( source: "country:EGY", target: "chokepoint:bab_el_mandeb", relation: ChokepointExposure, delta_bp: 500 ),
                     ],
@@ -1237,7 +1237,7 @@
             historical_status: Projected,
             reference_year: 2048,
             reference_date: "2048-09-15",
-            verification_note: "Projected: extrapolated from Morocco-UK subsea cable proposals, EU Med-grid plans, and Saudi-Egypt HVDC interconnector.",
+            verification_note: "Projected: grounded in EU-Maghreb Med-grid plans, continental European HVDC cables following the UK's June 2025 Xlinks CfD rejection (with a revived 2040s UK link), and the Saudi-Egypt HVDC interconnector.",
             actor_tags: ["country:MAR", "country:DZA", "country:TUN", "country:LBY", "country:EGY", "country:SAU"],
             cooldown_days: 3650,
             weight: 55,
@@ -1249,9 +1249,10 @@
                     id: "opt_integrate_continental_grid",
                     label_key: "evt_mena_proj_trans_saharan_supergrid_opt_integrate_continental_grid_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("proj_supergrid_online"), AddMoney(520), AddSituationProgress(id: "sit_mena_proj_post_oil_water_heat", delta_bp: 2200), ScheduleEvent(id: "evt_mena_proj_post_carbon_water_compact", delay_days: 540)],
+                    effects: [SetFlag("proj_supergrid_online"), AddMoney(520), AddPoliticalPower(-40), AddSituationProgress(id: "sit_mena_proj_post_oil_water_heat", delta_bp: 2200), ScheduleEvent(id: "evt_mena_proj_post_carbon_water_compact", delay_days: 23196)],
                     graph_ripples: [
                         EdgeDelta( source: "country:MAR", target: "country:GBR", relation: InfrastructureLink, delta_bp: 1400 ),
+                        EdgeDelta( source: "country:MAR", target: "org:eu", relation: InfrastructureLink, delta_bp: 1100 ),
                         EdgeDelta( source: "country:SAU", target: "country:EGY", relation: InfrastructureLink, delta_bp: 1100 ),
                     ],
                 ),
@@ -1259,7 +1260,7 @@
                     id: "opt_national_green_islands",
                     label_key: "evt_mena_proj_trans_saharan_supergrid_opt_national_green_islands_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("proj_supergrid_online"), AddStability(300), ScheduleEvent(id: "evt_mena_proj_post_carbon_water_compact", delay_days: 540)],
+                    effects: [SetFlag("proj_supergrid_online"), AddStability(300), AddPoliticalPower(45), AddMoney(-160), ScheduleEvent(id: "evt_mena_proj_post_carbon_water_compact", delay_days: 23196)],
                     graph_ripples: [
                         EdgeDelta( source: "country:DZA", target: "country:ITA", relation: EnergyDependency, delta_bp: -500 ),
                     ],
@@ -1287,7 +1288,7 @@
                     id: "opt_emergency_desal_pool",
                     label_key: "evt_mena_proj_wet_bulb_aquifer_crisis_opt_emergency_desal_pool_label",
                     ai_weight_bp: 7500,
-                    effects: [SetFlag("proj_water_crisis_handled"), SetFlag("mena_desal_grid_built"), AddMoney(-450), AddStability(250)],
+                    effects: [SetFlag("proj_water_crisis_handled"), SetFlag("mena_desal_grid_built"), AddMoney(-450), AddMaterial(-120), AddStability(300), AddTension(-250)],
                     graph_ripples: [
                         EdgeDelta( source: "country:EGY", target: "country:ETH", relation: Rivalry, delta_bp: -800 ),
                         EdgeDelta( source: "country:JOR", target: "country:ISR", relation: InfrastructureLink, delta_bp: 900 ),
@@ -1297,7 +1298,7 @@
                     id: "opt_hoard_upstream_flows",
                     label_key: "evt_mena_proj_wet_bulb_aquifer_crisis_opt_hoard_upstream_flows_label",
                     ai_weight_bp: 2500,
-                    effects: [SetFlag("proj_water_crisis_handled"), AddTension(900), AddStability(-400)],
+                    effects: [SetFlag("proj_water_crisis_handled"), AddMoney(240), AddPoliticalPower(55), AddTension(900), AddStability(-400)],
                     graph_ripples: [
                         EdgeDelta( source: "country:EGY", target: "country:ETH", relation: Rivalry, delta_bp: 1200 ),
                         EdgeDelta( source: "country:IRQ", target: "country:TUR", relation: Rivalry, delta_bp: 1000 ),
@@ -1314,7 +1315,7 @@
             historical_status: Projected,
             reference_year: 2112,
             reference_date: "2112-03-20",
-            verification_note: "Projected: 22nd-century endless_horizon extrapolation of MENA hydrological governance and solar-desalination economics.",
+            verification_note: "Projected: 22nd-century endless_horizon extrapolation of MENA hydrological governance and solar-nuclear desalination economics.",
             actor_tags: ["country:EGY", "country:SAU", "country:ARE", "country:ISR", "country:JOR", "country:IRQ", "country:TUR", "country:IRN", "country:MAR"],
             cooldown_days: 3650,
             weight: 55,
@@ -1326,7 +1327,7 @@
                     id: "opt_ratify_basin_authority",
                     label_key: "evt_mena_proj_post_carbon_water_compact_opt_ratify_basin_authority_label",
                     ai_weight_bp: 8000,
-                    effects: [SetFlag("proj_continental_water_compact"), UnlockCapability("cap_solar_desalination"), AddStability(600), AddTension(-600)],
+                    effects: [SetFlag("proj_continental_water_compact"), UnlockCapability("cap_solar_desalination"), AddStability(600), AddTension(-600), AddMoney(-300)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "country:EGY", relation: InfrastructureLink, delta_bp: 1200 ),
                         EdgeDelta( source: "country:MAR", target: "country:DZA", relation: Rivalry, delta_bp: -1500 ),
@@ -1337,9 +1338,49 @@
                     id: "opt_sovereign_hydro_fortresses",
                     label_key: "evt_mena_proj_post_carbon_water_compact_opt_sovereign_hydro_fortresses_label",
                     ai_weight_bp: 2000,
-                    effects: [SetFlag("proj_continental_water_compact"), AddMoney(420), AddTension(350)],
+                    effects: [SetFlag("proj_continental_water_compact"), AddMoney(420), AddPoliticalPower(55), AddTension(350)],
                     graph_ripples: [
                         EdgeDelta( source: "country:SAU", target: "country:IRN", relation: Rivalry, delta_bp: 500 ),
+                    ],
+                ),
+            ],
+        ),
+        EventDef(
+            id: "evt_mena_proj_red_sea_med_hydrogen_corridor",
+            title_key: "evt_mena_proj_red_sea_med_hydrogen_corridor_title",
+            desc_key: "evt_mena_proj_red_sea_med_hydrogen_corridor_desc",
+            era_key: "endless_horizon",
+            category: Infrastructure,
+            historical_status: Projected,
+            reference_year: 2128,
+            reference_date: "2128-06-15",
+            verification_note: "Projected: 22nd-century endless_horizon extrapolation of Gulf, Red Sea, and Maghreb green-hydrogen and ammonia export corridors connecting into European and Asian industrial grids.",
+            actor_tags: ["country:SAU", "country:OMN", "country:EGY", "country:ARE", "country:MAR", "country:QAT", "country:JOR", "country:TUR"],
+            cooldown_days: 3650,
+            weight: 55,
+            is_chain_followup: false,
+            news_dispatch_id: Some("news_mena_proj_hydrogen_corridor"),
+            trigger: AllOf([EraIs("endless_horizon"), DateAtLeast("2128-01-01"), Not(HasFlag("proj_hydrogen_corridor_resolved"))]),
+            options: [
+                EventOption(
+                    id: "opt_pool_corridor_clearinghouse",
+                    label_key: "evt_mena_proj_red_sea_med_hydrogen_corridor_opt_pool_corridor_clearinghouse_label",
+                    ai_weight_bp: 6500,
+                    effects: [SetFlag("proj_hydrogen_corridor_resolved"), AddMoney(450), AddTension(-400), AddPoliticalPower(-55), AddMaterial(-120)],
+                    graph_ripples: [
+                        EdgeDelta( source: "country:SAU", target: "country:EGY", relation: InfrastructureLink, delta_bp: 1000 ),
+                        EdgeDelta( source: "country:ARE", target: "country:IND", relation: InfrastructureLink, delta_bp: 800 ),
+                        EdgeDelta( source: "country:EGY", target: "chokepoint:suez_canal", relation: ChokepointControl, delta_bp: 600 ),
+                    ],
+                ),
+                EventOption(
+                    id: "opt_bilateral_port_monopolies",
+                    label_key: "evt_mena_proj_red_sea_med_hydrogen_corridor_opt_bilateral_port_monopolies_label",
+                    ai_weight_bp: 3500,
+                    effects: [SetFlag("proj_hydrogen_corridor_resolved"), AddPoliticalPower(70), AddMaterial(160), AddMoney(-180), AddTension(450)],
+                    graph_ripples: [
+                        EdgeDelta( source: "country:OMN", target: "chokepoint:strait_of_hormuz", relation: ChokepointControl, delta_bp: 700 ),
+                        EdgeDelta( source: "country:SAU", target: "country:ARE", relation: Rivalry, delta_bp: 600 ),
                     ],
                 ),
             ],

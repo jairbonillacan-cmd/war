@@ -267,7 +267,7 @@
             category: Social,
             historical_status: VerifiedHistorical,
             reference_year: 1936,
-            verification_note: "President Lazaro Cardenas distributed roughly 18-20 million hectares (1934-1940), notably La Laguna cotton estates in October 1936.",
+            verification_note: "President Lazaro Cardenas distributed roughly 18-20 million hectares (1934-1940), including La Laguna cotton estates in October 1936.",
             actor_tags: ["country:MEX", "bloc:bloc_north", "bloc:bloc_central_highlands", "state:state_coahuila", "state:state_morelos"],
             cost_pp: 70,
             cost_money: 260,

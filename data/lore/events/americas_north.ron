@@ -63,10 +63,10 @@
             verification_note: "Panama Canal officially opened to maritime traffic on 1914-08-15 with the transit of SS Ancon.",
             actor_tags: ["country:USA", "country:PAN"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_canal_opens"),
-            trigger: HasFlag("canal_treaty_1903_signed"),
+            trigger: AllOf([HasFlag("canal_treaty_1903_signed"), Not(HasFlag("panama_canal_open"))]),
             options: [
                 EventOption(
                     id: "opt_two_ocean_fleet",
@@ -119,6 +119,8 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetFlag("haiti_1915_occupation"),
+                        AddMoney(250),
+                        AddMaterial(80),
                         AddStability(-350),
                         AddTension(300),
                     ],
@@ -133,7 +135,9 @@
                     effects: [
                         SetFlag("haiti_1915_occupation"),
                         AddPoliticalPower(-40),
-                        AddStability(150),
+                        AddMoney(-100),
+                        AddStability(200),
+                        AddTension(-150),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:HTI", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 400),
@@ -185,6 +189,54 @@
             ],
         ),
         EventDef(
+            id: "evt_an_statute_of_westminster",
+            title_key: "an_evt_an_statute_of_westminster_title",
+            desc_key: "an_evt_an_statute_of_westminster_desc",
+            era_key: "total_war",
+            category: Political,
+            historical_status: VerifiedHistorical,
+            reference_year: 1931,
+            reference_date: "1931-12-11",
+            verification_note: "Statute of Westminster enacted 1931-12-11 by the UK Parliament, codifying Canadian legislative independence.",
+            actor_tags: ["country:CAN", "country:GBR"],
+            cooldown_days: 3650,
+            weight: 45,
+            is_chain_followup: false,
+            news_dispatch_id: None,
+            trigger: AllOf([EraIs("total_war"), DateAtLeast("1931-12-01"), Not(HasFlag("statute_westminster_1931"))]),
+            options: [
+                EventOption(
+                    id: "opt_assert_dominion_autonomy",
+                    label_key: "an_evt_an_statute_of_westminster_opt_assert_dominion_autonomy",
+                    ai_weight_bp: 8200,
+                    effects: [
+                        SetFlag("statute_westminster_1931"),
+                        AddPoliticalPower(70),
+                        AddStability(300),
+                        AddMoney(-100),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:CAN", target: "org:commonwealth", relation: Membership, delta_bp: 400),
+                    ],
+                ),
+                EventOption(
+                    id: "opt_imperial_preference_bloc",
+                    label_key: "an_evt_an_statute_of_westminster_opt_imperial_preference_bloc",
+                    ai_weight_bp: 1800,
+                    effects: [
+                        SetFlag("statute_westminster_1931"),
+                        AddMoney(300),
+                        AddMaterial(120),
+                        AddPoliticalPower(-40),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:CAN", target: "org:commonwealth", relation: Membership, delta_bp: 700),
+                        EdgeDelta(source: "country:USA", target: "country:CAN", relation: TradeDependency, delta_bp: -400),
+                    ],
+                ),
+            ],
+        ),
+        EventDef(
             id: "evt_an_ogdensburg_agreement",
             title_key: "an_evt_an_ogdensburg_agreement_title",
             desc_key: "an_evt_an_ogdensburg_agreement_desc",
@@ -229,6 +281,56 @@
             ],
         ),
         EventDef(
+            id: "evt_an_destroyers_for_bases",
+            title_key: "an_evt_an_destroyers_for_bases_title",
+            desc_key: "an_evt_an_destroyers_for_bases_desc",
+            era_key: "total_war",
+            category: Military,
+            historical_status: VerifiedHistorical,
+            reference_year: 1940,
+            reference_date: "1940-09-02",
+            verification_note: "US-UK Destroyers-for-Bases Agreement signed 1940-09-02, trading 50 destroyers for 99-year leases including bases in the Bahamas, Jamaica, Antigua, Saint Lucia, and Trinidad.",
+            actor_tags: ["country:USA", "country:GBR", "country:BHS", "country:JAM", "country:TTO", "country:ATG", "country:LCA"],
+            cooldown_days: 3650,
+            weight: 45,
+            is_chain_followup: false,
+            news_dispatch_id: None,
+            trigger: AllOf([EraIs("total_war"), DateAtLeast("1940-09-01"), Not(HasFlag("destroyers_for_bases_1940"))]),
+            options: [
+                EventOption(
+                    id: "opt_sign_base_leases",
+                    label_key: "an_evt_an_destroyers_for_bases_opt_sign_base_leases",
+                    ai_weight_bp: 8500,
+                    effects: [
+                        SetFlag("destroyers_for_bases_1940"),
+                        AddMaterial(-180),
+                        AddTension(400),
+                        AddStability(250),
+                        AddPoliticalPower(60),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:USA", target: "country:GBR", relation: Alliance, delta_bp: 1200),
+                        EdgeDelta(source: "country:BHS", target: "country:USA", relation: TradeDependency, delta_bp: 500),
+                    ],
+                ),
+                EventOption(
+                    id: "opt_cash_and_carry_only",
+                    label_key: "an_evt_an_destroyers_for_bases_opt_cash_and_carry_only",
+                    ai_weight_bp: 1500,
+                    effects: [
+                        SetFlag("destroyers_for_bases_1940"),
+                        AddMoney(350),
+                        AddMaterial(150),
+                        AddTension(-250),
+                        AddPoliticalPower(-50),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:USA", target: "country:GBR", relation: Alliance, delta_bp: -500),
+                    ],
+                ),
+            ],
+        ),
+        EventDef(
             id: "evt_an_greenland_defense_1941",
             title_key: "an_evt_an_greenland_defense_1941_title",
             desc_key: "an_evt_an_greenland_defense_1941_desc",
@@ -248,9 +350,12 @@
                 EventOption(
                     id: "opt_build_airfields",
                     label_key: "an_evt_an_greenland_defense_1941_opt_build_airfields",
-                    ai_weight_bp: 9000,
+                    ai_weight_bp: 8500,
                     effects: [
                         SetFlag("greenland_defense_pact_1941"),
+                        AddMoney(-250),
+                        AddMaterial(180),
+                        AddTension(150),
                         StartSituation("sit_an_arctic_greenland_nw_passage"),
                         ScheduleEvent(id: "evt_an_thule_base_1951", delay_days: 3670),
                     ],
@@ -261,9 +366,12 @@
                 EventOption(
                     id: "opt_canadian_trusteeship",
                     label_key: "an_evt_an_greenland_defense_1941_opt_canadian_trusteeship",
-                    ai_weight_bp: 1000,
+                    ai_weight_bp: 1500,
                     effects: [
                         SetFlag("greenland_defense_pact_1941"),
+                        AddPoliticalPower(-35),
+                        AddStability(250),
+                        AddMoney(-100),
                         StartSituation("sit_an_arctic_greenland_nw_passage"),
                         ScheduleEvent(id: "evt_an_thule_base_1951", delay_days: 3670),
                     ],
@@ -288,13 +396,14 @@
             weight: 45,
             is_chain_followup: false,
             news_dispatch_id: None,
-            trigger: AllOf([EraIs("cold_war"), DateAtLeast("1948-12-01"), Not(HasFlag("costa_rica_army_abolished"))]),
+            trigger: AllOf([EraIs("cold_war"), DateAtLeast("1948-12-01"), Not(HasFlag("costa_rica_army_decided"))]),
             options: [
                 EventOption(
                     id: "opt_abolish_army",
                     label_key: "an_evt_an_costa_rica_no_army_opt_abolish_army",
                     ai_weight_bp: 9000,
                     effects: [
+                        SetFlag("costa_rica_army_decided"),
                         SetFlag("costa_rica_army_abolished"),
                         AddStability(700),
                         AddMoney(150),
@@ -308,6 +417,7 @@
                     label_key: "an_evt_an_costa_rica_no_army_opt_keep_guard",
                     ai_weight_bp: 1000,
                     effects: [
+                        SetFlag("costa_rica_army_decided"),
                         AddStability(-200),
                         AddMaterial(80),
                     ],
@@ -327,10 +437,10 @@
             verification_note: "Defense of Greenland Agreement signed 1951-04-27; Thule Air Base (renamed Pituffik Space Base in 2023) built in northwestern Greenland.",
             actor_tags: ["country:USA", "country:GRL", "country:DNK"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_thule_base"),
-            trigger: HasFlag("greenland_defense_pact_1941"),
+            trigger: AllOf([HasFlag("greenland_defense_pact_1941"), Not(HasFlag("thule_base_operational"))]),
             options: [
                 EventOption(
                     id: "opt_build_thule",
@@ -385,6 +495,8 @@
                     effects: [
                         SetFlag("guatemala_1954_coup"),
                         StartSituation("sit_an_central_america_wars_migration"),
+                        AddMoney(220),
+                        AddPoliticalPower(50),
                         AddStability(-600),
                         AddTension(450),
                     ],
@@ -399,7 +511,9 @@
                     effects: [
                         SetFlag("guatemala_1954_coup"),
                         AddStability(300),
-                        AddMoney(-150),
+                        AddMoney(-200),
+                        AddPoliticalPower(-45),
+                        AddTension(-200),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:USA", target: "country:GTM", relation: DiplomaticAlignment, delta_bp: 700),
@@ -432,6 +546,9 @@
                         SetFlag("cuban_revolution_triumph"),
                         StartSituation("sit_an_cuban_missile_caribbean_cw"),
                         ScheduleEvent(id: "evt_an_bay_of_pigs", delay_days: 837),
+                        AddMaterial(240),
+                        AddPoliticalPower(70),
+                        AddStability(-200),
                         AddTension(600),
                     ],
                     graph_ripples: [
@@ -447,6 +564,7 @@
                         SetFlag("cuban_revolution_triumph"),
                         AddStability(250),
                         AddMoney(200),
+                        AddPoliticalPower(-40),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:USA", target: "country:CUB", relation: Rivalry, delta_bp: 500),
@@ -466,18 +584,21 @@
             verification_note: "Bay of Pigs Invasion took place 1961-04-17 to 1961-04-20; ended in decisive Cuban victory.",
             actor_tags: ["country:USA", "country:CUB"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_bay_of_pigs"),
-            trigger: HasFlag("cuban_revolution_triumph"),
+            trigger: AllOf([HasFlag("cuban_revolution_triumph"), Not(HasFlag("bay_of_pigs_fired"))]),
             options: [
                 EventOption(
                     id: "opt_accept_defeat",
                     label_key: "an_evt_an_bay_of_pigs_opt_accept_defeat",
                     ai_weight_bp: 8500,
                     effects: [
+                        SetFlag("bay_of_pigs_fired"),
                         SetFlag("bay_of_pigs_failed"),
-                        AddTension(550),
+                        AddPoliticalPower(-60),
+                        AddStability(150),
+                        AddTension(350),
                         ScheduleEvent(id: "evt_an_missile_crisis", delay_days: 547),
                     ],
                     graph_ripples: [
@@ -490,7 +611,11 @@
                     label_key: "an_evt_an_bay_of_pigs_opt_escalate_aircover",
                     ai_weight_bp: 1500,
                     effects: [
+                        SetFlag("bay_of_pigs_fired"),
                         SetFlag("bay_of_pigs_escalated"),
+                        AddPoliticalPower(60),
+                        AddMaterial(-200),
+                        AddStability(-350),
                         AddTension(1200),
                         ScheduleEvent(id: "evt_an_missile_crisis", delay_days: 365),
                     ],
@@ -512,17 +637,19 @@
             verification_note: "Cuban Missile Crisis ran 1962-10-16 to 1962-10-28; resolved by Soviet withdrawal, US non-invasion pledge, and secret Jupiter withdrawal from Turkey.",
             actor_tags: ["country:USA", "country:CUB", "country:RUS"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_missile_crisis"),
-            trigger: AnyOf([HasFlag("bay_of_pigs_failed"), HasFlag("bay_of_pigs_escalated")]),
+            trigger: AllOf([AnyOf([HasFlag("bay_of_pigs_failed"), HasFlag("bay_of_pigs_escalated")]), Not(HasFlag("missile_crisis_fired"))]),
             options: [
                 EventOption(
                     id: "opt_quarantine_deal",
                     label_key: "an_evt_an_missile_crisis_opt_quarantine_deal",
                     ai_weight_bp: 8800,
                     effects: [
+                        SetFlag("missile_crisis_fired"),
                         SetFlag("missile_crisis_averted"),
+                        AddPoliticalPower(-50),
                         AddTension(-900),
                         AddStability(400),
                         AddSituationProgress(id: "sit_an_cuban_missile_caribbean_cw", delta_bp: 2500),
@@ -537,7 +664,10 @@
                     label_key: "an_evt_an_missile_crisis_opt_airstrike_invasion",
                     ai_weight_bp: 1200,
                     effects: [
+                        SetFlag("missile_crisis_fired"),
                         SetFlag("caribbean_nuclear_brink"),
+                        AddPoliticalPower(90),
+                        AddMaterial(300),
                         AddTension(2500),
                         AddStability(-1200),
                     ],
@@ -571,8 +701,9 @@
                     ai_weight_bp: 8000,
                     effects: [
                         SetFlag("football_war_fought"),
-                        AddStability(-300),
-                        AddTension(-200),
+                        AddPoliticalPower(-40),
+                        AddStability(-200),
+                        AddTension(-250),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:SLV", target: "country:HND", relation: TerritorialDispute, delta_bp: 900),
@@ -584,7 +715,9 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("football_war_fought"),
-                        AddStability(-600),
+                        AddPoliticalPower(65),
+                        AddMaterial(120),
+                        AddStability(-550),
                         AddTension(600),
                     ],
                     graph_ripples: [
@@ -602,8 +735,8 @@
             historical_status: VerifiedHistorical,
             reference_year: 1973,
             reference_date: "1973-07-04",
-            verification_note: "Treaty of Chaguaramas signed 1973-07-04 in Trinidad and Tobago; entered into force 1973-08-01.",
-            actor_tags: ["country:TTO", "country:JAM", "country:BRB", "country:BLZ", "country:BHS"],
+            verification_note: "Treaty of Chaguaramas signed 1973-07-04 in Trinidad and Tobago by Barbados, Guyana, Jamaica, and Trinidad and Tobago; entered into force 1973-08-01.",
+            actor_tags: ["country:TTO", "country:JAM", "country:BRB", "country:GUY"],
             cooldown_days: 3650,
             weight: 45,
             is_chain_followup: false,
@@ -651,15 +784,19 @@
             weight: 45,
             is_chain_followup: false,
             news_dispatch_id: Some("news_an_torrijos_carter"),
-            trigger: AllOf([EraIs("cold_war"), DateAtLeast("1977-09-01"), Not(HasFlag("torrijos_carter_signed"))]),
+            trigger: AllOf([EraIs("cold_war"), DateAtLeast("1977-09-01"), Not(HasFlag("torrijos_carter_decided"))]),
             options: [
                 EventOption(
                     id: "opt_sign_handover",
                     label_key: "an_evt_an_torrijos_carter_opt_sign_handover",
                     ai_weight_bp: 8500,
                     effects: [
+                        SetFlag("torrijos_carter_decided"),
                         SetFlag("torrijos_carter_signed"),
-                        AddStability(300),
+                        AddPoliticalPower(-75),
+                        AddMoney(-150),
+                        AddStability(350),
+                        AddTension(-300),
                         ScheduleEvent(id: "evt_an_canal_handover", delay_days: 8150),
                     ],
                     graph_ripples: [
@@ -671,7 +808,10 @@
                     label_key: "an_evt_an_torrijos_carter_opt_refuse_transfer",
                     ai_weight_bp: 1500,
                     effects: [
+                        SetFlag("torrijos_carter_decided"),
                         SetFlag("us_retained_canal_zone"),
+                        AddMoney(400),
+                        AddPoliticalPower(45),
                         AddTension(900),
                         AddStability(-400),
                     ],
@@ -704,6 +844,9 @@
                     ai_weight_bp: 8000,
                     effects: [
                         SetFlag("sandinista_triumph"),
+                        AddMaterial(200),
+                        AddPoliticalPower(60),
+                        AddStability(-250),
                         AddTension(700),
                         ScheduleEvent(id: "evt_an_esquipulas_ii", delay_days: 2941),
                     ],
@@ -719,6 +862,8 @@
                     effects: [
                         SetFlag("sandinista_triumph"),
                         AddStability(300),
+                        AddMoney(150),
+                        AddPoliticalPower(-45),
                         ScheduleEvent(id: "evt_an_esquipulas_ii", delay_days: 1800),
                     ],
                     graph_ripples: [
@@ -783,17 +928,20 @@
             verification_note: "Esquipulas II signed in Guatemala City 1987-08-07; Arias won the 1987 Nobel Peace Prize.",
             actor_tags: ["country:CRI", "country:GTM", "country:SLV", "country:HND", "country:NIC"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_esquipulas_ii"),
-            trigger: HasFlag("sandinista_triumph"),
+            trigger: AllOf([HasFlag("sandinista_triumph"), Not(HasFlag("esquipulas_decided"))]),
             options: [
                 EventOption(
                     id: "opt_sign_esquipulas",
                     label_key: "an_evt_an_esquipulas_ii_opt_sign_esquipulas",
                     ai_weight_bp: 8800,
                     effects: [
+                        SetFlag("esquipulas_decided"),
                         SetFlag("esquipulas_signed"),
+                        AddPoliticalPower(-55),
+                        AddMoney(-150),
                         AddStability(550),
                         AddTension(-500),
                         ScheduleEvent(id: "evt_an_chapultepec_accords", delay_days: 1623),
@@ -807,7 +955,10 @@
                     label_key: "an_evt_an_esquipulas_ii_opt_reject_esquipulas",
                     ai_weight_bp: 1200,
                     effects: [
+                        SetFlag("esquipulas_decided"),
                         SetFlag("esquipulas_rejected"),
+                        AddMaterial(220),
+                        AddPoliticalPower(45),
                         AddStability(-500),
                         AddTension(700),
                     ],
@@ -827,17 +978,20 @@
             verification_note: "Chapultepec Peace Accords signed 1992-01-16 in Mexico City under UN mediation.",
             actor_tags: ["country:SLV", "country:MEX"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_chapultepec_accords"),
-            trigger: HasFlag("esquipulas_signed"),
+            trigger: AllOf([HasFlag("esquipulas_signed"), Not(HasFlag("chapultepec_accords_decided"))]),
             options: [
                 EventOption(
                     id: "opt_implement_chapultepec",
                     label_key: "an_evt_an_chapultepec_accords_opt_implement_chapultepec",
                     ai_weight_bp: 9000,
                     effects: [
+                        SetFlag("chapultepec_accords_decided"),
                         SetFlag("chapultepec_peace_signed"),
+                        AddMoney(-250),
+                        AddPoliticalPower(-40),
                         AddStability(750),
                         AddTension(-400),
                         ScheduleEvent(id: "evt_an_guatemala_peace", delay_days: 1809),
@@ -851,9 +1005,11 @@
                     label_key: "an_evt_an_chapultepec_accords_opt_stalled_reform",
                     ai_weight_bp: 1000,
                     effects: [
-                        SetFlag("chapultepec_peace_signed"),
-                        AddStability(-250),
-                        AddTension(300),
+                        SetFlag("chapultepec_accords_decided"),
+                        AddMaterial(160),
+                        AddPoliticalPower(40),
+                        AddStability(-300),
+                        AddTension(350),
                     ],
                     graph_ripples: [],
                 ),
@@ -918,10 +1074,10 @@
             verification_note: "Agreement on a Firm and Lasting Peace signed in Guatemala City 1996-12-29.",
             actor_tags: ["country:GTM"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: HasFlag("chapultepec_peace_signed"),
+            trigger: AllOf([HasFlag("chapultepec_peace_signed"), Not(HasFlag("guatemala_peace_signed"))]),
             options: [
                 EventOption(
                     id: "opt_truth_and_reform",
@@ -1006,10 +1162,10 @@
             verification_note: "Panama Canal transferred to Panama at noon on 1999-12-31 under the 1977 Torrijos-Carter Treaties.",
             actor_tags: ["country:PAN", "country:USA"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_canal_handover"),
-            trigger: HasFlag("torrijos_carter_signed"),
+            trigger: AllOf([HasFlag("torrijos_carter_signed"), Not(HasFlag("panama_canal_transferred"))]),
             options: [
                 EventOption(
                     id: "opt_autonomous_acp",
@@ -1148,19 +1304,21 @@
             verification_note: "USMCA (CUSMA/T-MEC) entered into force 2020-07-01 with a 6-year review clause in 2026.",
             actor_tags: ["country:USA", "country:CAN", "country:MEX"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: HasFlag("nafta_launched"),
+            trigger: AllOf([HasFlag("nafta_launched"), Not(HasFlag("usmca_entry_decided"))]),
             options: [
                 EventOption(
                     id: "opt_enforce_usmca",
                     label_key: "an_evt_an_usmca_entry_opt_enforce_usmca",
                     ai_weight_bp: 8800,
                     effects: [
+                        SetFlag("usmca_entry_decided"),
                         SetFlag("usmca_active"),
                         AddMoney(500),
                         AddStability(250),
+                        AddPoliticalPower(-45),
                         ScheduleEvent(id: "evt_an_us_canada_tariffs", delay_days: 1707),
                     ],
                     graph_ripples: [
@@ -1173,7 +1331,11 @@
                     label_key: "an_evt_an_usmca_entry_opt_bilateral_deals",
                     ai_weight_bp: 1200,
                     effects: [
+                        SetFlag("usmca_entry_decided"),
                         SetFlag("north_america_tariff_walls"),
+                        AddPoliticalPower(70),
+                        AddMaterial(180),
+                        AddMoney(-200),
                         AddTension(500),
                         ScheduleEvent(id: "evt_an_us_canada_tariffs", delay_days: 730),
                     ],
@@ -1206,8 +1368,9 @@
                     ai_weight_bp: 9200,
                     effects: [
                         SetFlag("barbados_republic_declared"),
-                        AddStability(350),
-                        AddPoliticalPower(60),
+                        AddMoney(-100),
+                        AddStability(300),
+                        AddPoliticalPower(65),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:BRB", target: "org:caricom", relation: Membership, delta_bp: 400),
@@ -1219,7 +1382,9 @@
                     ai_weight_bp: 800,
                     effects: [
                         SetFlag("barbados_republic_declared"),
-                        AddStability(100),
+                        AddMoney(120),
+                        AddStability(150),
+                        AddPoliticalPower(-25),
                     ],
                     graph_ripples: [],
                 ),
@@ -1292,8 +1457,10 @@
                     ai_weight_bp: 9500,
                     effects: [
                         SetFlag("hans_island_settled"),
+                        AddMoney(-60),
                         AddStability(250),
-                        AddPoliticalPower(40),
+                        AddPoliticalPower(35),
+                        AddTension(-100),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:CAN", target: "country:GRL", relation: TerritorialDispute, delta_bp: -1800),
@@ -1305,7 +1472,9 @@
                     ai_weight_bp: 500,
                     effects: [
                         SetFlag("hans_island_settled"),
-                        AddTension(150),
+                        AddPoliticalPower(50),
+                        AddMaterial(60),
+                        AddTension(200),
                     ],
                     graph_ripples: [],
                 ),
@@ -1320,13 +1489,13 @@
             historical_status: VerifiedHistorical,
             reference_year: 2023,
             reference_date: "2023-11-01",
-            verification_note: "2023-2024 El Nino drought cut Panama Canal slots to ~24/day and Neopanamax draft from 50 ft to 44 ft.",
+            verification_note: "2023-2024 El Nino drought cut Panama Canal slots to as low as 22-24/day and Neopanamax draft from 50 ft to 44 ft.",
             actor_tags: ["country:PAN", "country:USA", "country:CHN"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_panama_drought"),
-            trigger: HasFlag("panama_canal_transferred"),
+            trigger: AllOf([HasFlag("panama_canal_transferred"), Not(HasFlag("panama_2023_drought"))]),
             options: [
                 EventOption(
                     id: "opt_ration_slots",
@@ -1369,16 +1538,17 @@
             verification_note: "Moise assassinated 2021-07-07; first Kenyan MSS contingent arrived Port-au-Prince 2024-06-25.",
             actor_tags: ["country:HTI", "country:KEN", "country:USA", "country:BRB"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_haiti_mss"),
-            trigger: HasFlag("haiti_2010_quake"),
+            trigger: AllOf([HasFlag("haiti_2010_quake"), Not(HasFlag("haiti_mss_decided"))]),
             options: [
                 EventOption(
                     id: "opt_back_mss",
                     label_key: "an_evt_an_haiti_mss_opt_back_mss",
                     ai_weight_bp: 8000,
                     effects: [
+                        SetFlag("haiti_mss_decided"),
                         SetFlag("haiti_mss_deployed"),
                         AddMoney(-250),
                         AddStability(350),
@@ -1392,7 +1562,9 @@
                     label_key: "an_evt_an_haiti_mss_opt_minimal_aid",
                     ai_weight_bp: 2000,
                     effects: [
+                        SetFlag("haiti_mss_decided"),
                         SetFlag("haiti_state_collapse"),
+                        AddMoney(100),
                         AddStability(-400),
                     ],
                     graph_ripples: [
@@ -1460,19 +1632,21 @@
             verification_note: "US IEEPA tariffs of 25% (10% energy) on Canada took effect 2025-03-04; Canada imposed retaliatory tariffs.",
             actor_tags: ["country:USA", "country:CAN"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_us_canada_tariffs"),
-            trigger: HasFlag("usmca_active"),
+            trigger: AllOf([AnyOf([HasFlag("usmca_active"), HasFlag("north_america_tariff_walls")]), Not(HasFlag("us_canada_tariffs_decided"))]),
             options: [
                 EventOption(
                     id: "opt_retaliate_negotiate",
                     label_key: "an_evt_an_us_canada_tariffs_opt_retaliate_negotiate",
                     ai_weight_bp: 8200,
                     effects: [
+                        SetFlag("us_canada_tariffs_decided"),
                         SetFlag("tariff_shock_2025"),
-                        AddMoney(-300),
-                        AddTension(550),
+                        AddMoney(-250),
+                        AddPoliticalPower(-35),
+                        AddTension(450),
                         ScheduleEvent(id: "evt_an_ai_grid_crunch", delay_days: 2380),
                     ],
                     graph_ripples: [
@@ -1485,7 +1659,10 @@
                     label_key: "an_evt_an_us_canada_tariffs_opt_full_trade_war",
                     ai_weight_bp: 1800,
                     effects: [
+                        SetFlag("us_canada_tariffs_decided"),
                         SetFlag("north_america_tariff_walls"),
+                        AddPoliticalPower(75),
+                        AddMaterial(180),
                         AddMoney(-550),
                         AddTension(1100),
                         ScheduleEvent(id: "evt_an_ai_grid_crunch", delay_days: 1825),
@@ -1520,6 +1697,9 @@
                     ai_weight_bp: 8200,
                     effects: [
                         SetFlag("greenland_2025_crisis"),
+                        AddStability(300),
+                        AddPoliticalPower(50),
+                        AddMoney(-150),
                         AddTension(450),
                         ScheduleEvent(id: "evt_an_greenland_referendum", delay_days: 3372),
                     ],
@@ -1533,7 +1713,10 @@
                     ai_weight_bp: 1800,
                     effects: [
                         SetFlag("greenland_2025_crisis"),
-                        AddPoliticalPower(60),
+                        AddMoney(250),
+                        AddMaterial(180),
+                        AddStability(-250),
+                        AddPoliticalPower(-30),
                         ScheduleEvent(id: "evt_an_greenland_referendum", delay_days: 2555),
                     ],
                     graph_ripples: [
@@ -1554,16 +1737,17 @@
             verification_note: "Projected scenario grounded in Panama Canal Authority Rio Indio proposal after the 2023-2024 drought.",
             actor_tags: ["country:PAN", "country:USA"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_rio_indio_reservoir"),
-            trigger: AllOf([EraAtLeast("near_future"), HasFlag("panama_2023_drought")]),
+            trigger: AllOf([EraAtLeast("near_future"), HasFlag("panama_2023_drought"), Not(HasFlag("rio_indio_decided"))]),
             options: [
                 EventOption(
                     id: "opt_build_rio_indio",
                     label_key: "an_evt_an_rio_indio_reservoir_opt_build_rio_indio",
                     ai_weight_bp: 8000,
                     effects: [
+                        SetFlag("rio_indio_decided"),
                         SetFlag("rio_indio_completed"),
                         AddMoney(-450),
                         AddStability(300),
@@ -1579,6 +1763,9 @@
                     label_key: "an_evt_an_rio_indio_reservoir_opt_cap_transits",
                     ai_weight_bp: 2000,
                     effects: [
+                        SetFlag("rio_indio_decided"),
+                        AddPoliticalPower(40),
+                        AddMoney(150),
                         DisruptChokepoint(id: "chokepoint:panama_canal", severity_bp: 3000, duration_days: 365),
                         AddStability(-250),
                     ],
@@ -1600,16 +1787,17 @@
             verification_note: "Projected scenario grounded in 2020s IEA/NERC data-center load growth and US-Canada hydro transmission corridors.",
             actor_tags: ["country:USA", "country:CAN", "country:MEX"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_ai_grid_crunch"),
-            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2030-01-01")]),
+            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2030-01-01"), Not(HasFlag("ai_grid_crunch_decided"))]),
             options: [
                 EventOption(
                     id: "opt_continental_grid",
                     label_key: "an_evt_an_ai_grid_crunch_opt_continental_grid",
                     ai_weight_bp: 7800,
                     effects: [
+                        SetFlag("ai_grid_crunch_decided"),
                         SetFlag("continental_grid_integrated"),
                         AddMoney(-650),
                         AddMaterial(450),
@@ -1625,6 +1813,7 @@
                     label_key: "an_evt_an_ai_grid_crunch_opt_domestic_rationing",
                     ai_weight_bp: 2200,
                     effects: [
+                        SetFlag("ai_grid_crunch_decided"),
                         SetFlag("north_america_tariff_walls"),
                         AddTension(500),
                         AddMaterial(200),
@@ -1647,17 +1836,19 @@
             verification_note: "Projected scenario grounded in Greenland Self-Government Act (2009-06-21) and March 2025 election mandate.",
             actor_tags: ["country:GRL", "country:DNK", "country:USA", "country:CAN"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_greenland_referendum"),
-            trigger: AllOf([EraAtLeast("near_future"), HasFlag("greenland_2025_crisis")]),
+            trigger: AllOf([EraAtLeast("near_future"), HasFlag("greenland_2025_crisis"), Not(HasFlag("greenland_referendum_decided"))]),
             options: [
                 EventOption(
                     id: "opt_nordic_na_compact",
                     label_key: "an_evt_an_greenland_referendum_opt_nordic_na_compact",
                     ai_weight_bp: 7500,
                     effects: [
+                        SetFlag("greenland_referendum_decided"),
                         SetFlag("greenland_compact_signed"),
+                        AddMoney(-200),
                         AddStability(500),
                         AddMaterial(250),
                         ScheduleEvent(id: "evt_an_northwest_passage_season", delay_days: 2977),
@@ -1672,9 +1863,10 @@
                     label_key: "an_evt_an_greenland_referendum_opt_free_association_us",
                     ai_weight_bp: 2500,
                     effects: [
-                        SetFlag("greenland_compact_signed"),
+                        SetFlag("greenland_referendum_decided"),
                         AddTension(750),
                         AddMoney(400),
+                        AddPoliticalPower(60),
                         ScheduleEvent(id: "evt_an_northwest_passage_season", delay_days: 2977),
                     ],
                     graph_ripples: [
@@ -1709,6 +1901,7 @@
                         SetFlag("caribbean_superseason_2038"),
                         SetFlag("caribbean_resilience_fund_active"),
                         AddMoney(-400),
+                        AddPoliticalPower(-35),
                         AddStability(300),
                     ],
                     graph_ripples: [
@@ -1721,8 +1914,8 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("caribbean_superseason_2038"),
-                        AddStability(-700),
-                        AddMoney(-200),
+                        AddMoney(150),
+                        AddStability(-600),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:DMA", target: "country:USA", relation: FinancialExposure, delta_bp: 1200),
@@ -1742,19 +1935,22 @@
             verification_note: "Projected scenario grounded in CMIP6 Arctic sea-ice loss projections and the 1969/1985 Northwest Passage sovereignty disputes.",
             actor_tags: ["country:CAN", "country:USA", "country:GRL", "country:RUS"],
             cooldown_days: 3650,
-            weight: 45,
+            weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_an_northwest_passage"),
-            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2040-01-01")]),
+            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2040-01-01"), Not(HasFlag("northwest_passage_decided"))]),
             options: [
                 EventOption(
                     id: "opt_polar_transit_regime",
                     label_key: "an_evt_an_northwest_passage_season_opt_polar_transit_regime",
                     ai_weight_bp: 7500,
                     effects: [
+                        SetFlag("northwest_passage_decided"),
                         SetFlag("northwest_passage_regulated"),
-                        AddMoney(450),
+                        AddMoney(350),
                         AddStability(300),
+                        AddMaterial(-160),
+                        AddPoliticalPower(-35),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:USA", target: "country:CAN", relation: TerritorialDispute, delta_bp: -700),
@@ -1766,7 +1962,11 @@
                     label_key: "an_evt_an_northwest_passage_season_opt_freedom_of_navigation",
                     ai_weight_bp: 2500,
                     effects: [
+                        SetFlag("northwest_passage_decided"),
                         SetFlag("northwest_passage_contested"),
+                        AddMoney(500),
+                        AddPoliticalPower(55),
+                        AddStability(-250),
                         AddTension(850),
                     ],
                     graph_ripples: [
@@ -1799,7 +1999,9 @@
                     effects: [
                         SetFlag("dry_corridor_2048"),
                         AddMoney(-450),
+                        AddPoliticalPower(-45),
                         AddStability(400),
+                        AddTension(-200),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:HND", target: "country:MEX", relation: MigrationCorridor, delta_bp: -600),
@@ -1812,6 +2014,8 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetFlag("dry_corridor_2048"),
+                        AddMoney(150),
+                        AddPoliticalPower(60),
                         AddStability(-550),
                         AddTension(600),
                     ],
@@ -1844,6 +2048,8 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetFlag("hemispheric_charter_2112"),
+                        AddMoney(-450),
+                        AddPoliticalPower(-50),
                         AddStability(800),
                         AddMaterial(500),
                     ],
@@ -1857,11 +2063,114 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetFlag("hemispheric_charter_2112"),
+                        AddMoney(300),
                         AddPoliticalPower(100),
                         AddTension(500),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:USA", target: "org:oas", relation: EraTransition, delta_bp: -800),
+                    ],
+                ),
+            ],
+        ),
+        EventDef(
+            id: "evt_an_arctic_transpolar_compact",
+            title_key: "an_evt_an_arctic_transpolar_compact_title",
+            desc_key: "an_evt_an_arctic_transpolar_compact_desc",
+            era_key: "endless_horizon",
+            category: Infrastructure,
+            historical_status: Projected,
+            reference_year: 2122,
+            reference_date: "2122-07-01",
+            verification_note: "Projected endless_horizon scenario grounded in Arctic sea-ice loss, Nunavut/Greenland deepwater port logistics, and maritime law.",
+            actor_tags: ["country:CAN", "country:GRL", "country:USA", "country:RUS"],
+            cooldown_days: 3650,
+            weight: 45,
+            is_chain_followup: false,
+            news_dispatch_id: Some("news_an_arctic_transpolar_compact"),
+            trigger: AllOf([EraIs("endless_horizon"), DateAtLeast("2120-01-01"), Not(HasFlag("arctic_transpolar_compact_2122"))]),
+            options: [
+                EventOption(
+                    id: "opt_joint_polar_authority",
+                    label_key: "an_evt_an_arctic_transpolar_compact_opt_joint_polar_authority",
+                    ai_weight_bp: 7200,
+                    effects: [
+                        SetFlag("arctic_transpolar_compact_2122"),
+                        AddMoney(-400),
+                        AddStability(450),
+                        AddMaterial(300),
+                        AddTension(-250),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:CAN", target: "country:GRL", relation: DiplomaticAlignment, delta_bp: 600),
+                        EdgeDelta(source: "country:USA", target: "country:CAN", relation: TerritorialDispute, delta_bp: -600),
+                    ],
+                ),
+                EventOption(
+                    id: "opt_national_polar_tolls",
+                    label_key: "an_evt_an_arctic_transpolar_compact_opt_national_polar_tolls",
+                    ai_weight_bp: 2800,
+                    effects: [
+                        SetFlag("arctic_transpolar_compact_2122"),
+                        AddMoney(500),
+                        AddPoliticalPower(80),
+                        AddStability(-250),
+                        AddTension(600),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:USA", target: "country:CAN", relation: TerritorialDispute, delta_bp: 800),
+                        EdgeDelta(source: "country:CAN", target: "country:RUS", relation: Rivalry, delta_bp: 700),
+                    ],
+                ),
+            ],
+        ),
+        EventDef(
+            id: "evt_an_caribbean_adaptation_trust",
+            title_key: "an_evt_an_caribbean_adaptation_trust_title",
+            desc_key: "an_evt_an_caribbean_adaptation_trust_desc",
+            era_key: "endless_horizon",
+            category: Economic,
+            historical_status: Projected,
+            reference_year: 2134,
+            reference_date: "2134-06-01",
+            verification_note: "Projected endless_horizon scenario grounded in CARICOM climate finance, Bridgetown sovereign debt clauses, and coastal resilience economics.",
+            actor_tags: ["country:BRB", "country:DMA", "country:BHS", "country:JAM", "country:HTI", "country:PAN", "country:USA"],
+            cooldown_days: 3650,
+            weight: 45,
+            is_chain_followup: false,
+            news_dispatch_id: Some("news_an_caribbean_adaptation_trust"),
+            trigger: AllOf([EraIs("endless_horizon"), DateAtLeast("2132-01-01"), Not(HasFlag("caribbean_adaptation_trust_2134"))]),
+            options: [
+                EventOption(
+                    id: "opt_coastal_adaptation_trust",
+                    label_key: "an_evt_an_caribbean_adaptation_trust_opt_coastal_adaptation_trust",
+                    ai_weight_bp: 7400,
+                    effects: [
+                        SetFlag("caribbean_adaptation_trust_2134"),
+                        AddMoney(-500),
+                        AddPoliticalPower(-40),
+                        AddStability(550),
+                        AddMaterial(250),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:DMA", target: "country:USA", relation: FinancialExposure, delta_bp: -700),
+                        EdgeDelta(source: "country:BRB", target: "org:caricom", relation: Membership, delta_bp: 500),
+                    ],
+                ),
+                EventOption(
+                    id: "opt_bilateral_port_hardening",
+                    label_key: "an_evt_an_caribbean_adaptation_trust_opt_bilateral_port_hardening",
+                    ai_weight_bp: 2600,
+                    effects: [
+                        SetFlag("caribbean_adaptation_trust_2134"),
+                        AddMoney(350),
+                        AddPoliticalPower(50),
+                        AddStability(-350),
+                        AddTension(350),
+                    ],
+                    graph_ripples: [
+                        EdgeDelta(source: "country:DMA", target: "country:USA", relation: FinancialExposure, delta_bp: 600),
+                        EdgeDelta(source: "country:HTI", target: "country:USA", relation: MigrationCorridor, delta_bp: 600),
                     ],
                 ),
             ],

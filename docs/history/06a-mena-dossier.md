@@ -19,7 +19,7 @@ MENA links the Atlantic, Mediterranean, Black Sea, Red Sea, Persian Gulf, and In
 | `chokepoint:turkish_straits` | `country:TUR` (1936-07-20 Montreux Convention) | Sole maritime outlet of the Black Sea; Article 19 empowers Ankara to bar belligerent warships (invoked 2022-02-28). |
 | `chokepoint:strait_of_gibraltar` | `country:MAR` (co-custodian via Tanger Med & southern littoral) | Western entrance to the Mediterranean; Atlantic container hub and North Africa–Europe energy/migration corridor. |
 
-Overland bypass infrastructure (`dec_mena_hormuz_bypass_pipelines`, East-West Petroline to Yanbu, Habshan–Fujairah pipeline opened July 2012) and projected corridors (`are_ind_imec`, `mar_gbr_power`, `sau_egy_grid`) partially hedge — but cannot replace — open passage through Hormuz, Bab el-Mandeb, and Suez.
+Overland bypass infrastructure (`dec_mena_hormuz_bypass_pipelines`, East-West Petroline to Yanbu, Habshan–Fujairah pipeline opened July 2012, and the Kirkuk–Ceyhan line resumed `2025-09-27` after the March 2023–September 2025 halt) and projected corridors (`are_ind_imec`, continental European HVDC links plus a revived 2040s `mar_gbr_power` cable after the UK's June 2025 CfD rejection of Xlinks, and `sau_egy_grid`) partially hedge — but cannot replace — open passage through Hormuz, Bab el-Mandeb, and Suez.
 
 ---
 
@@ -34,7 +34,7 @@ All 23 nodes carry `promotion_tier: V10WorldOnMap`. Cyprus (`CYP`) and Turkey (`
 | `CYP` | `country_cyprus` | `offmap_europe` | `FrontlineDefender` | 1600 | Independent 1960; divided since 1974-07-20; EU member (2004-05-01); East Med gas node. |
 | `DZA` | `country_algeria` | `offmap_global_markets` | `NonAlignedHedger` | 4200 | Independent 1962-07-05; OPEC (1969); Transmed gas exporter to Italy; Sahel anchor. |
 | `EGY` | `country_egypt` | `offmap_global_markets` | `PragmaticBalancer` | 5600 | Suez custodian; Arab League HQ (1945); Camp David peace (1978/1979); BRICS (2024); Nile downstream. |
-| `IRN` | `country_iran` | `offmap_global_markets` | `RevisionistChallenger` | 5400 | OPEC founder (1960); Islamic Republic (1979-02-11); SCO (2023) & BRICS (2024); Hormuz & proxy leverage. |
+| `IRN` | `country_iran` | `offmap_global_markets` | `RevisionistChallenger` | 5400 | OPEC founder (1960); Islamic Republic (1979-02-11, proclaimed 1979-04-01); SCO (2023) & BRICS (2024); Hormuz & proxy reach. |
 | `IRQ` | `country_iraq` | `offmap_global_markets` | `FragileSurvivor` | 3600 | OPEC founder (Baghdad, 1960-09-14); scarred by 1980, 1991, and 2003 wars; downstream Tigris–Euphrates. |
 | `ISR` | `country_israel` | `offmap_global_markets` | `FrontlineDefender` | 5800 | Proclaimed 1948-05-14; undeclared nuclear deterrent; US QME partner; East Med gas exporter. |
 | `JOR` | `country_jordan` | `offmap_global_markets` | `PragmaticBalancer` | 2000 | Hashemite buffer monarchy; 1994-10-26 peace treaty with Israel; major refugee host; acute water deficit. |
@@ -78,10 +78,10 @@ Decolonization, Arab nationalism, oil sovereignty, and superpower competition co
 Three structural pressures dominate projected MENA gameplay:
 1. **Post-Oil Fiscal Transition (`evt_mena_proj_oil_demand_plateau`, 2034):** Transport electrification and plateauing global crude demand compress rentier surpluses, forcing GCC sovereign wealth funds into high-stakes competition over AI compute, ports, minerals, and clean hydrogen.
 2. **Red Sea–Hormuz Security & Overland Corridors (`evt_mena_proj_red_sea_maritime_compact`, 2038):** Littoral states and Asian energy importers pursue automated maritime escorts alongside rail-port corridors (`IMEC`) and bypass pipelines.
-3. **Solar Supergrids vs. Extreme Heat-Water Stress (`evt_mena_proj_trans_saharan_supergrid`, 2048; `evt_mena_proj_wet_bulb_aquifer_crisis`, 2064):** HVDC links turn Maghreb and Gulf irradiance into European electricity exports, while lethal summer wet-bulb spikes and declining Nile, Tigris, and Euphrates runoff force either shared desalination treaties or upstream-downstream water conflict.
+3. **Solar Supergrids vs. Extreme Heat-Water Stress (`evt_mena_proj_trans_saharan_supergrid`, 2048; `evt_mena_proj_wet_bulb_aquifer_crisis`, 2064):** Continental European HVDC interconnectors — joined by a revived 2040s Morocco–UK subsea link following the UK's June 2025 Xlinks CfD rejection — turn Maghreb and Gulf irradiance into export electricity, while lethal summer wet-bulb spikes and declining Nile, Tigris, and Euphrates runoff force either shared desalination treaties or upstream-downstream water conflict.
 
 ### Era 6: Endless Horizon (`2101+`) — `Projected`
-In `evt_mena_proj_post_carbon_water_compact` (2112), MENA states either institutionalize a continental solar-fusion desalination and aquifer-governance treaty linking all three maritime basins or retreat into tariffed sovereign hydro-fortresses.
+In `evt_mena_proj_post_carbon_water_compact` (2112), regional states either institutionalize a continental solar and modular nuclear desalination and aquifer-governance treaty linking all three maritime basins or retreat into tariffed sovereign hydro-fortresses. In `evt_mena_proj_red_sea_med_hydrogen_corridor` (2128), Gulf, Red Sea, and Maghreb electrolysis hubs decide whether to pool green-hydrogen and ammonia export terminals under a joint clearinghouse or preserve sovereign port tariffs.
 
 ---
 
@@ -95,7 +95,7 @@ In `evt_mena_proj_post_carbon_water_compact` (2112), MENA states either institut
 5. `sit_mena_red_sea_hormuz_chokepoints` (`modern_era`–`near_future`, 2023) — Bab el-Mandeb blockade, Twelve-Day War; resolves into maritime compact or Cape/pipeline diversion.
 6. `sit_mena_proj_post_oil_water_heat` (`near_future`–`endless_horizon`, 2032, `Projected`) — Peak oil, HVDC supergrid, wet-bulb water emergency; resolves into post-carbon water compact or hydro-conflict.
 
-### Multi-Step `ScheduleEvent` Chains (`data/lore/events/mena.ron` — 35 Events)
+### Multi-Step `ScheduleEvent` Chains (`data/lore/events/mena.ron` — 36 Events)
 - **Ottoman Partition Chain:** `evt_mena_sykes_picot_arab_revolt` -> `evt_mena_treaty_of_lausanne`
 - **Suez Crisis Chain:** `evt_mena_suez_nationalization` -> `evt_mena_suez_tripartite_crisis`
 - **1973–1978 Oil & Peace Chain:** `evt_mena_yom_kippur_war` -> `evt_mena_oapec_embargo` -> `evt_mena_camp_david`
@@ -109,15 +109,15 @@ Covers Kemalist modernization (`TUR`), Montreux Straits closure (`TUR`), Suez tw
 
 ---
 
-## 5. Knowledge Graph Topology (`edges_mena.ron` — 102 Typed Edges)
+## 5. Knowledge Graph Topology (`edges_mena.ron` — 101 Typed Edges)
 
 The MENA edge graph encodes seven interlocking structural layers:
 - **Institutional Memberships (27 edges):** OPEC (`SAU`, `IRN`, `IRQ`, `KWT`, `ARE`, `DZA`, `LBY`, plus historical `QAT` until 2019), GCC (`SAU`, `ARE`, `QAT`, `KWT`, `BHR`, `OMN`), Arab League, AU (`MAR`, `EGY`), UN (`PSX`), NATO (`TUR`), EU (`CYP` member, `TUR` customs union/alignment), BRICS (`IRN`, `EGY`, `ARE`), SCO (`IRN`).
-- **Chokepoint Control & Exposure (17 edges):** Direct custody over Suez, Hormuz, Bab el-Mandeb, Turkish Straits, and Gibraltar paired with quantified export exposure (`KWT`/`QAT` at `10000 bp` on Hormuz; `EGY` at `9000 bp` on Bab el-Mandeb; `ARE` hedged to `7000 bp` via Fujairah).
-- **Rivalries & Territorial Disputes (11 edges):** `ISR–IRN`, `ISR–PSX`, `SAU–IRN`, `MAR–DZA`, `MAR–SAH`, `TUR–GRC`, `TUR–CYP`, `EGY–ETH` (GERD/Nile), historical `IRQ–IRN` and `IRQ–KWT`, and `QAT–SAU`.
+- **Chokepoint Control & Exposure (17 edges):** Direct custody over Suez, Hormuz, Bab el-Mandeb, Turkish Straits, and Gibraltar paired with quantified export exposure (`KWT`/`QAT` at `10000 bp` on Hormuz; `EGY` at `9000 bp` on Bab el-Mandeb; `ARE` hedged to `7000 bp` via Fujairah; `IRQ` at `9000 bp` via Basra despite the `2025-09-27` Kirkuk–Ceyhan resumption).
+- **Rivalries & Territorial Disputes (10 edges):** `ISR–IRN`, `ISR–PSX`, `SAU–IRN`, `MAR–DZA`, `MAR–SAH`, `TUR–CYP`, `EGY–ETH` (GERD/Nile), historical `IRQ–IRN` and `IRQ–KWT`, and `QAT–SAU` (the `GRC–TUR` Aegean dispute is owned by `europe_west`).
 - **Proxy & Security Networks (17 edges):** US alliances/arms (`ISR`, `SAU`, `EGY`, `BHR`, `QAT`), Abraham Accords (`ISR–ARE`, `ISR–MAR`), Turkey–Qatar defense pact (`TUR–QAT`), Iran's regional network (`LBN`, `YEM`, `IRQ`, and ended `SYR` axis), Turkish influence (`LBY`, `SYR`), and Russian arms (`DZA`, `SYR`).
 - **Global Energy, Food, Finance & Migration Dependencies (23 edges):** Crude and LNG flows to `CHN`, `IND`, `JPN`, `KOR`, `ITA`, and `org:eu`; Egyptian Black Sea grain dependence (`EGY->RUS`) and Gulf financial lifelines (`EGY->ARE` Ras El-Hekma); Moroccan phosphate supply to `IND`; Syrian, Tunisian, and Algerian migration corridors into `TUR`, `ITA`, `FRA`, and `org:eu`.
-- **Infrastructure & Projected Era Shifts (7 edges):** East Med power/gas (`ISR–CYP`), Jordan–Israel water (`JOR–ISR`), and `Projected` links (`ARE–IND` IMEC, `MAR–GBR` subsea solar, `SAU–EGY` HVDC grid, Gulf maritime detente, and `SAU->org:brics` era transition).
+- **Infrastructure & Projected Era Shifts (7 edges):** East Med power/gas (`ISR–CYP`), Jordan–Israel water (`JOR–ISR`), and `Projected` links (`ARE–IND` IMEC, revived 2040s `MAR–GBR` subsea solar link after the UK's June 2025 Xlinks CfD rejection, `SAU–EGY` HVDC grid, Gulf maritime detente, and `SAU->org:brics` era transition).
 
 ---
 
@@ -125,9 +125,9 @@ The MENA edge graph encodes seven interlocking structural layers:
 
 - `docs/history/06a-mena-dossier.md` — This regional dossier
 - `data/lore/graph/nodes_countries_mena.ron` — 23 MENA country `GraphNode` entries (6 eras each)
-- `data/lore/graph/edges_mena.ron` — 102 typed, weighted `GraphEdge` entries
+- `data/lore/graph/edges_mena.ron` — 101 typed, weighted `GraphEdge` entries
 - `data/lore/situations/regional_situations_mena.ron` — 6 `SituationDef` entries (5 `VerifiedHistorical`, 1 `Projected`)
-- `data/lore/events/mena.ron` — 35 `EventDef` entries across all 6 eras and 8 categories, 7 multi-step chains
+- `data/lore/events/mena.ron` — 36 `EventDef` entries across all 6 eras and 8 categories, 7 multi-step chains
 - `data/lore/decisions/mena_decisions.ron` — 12 `DecisionDef` entries (10 `VerifiedHistorical`, 2 `Projected`)
-- `data/lore/news/mena_news.ron` — 24 `NewsDispatchDef` entries (20 `VerifiedHistorical`, 4 `Projected`)
-- `data/lore/localization/en/mena.ron` & `data/lore/localization/es/mena.ron` — 426 bilingual keys each with exact 1:1 parity and zero orphan keys
+- `data/lore/news/mena_news.ron` — 25 `NewsDispatchDef` entries (20 `VerifiedHistorical`, 5 `Projected`)
+- `data/lore/localization/en/mena.ron` & `data/lore/localization/es/mena.ron` — 432 bilingual keys each with exact 1:1 parity and zero orphan keys

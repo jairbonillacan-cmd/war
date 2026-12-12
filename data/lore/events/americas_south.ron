@@ -25,7 +25,8 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetGlobalFlag("sa_pactos_mayo_done"),
-                        AddStability(400),
+                        AddPoliticalPower(-35),
+                        AddStability(350),
                         AddMoney(150),
                         AddTension(-500),
                     ],
@@ -40,6 +41,8 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetGlobalFlag("sa_pactos_mayo_done"),
+                        AddMaterial(350),
+                        AddPoliticalPower(45),
                         AddMoney(-200),
                         AddTension(500),
                     ],
@@ -72,9 +75,9 @@
                     ai_weight_bp: 8000,
                     effects: [
                         SetGlobalFlag("sa_petropolis_signed"),
-                        AddMoney(-200),
+                        AddMoney(-250),
                         AddMaterial(300),
-                        AddStability(300),
+                        AddStability(250),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:BRA", target: "country:BOL", relation: DiplomaticAlignment, delta_bp: 500),
@@ -87,6 +90,8 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetGlobalFlag("sa_petropolis_signed"),
+                        AddMoney(250),
+                        AddPoliticalPower(45),
                         AddTension(600),
                         AddManpower(-100),
                     ],
@@ -165,6 +170,7 @@
                     ai_weight_bp: 8000,
                     effects: [
                         SetGlobalFlag("sa_treaty_lima_1929"),
+                        AddPoliticalPower(-35),
                         AddStability(350),
                         AddTension(-400),
                     ],
@@ -179,7 +185,9 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetGlobalFlag("sa_treaty_lima_1929"),
-                        AddPoliticalPower(-25),
+                        AddMoney(180),
+                        AddPoliticalPower(30),
+                        AddStability(-150),
                         AddTension(350),
                     ],
                     graph_ripples: [
@@ -212,6 +220,8 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetGlobalFlag("sa_chaco_war_started"),
+                        AddPoliticalPower(65),
+                        AddMaterial(250),
                         AddManpower(-350),
                         AddMoney(-300),
                         AddTension(800),
@@ -228,8 +238,10 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetGlobalFlag("sa_chaco_war_started"),
-                        AddPoliticalPower(-40),
-                        AddTension(300),
+                        AddMoney(150),
+                        AddStability(150),
+                        AddPoliticalPower(-55),
+                        AddTension(200),
                         ScheduleEvent(id: "evt_sa_chaco_buenos_aires_peace_1938", delay_days: 1095),
                     ],
                     graph_ripples: [
@@ -253,14 +265,17 @@
             weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sa_chaco_peace_1938"),
-            trigger: AllOf([EraIs("total_war"), HasGlobalFlag("sa_chaco_war_started")]),
+            trigger: AllOf([EraIs("total_war"), HasGlobalFlag("sa_chaco_war_started"), Not(HasGlobalFlag("sa_chaco_peace_1938_fired"))]),
             options: [
                 EventOption(
                     id: "opt_sign_buenos_aires",
                     label_key: "sa_evt_sa_chaco_buenos_aires_peace_1938_opt_sign_buenos_aires",
                     ai_weight_bp: 8500,
                     effects: [
+                        SetGlobalFlag("sa_chaco_peace_1938_fired"),
                         SetGlobalFlag("sa_chaco_peace_signed"),
+                        AddPoliticalPower(-40),
+                        AddManpower(150),
                         AddStability(500),
                         AddTension(-600),
                     ],
@@ -274,12 +289,14 @@
                     label_key: "sa_evt_sa_chaco_buenos_aires_peace_1938_opt_maintain_garrisons",
                     ai_weight_bp: 1500,
                     effects: [
-                        SetGlobalFlag("sa_chaco_peace_signed"),
-                        AddMoney(-100),
-                        AddTension(150),
+                        SetGlobalFlag("sa_chaco_peace_1938_fired"),
+                        AddMaterial(250),
+                        AddPoliticalPower(45),
+                        AddMoney(-150),
+                        AddTension(300),
                     ],
                     graph_ripples: [
-                        EdgeDelta(source: "country:BOL", target: "country:PRY", relation: TerritorialDispute, delta_bp: -800),
+                        EdgeDelta(source: "country:BOL", target: "country:PRY", relation: TerritorialDispute, delta_bp: 300),
                     ],
                 ),
             ],
@@ -399,9 +416,10 @@
                     ai_weight_bp: 8400,
                     effects: [
                         SetGlobalFlag("sa_brazil_joins_allies"),
+                        AddMoney(-200),
                         AddMaterial(400),
                         AddManpower(-250),
-                        AddStability(350),
+                        AddStability(300),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:BRA", target: "country:USA", relation: Alliance, delta_bp: 1200),
@@ -414,8 +432,10 @@
                     ai_weight_bp: 1600,
                     effects: [
                         SetGlobalFlag("sa_brazil_joins_allies"),
-                        AddMoney(-100),
-                        AddPoliticalPower(-30),
+                        AddMoney(150),
+                        AddStability(200),
+                        AddPoliticalPower(-45),
+                        AddTension(150),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:BRA", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 400),
@@ -615,7 +635,7 @@
             historical_status: VerifiedHistorical,
             reference_year: 1975,
             reference_date: "1975-11-28",
-            verification_note: "Verified: Operation Condor formalized Nov 25-28, 1975 in Santiago by Chile DINA with Argentina, Uruguay, Paraguay, Bolivia, and Brazil.",
+            verification_note: "Verified: Operation Condor founded Nov 25-28, 1975 in Santiago by 5 founding members (Chile, Argentina, Uruguay, Paraguay, Bolivia); Brazil attended as observer in Nov 1975 and joined formally in June 1976.",
             actor_tags: ["country:CHL", "country:ARG", "country:URY", "country:PRY", "country:BOL", "country:BRA"],
             cooldown_days: 3650,
             weight: 50,
@@ -629,6 +649,7 @@
                     ai_weight_bp: 7000,
                     effects: [
                         SetGlobalFlag("sa_condor_network"),
+                        AddPoliticalPower(80),
                         AddStability(-450),
                         AddTension(600),
                         AddSituationProgress(id: "sit_sa_condor_debt_crisis", delta_bp: 2500),
@@ -645,8 +666,10 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetGlobalFlag("sa_condor_network"),
-                        AddStability(-150),
-                        AddTension(200),
+                        AddMoney(150),
+                        AddPoliticalPower(-45),
+                        AddStability(-100),
+                        AddTension(150),
                         ScheduleEvent(id: "evt_sa_falklands_malvinas_1982", delay_days: 2317),
                     ],
                     graph_ripples: [
@@ -678,9 +701,10 @@
                     ai_weight_bp: 7800,
                     effects: [
                         SetGlobalFlag("sa_falklands_war_1982"),
+                        AddPoliticalPower(95),
                         AddManpower(-300),
                         AddMoney(-450),
-                        AddStability(-700),
+                        AddStability(-650),
                         AddTension(900),
                         AddSituationProgress(id: "sit_sa_condor_debt_crisis", delta_bp: 3000),
                     ],
@@ -695,9 +719,10 @@
                     ai_weight_bp: 2200,
                     effects: [
                         SetGlobalFlag("sa_falklands_war_1982"),
-                        AddPoliticalPower(-80),
-                        AddStability(-300),
-                        AddTension(-200),
+                        AddMoney(150),
+                        AddPoliticalPower(-90),
+                        AddStability(-250),
+                        AddTension(-300),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:ARG", target: "country:GBR", relation: TerritorialDispute, delta_bp: -400),
@@ -728,8 +753,9 @@
                     ai_weight_bp: 8800,
                     effects: [
                         SetGlobalFlag("sa_mercosur_founded"),
+                        AddPoliticalPower(-45),
                         AddMoney(350),
-                        AddStability(450),
+                        AddStability(400),
                         AddTension(-500),
                     ],
                     graph_ripples: [
@@ -743,7 +769,10 @@
                     ai_weight_bp: 1200,
                     effects: [
                         SetGlobalFlag("sa_mercosur_founded"),
+                        AddMaterial(250),
+                        AddPoliticalPower(50),
                         AddMoney(120),
+                        AddStability(-100),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:BRA", target: "country:ARG", relation: DiplomaticAlignment, delta_bp: 400),
@@ -961,8 +990,9 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetGlobalFlag("sa_colombia_farc_peace"),
-                        AddMoney(-250),
-                        AddStability(550),
+                        AddPoliticalPower(-45),
+                        AddMoney(-300),
+                        AddStability(500),
                         AddTension(-400),
                     ],
                     graph_ripples: [
@@ -976,8 +1006,10 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetGlobalFlag("sa_colombia_farc_peace"),
+                        AddMaterial(300),
+                        AddPoliticalPower(55),
                         AddMoney(-180),
-                        AddStability(200),
+                        AddTension(200),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:USA", target: "country:COL", relation: ArmsSupply, delta_bp: 400),
@@ -1054,7 +1086,9 @@
                     ai_weight_bp: 8200,
                     effects: [
                         SetGlobalFlag("sa_essequibo_flashpoint_2023"),
-                        AddTension(750),
+                        AddPoliticalPower(-35),
+                        AddStability(100),
+                        AddTension(550),
                         AddSituationProgress(id: "sit_sa_venezuela_collapse_essequibo", delta_bp: 2500),
                         ScheduleEvent(id: "evt_sa_argyle_deescalation_2023", delay_days: 11),
                     ],
@@ -1068,8 +1102,11 @@
                     ai_weight_bp: 1800,
                     effects: [
                         SetGlobalFlag("sa_essequibo_flashpoint_2023"),
-                        AddTension(1200),
-                        AddStability(-350),
+                        AddPoliticalPower(75),
+                        AddMaterial(150),
+                        AddMoney(-150),
+                        AddTension(1100),
+                        AddStability(-300),
                         ScheduleEvent(id: "evt_sa_argyle_deescalation_2023", delay_days: 11),
                     ],
                     graph_ripples: [
@@ -1094,14 +1131,16 @@
             weight: 0,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sa_essequibo_argyle_2023"),
-            trigger: AllOf([EraIs("modern_era"), HasGlobalFlag("sa_essequibo_flashpoint_2023")]),
+            trigger: AllOf([EraIs("modern_era"), HasGlobalFlag("sa_essequibo_flashpoint_2023"), Not(HasGlobalFlag("sa_argyle_2023_fired"))]),
             options: [
                 EventOption(
                     id: "opt_uphold_argyle",
                     label_key: "sa_evt_sa_argyle_deescalation_2023_opt_uphold_argyle",
                     ai_weight_bp: 8600,
                     effects: [
+                        SetGlobalFlag("sa_argyle_2023_fired"),
                         SetGlobalFlag("sa_argyle_signed"),
+                        AddPoliticalPower(-35),
                         AddTension(-700),
                         AddStability(300),
                     ],
@@ -1115,12 +1154,15 @@
                     label_key: "sa_evt_sa_argyle_deescalation_2023_opt_arm_defensive_deterrence",
                     ai_weight_bp: 1400,
                     effects: [
-                        SetGlobalFlag("sa_argyle_signed"),
-                        AddMoney(-150),
-                        AddTension(-250),
+                        SetGlobalFlag("sa_argyle_2023_fired"),
+                        AddMaterial(350),
+                        AddPoliticalPower(45),
+                        AddMoney(-200),
+                        AddTension(350),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:USA", target: "country:GUY", relation: EnergyDependency, delta_bp: 400),
+                        EdgeDelta(source: "country:VEN", target: "country:GUY", relation: TerritorialDispute, delta_bp: 400),
                     ],
                 ),
             ],
@@ -1194,7 +1236,10 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetGlobalFlag("sa_venezuela_2024_dispute"),
-                        AddTension(500),
+                        AddPoliticalPower(55),
+                        AddStability(150),
+                        AddMoney(-120),
+                        AddTension(400),
                         AddSituationProgress(id: "sit_sa_venezuela_collapse_essequibo", delta_bp: 2000),
                     ],
                     graph_ripples: [
@@ -1208,6 +1253,8 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetGlobalFlag("sa_venezuela_2024_dispute"),
+                        AddMoney(300),
+                        AddMaterial(200),
                         AddStability(-500),
                         AddTension(750),
                     ],
@@ -1326,14 +1373,16 @@
             weight: 48,
             is_chain_followup: false,
             news_dispatch_id: Some("news_sa_eu_mercosur_2024"),
-            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2024-12-06"), Not(HasGlobalFlag("sa_eu_mercosur_concluded"))]),
+            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2024-12-06"), Not(HasGlobalFlag("sa_eu_mercosur_2024_fired"))]),
             options: [
                 EventOption(
                     id: "opt_ratify_green_trade",
                     label_key: "sa_evt_sa_eu_mercosur_montevideo_2024_opt_ratify_green_trade",
                     ai_weight_bp: 8200,
                     effects: [
+                        SetGlobalFlag("sa_eu_mercosur_2024_fired"),
                         SetGlobalFlag("sa_eu_mercosur_concluded"),
+                        AddPoliticalPower(-25),
                         AddMoney(450),
                         AddStability(300),
                         AddSituationProgress(id: "sit_sa_mercosur_andean_integration", delta_bp: 2500),
@@ -1347,12 +1396,13 @@
                     label_key: "sa_evt_sa_eu_mercosur_montevideo_2024_opt_protect_domestic_industry",
                     ai_weight_bp: 1800,
                     effects: [
-                        SetGlobalFlag("sa_eu_mercosur_concluded"),
-                        AddMaterial(200),
-                        AddPoliticalPower(35),
+                        SetGlobalFlag("sa_eu_mercosur_2024_fired"),
+                        AddMaterial(250),
+                        AddPoliticalPower(45),
+                        AddMoney(-100),
                     ],
                     graph_ripples: [
-                        EdgeDelta(source: "org:eu", target: "org:mercosur", relation: TradeDependency, delta_bp: 500),
+                        EdgeDelta(source: "org:eu", target: "org:mercosur", relation: TradeDependency, delta_bp: -300),
                     ],
                 ),
             ],
@@ -1372,18 +1422,18 @@
             weight: 50,
             is_chain_followup: false,
             news_dispatch_id: Some("news_sa_lithium_compact_2031"),
-            trigger: AllOf([EraIs("near_future"), DateAtLeast("2031-05-15"), Not(HasGlobalFlag("sa_lithium_pact_2031"))]),
+            trigger: AllOf([EraIs("near_future"), DateAtLeast("2031-05-15"), Not(HasGlobalFlag("sa_lithium_pact_2031_fired"))]),
             options: [
                 EventOption(
                     id: "opt_joint_cathode_hubs",
                     label_key: "sa_evt_sa_lithium_refining_pact_2031_opt_joint_cathode_hubs",
                     ai_weight_bp: 7600,
                     effects: [
+                        SetGlobalFlag("sa_lithium_pact_2031_fired"),
                         SetGlobalFlag("sa_lithium_pact_2031"),
                         AddMoney(-350),
                         AddMaterial(800),
                         AddSituationProgress(id: "sit_sa_lithium_triangle_green_minerals", delta_bp: 3000),
-                        ScheduleEvent(id: "evt_sa_amazon_savannization_alert_2048", delay_days: 6329),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:USA", target: "country:ARG", relation: CriticalMineralDependency, delta_bp: 800),
@@ -1395,10 +1445,9 @@
                     label_key: "sa_evt_sa_lithium_refining_pact_2031_opt_competitive_fast_export",
                     ai_weight_bp: 2400,
                     effects: [
-                        SetGlobalFlag("sa_lithium_pact_2031"),
+                        SetGlobalFlag("sa_lithium_pact_2031_fired"),
                         AddMoney(500),
                         AddStability(-250),
-                        ScheduleEvent(id: "evt_sa_amazon_savannization_alert_2048", delay_days: 6329),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:CHN", target: "country:CHL", relation: CriticalMineralDependency, delta_bp: 1000),
@@ -1465,17 +1514,19 @@
             verification_note: "Projected 2048 climate-stress scenario grounded in peer-reviewed Amazon hydrological recycling models and ACTO Belem monitoring baselines.",
             actor_tags: ["country:BRA", "country:PER", "country:COL", "country:BOL", "country:ECU", "country:VEN", "country:GUY", "country:SUR"],
             cooldown_days: 3650,
-            weight: 0,
-            is_chain_followup: true,
+            weight: 48,
+            is_chain_followup: false,
             news_dispatch_id: Some("news_sa_amazon_tipping_2048"),
-            trigger: AllOf([EraIs("near_future"), HasGlobalFlag("sa_lithium_pact_2031")]),
+            trigger: AllOf([EraIs("near_future"), DateAtLeast("2048-09-12"), Not(HasGlobalFlag("sa_amazon_alert_2048_fired"))]),
             options: [
                 EventOption(
                     id: "opt_emergency_bio_compact",
                     label_key: "sa_evt_sa_amazon_savannization_alert_2048_opt_emergency_bio_compact",
                     ai_weight_bp: 7800,
                     effects: [
+                        SetGlobalFlag("sa_amazon_alert_2048_fired"),
                         SetGlobalFlag("sa_amazon_bio_compact_2048"),
+                        AddPoliticalPower(-50),
                         AddMoney(-550),
                         AddStability(400),
                         AddSituationProgress(id: "sit_sa_amazon_climate_tipping_point", delta_bp: 3000),
@@ -1490,10 +1541,11 @@
                     label_key: "sa_evt_sa_amazon_savannization_alert_2048_opt_expand_thermal_backup",
                     ai_weight_bp: 2200,
                     effects: [
-                        SetGlobalFlag("sa_amazon_bio_compact_2048"),
-                        AddMoney(-250),
-                        AddStability(-500),
-                        AddTension(500),
+                        SetGlobalFlag("sa_amazon_alert_2048_fired"),
+                        AddMaterial(550),
+                        AddMoney(200),
+                        AddStability(-450),
+                        AddTension(450),
                         AddSituationProgress(id: "sit_sa_amazon_climate_tipping_point", delta_bp: 4000),
                     ],
                     graph_ripples: [

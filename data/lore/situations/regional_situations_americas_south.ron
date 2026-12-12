@@ -113,7 +113,7 @@
             historical_status: VerifiedHistorical,
             reference_year: 1991,
             reference_date: "1991-03-26",
-            verification_note: "Verified: Treaty of Asuncion (March 26, 1991), Pacific Alliance (April 28, 2011), Bolivia full Mercosur accession (July 8, 2024), Chancay Port (Nov 14, 2024), EU-Mercosur conclusion (Dec 6, 2024).",
+            verification_note: "Verified: Treaty of Asuncion (March 26, 1991), Pacific Alliance (April 28, 2011), Bolivia Mercosur Law 1567 (promulgated July 4, deposited July 8, full State Party Aug 7, 2024), Chancay Port (Nov 14, 2024), EU-Mercosur conclusion (Dec 6, 2024).",
             primary_actors: ["country:BRA", "country:ARG", "country:URY", "country:PRY", "country:BOL", "country:CHL", "country:PER", "country:COL"],
             trigger: AnyOf([HasGlobalFlag("sa_mercosur_founded"), EraIs("modern_era")]),
             monthly_progress_bp: 140,
@@ -298,7 +298,7 @@
                 SituationResolution(
                     id: "res_sa_amazon_savanna_shift",
                     label_key: "sa_res_sa_amazon_savanna_shift_label",
-                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_amazon_climate_tipping_point", value_bp: 9500), StabilityBelow(5000)]),
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_amazon_climate_tipping_point", value_bp: 9500), AnyOf([Not(HasGlobalFlag("sa_amazon_bio_compact_2048")), StabilityBelow(5000)])]),
                     effects: [
                         AddStability(-800),
                         AddMoney(-700),

@@ -72,7 +72,7 @@
             historical_status: Projected,
             trigger_event_id: Some("evt_an_rio_indio_reservoir"),
             rationale_key: "an_edge_pan_canal_drought_shift_rationale",
-            verification_note: "Projected from the 2023-2024 drought, when transits were cut to about 24 per day and Neopanamax draft to 44 feet.",
+            verification_note: "Projected from the 2023-2024 drought, when transits were cut to as low as 22-24 per day and Neopanamax draft to 44 feet.",
         ),
         GraphEdge(
             id: "edge_an_usa_tehuantepec_hedge",
@@ -310,7 +310,7 @@
             historical_status: VerifiedHistorical,
             trigger_event_id: None,
             rationale_key: "an_edge_chn_grl_minerals_rationale",
-            verification_note: "Shenghe Resources became the largest shareholder of Greenland Minerals (Kvanefjeld) in 2019; Greenland banned uranium mining in 2021.",
+            verification_note: "Shenghe Resources acquired a 12.5% stake to become the largest shareholder of Greenland Minerals (Kvanefjeld) in September 2016 and deepened processing ties in 2019; Greenland banned uranium mining in 2021.",
         ),
         GraphEdge(
             id: "edge_an_usa_grl_minerals_projection",

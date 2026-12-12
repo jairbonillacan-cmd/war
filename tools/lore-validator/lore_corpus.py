@@ -36,7 +36,7 @@ class Report:
     _seen: set = field(default_factory=set)
 
     def add(self, level: str, check: str, file: str, at, msg: str) -> None:
-        global_like = not file or file.startswith(("docs/", "<"))
+        global_like = not file or file.startswith(("docs/", "tools/", "data/", "<"))
         if self.scope is not None and not global_like and file not in self.scope:
             return
         if not global_like:

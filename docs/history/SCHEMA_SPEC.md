@@ -32,7 +32,7 @@ This file is the single contract between content authors, the validator, and the
 | International organization node | `org:<name>` | `org:usmca` |
 | Chokepoint node | `chokepoint:<name>` | `chokepoint:strait_of_hormuz` |
 | Off-map power (AI catalog only) | `offmap_<name>` | `offmap_usa` |
-| v0.1 external market (AI catalog only) | `offmap_external_market` | — |
+| v0.1 external market (AI catalog only) | `v01_external_market` | — |
 | Situation | `sit_` | `sit_global_great_depression` |
 | Situation resolution | `res_` | `res_global_depression_new_deal_recovery` |
 | Event | `evt_` | `evt_mx_oil_expropriation` |
@@ -227,8 +227,8 @@ All files start with `schema_version: 1`. Content files carry `region_id` (situa
 
 Top-level fields: `schema_version`, `context_id`, `v01_external_market`, `offmap_powers`, `promotion_path`, `posture_archetypes`, `posture_aliases`, `strategic_profiles`, `ripple_rules`, `chokepoint_cascades`.
 
-- `OffMapPowerDef(id, name_key, summary_key, anchor_actor, member_actors, v10_promotes_to)`
-- `PromotionStage(stage_key, milestone, actor_ids, notes)`
+- `OffMapPowerDef(id, name_key, summary_key, anchor_actor, member_actors, v10_promotes_to)` — every listed `country:*` must match the node's `offmap_power_group`. Only the `9` anchor powers (`USA`, `CHN`, `RUS`, `IND`, `DEU`, `FRA`, `GBR`, `JPN`, `BRA`) hold `promotion_tier: V02OffMapPower` (and `country:MEX` holds `MvpOnMap`); the other `15` `member_actors` (`CAN`, `ITA`, `ESP`, `POL`, `KOR`, `ARG`, `COL`, `CHL`, `PER`, `VEN`, `SAU`, `TUR`, `EGY`, `NGA`, `ZAF`) hold `promotion_tier: V10WorldOnMap`.
+- `PromotionStage(stage_id, milestone, onmap_actors, offmap_groups, notes)`
 - `DoctrineArchetype(posture, name_key, summary_key, response_curve, expansion_bias_bp, trade_priority_bp, alliance_loyalty_bp, deterrence_weight_bp, infrastructure_bias_bp, intervention_threshold_bp, nuclear_veto_bp, hysteresis_bonus_bp)`
 - `PostureAlias(alias, canonical)`
 - `StrategicProfile(actor, posture, promotion_tier, offmap_power_group, relevant_actor_cap, relevant_actors: [RelevantActor(actor, relation, salience_bp)], priorities)` — `len(relevant_actors) <= relevant_actor_cap <= 12` (ADR-008 `O(N * k)`).

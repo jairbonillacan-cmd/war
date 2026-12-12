@@ -26,7 +26,8 @@
                     effects: [
                         SetFlag("fired_evt_sse_philippine_american_war_end"),
                         AddStability(300),
-                        AddPoliticalPower(15),
+                        AddMoney(60),
+                        AddPoliticalPower(-15),
                         SetFlag("sse_phl_colonial_assembly"),
                     ],
                     graph_ripples: [
@@ -40,6 +41,8 @@
                     effects: [
                         SetFlag("fired_evt_sse_philippine_american_war_end"),
                         AddStability(-500),
+                        AddPoliticalPower(45),
+                        AddManpower(150),
                         AddTension(250),
                         SetFlag("sse_phl_insurgency"),
                     ],
@@ -76,7 +79,7 @@
                         AddPoliticalPower(25),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 800),
                         SetFlag("sse_swadeshi_movement"),
-                        ScheduleEvent(id: "evt_sse_bengal_partition_annulled", delay_days: 730),
+                        ScheduleEvent(id: "evt_sse_bengal_partition_annulled", delay_days: 2248),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:GBR", relation: Rivalry, delta_bp: 600),
@@ -123,6 +126,7 @@
                         SetFlag("fired_evt_sse_anglo_siamese_treaty"),
                         AddStability(300),
                         AddMoney(100),
+                        AddPoliticalPower(-25),
                         SetFlag("sse_tha_buffer_secured"),
                     ],
                     graph_ripples: [
@@ -137,6 +141,8 @@
                         SetFlag("fired_evt_sse_anglo_siamese_treaty"),
                         AddStability(-400),
                         AddMoney(-80),
+                        AddPoliticalPower(50),
+                        AddMaterial(120),
                         AddTension(300),
                     ],
                     graph_ripples: [
@@ -160,7 +166,7 @@
             weight: 40,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("industrial_empires"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("industrial_empires"), DateAtLeast("1911-12-12"), IsActor("country:IND"), Not(HasFlag("fired_evt_sse_bengal_partition_annulled"))]),
             options: [
                 EventOption(
                     id: "opt_celebrate",
@@ -170,6 +176,7 @@
                         SetFlag("fired_evt_sse_bengal_partition_annulled"),
                         AddStability(300),
                         AddPoliticalPower(30),
+                        AddTension(100),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 600),
                     ],
                     graph_ripples: [
@@ -184,6 +191,7 @@
                         SetFlag("fired_evt_sse_bengal_partition_annulled"),
                         AddStability(200),
                         AddMoney(50),
+                        AddPoliticalPower(-15),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:GBR", relation: DiplomaticAlignment, delta_bp: 300),
@@ -218,7 +226,7 @@
                         AddPoliticalPower(40),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 1200),
                         SetFlag("sse_noncooperation_wave"),
-                        ScheduleEvent(id: "evt_sse_salt_march", delay_days: 730),
+                        ScheduleEvent(id: "evt_sse_salt_march", delay_days: 3986),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:GBR", relation: Rivalry, delta_bp: 900),
@@ -265,6 +273,7 @@
                         SetFlag("fired_evt_sse_third_anglo_afghan_war"),
                         AddStability(450),
                         AddPoliticalPower(30),
+                        AddMoney(-60),
                         SetFlag("sse_afg_sovereign"),
                     ],
                     graph_ripples: [
@@ -280,6 +289,8 @@
                         SetFlag("fired_evt_sse_third_anglo_afghan_war"),
                         AddStability(-300),
                         AddMoney(-80),
+                        AddPoliticalPower(40),
+                        AddManpower(200),
                         AddTension(350),
                     ],
                     graph_ripples: [
@@ -303,7 +314,7 @@
             weight: 45,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("total_war"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("total_war"), DateAtLeast("1930-03-12"), IsActor("country:IND"), Not(HasFlag("fired_evt_sse_salt_march"))]),
             options: [
                 EventOption(
                     id: "opt_disobey",
@@ -314,7 +325,7 @@
                         AddStability(-400),
                         AddPoliticalPower(45),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 1200),
-                        ScheduleEvent(id: "evt_sse_quit_india", delay_days: 730),
+                        ScheduleEvent(id: "evt_sse_quit_india", delay_days: 4532),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:GBR", relation: Rivalry, delta_bp: 700),
@@ -361,6 +372,7 @@
                         SetFlag("fired_evt_sse_siamese_revolution"),
                         AddStability(350),
                         AddPoliticalPower(35),
+                        AddMoney(-50),
                         SetFlag("sse_tha_constitutional"),
                     ],
                     graph_ripples: [
@@ -375,6 +387,8 @@
                         SetFlag("fired_evt_sse_siamese_revolution"),
                         AddStability(150),
                         AddMaterial(80),
+                        AddPoliticalPower(-15),
+                        AddTension(100),
                         SetFlag("sse_tha_military_faction"),
                     ],
                     graph_ripples: [
@@ -409,7 +423,7 @@
                         AddStability(-800),
                         AddTension(500),
                         DisruptChokepoint(id: "chokepoint:strait_of_malacca", severity_bp: 6000, duration_days: 180),
-                        ScheduleEvent(id: "evt_sse_indonesian_independence", delay_days: 540),
+                        ScheduleEvent(id: "evt_sse_indonesian_independence", delay_days: 1279),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:SGP", target: "country:GBR", relation: DiplomaticAlignment, delta_bp: -600),
@@ -447,7 +461,7 @@
             weight: 45,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("total_war"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("total_war"), DateAtLeast("1942-08-08"), IsActor("country:IND"), Not(HasFlag("fired_evt_sse_quit_india"))]),
             options: [
                 EventOption(
                     id: "opt_do_or_die",
@@ -459,7 +473,7 @@
                         AddPoliticalPower(50),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 1500),
                         SetGlobalFlag("sse_quit_india_fired"),
-                        ScheduleEvent(id: "evt_sse_partition_of_india", delay_days: 730),
+                        ScheduleEvent(id: "evt_sse_partition_of_india", delay_days: 1833),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:GBR", relation: Rivalry, delta_bp: 900),
@@ -496,7 +510,7 @@
             weight: 55,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_indonesia_proclaims"),
-            trigger: AllOf([EraAtLeast("total_war"), IsActor("country:IDN")]),
+            trigger: AllOf([EraAtLeast("total_war"), DateAtLeast("1945-08-17"), AnyOf([IsActor("country:IDN"), IsActor("country:SGP")]), Not(HasFlag("fired_evt_sse_indonesian_independence"))]),
             options: [
                 EventOption(
                     id: "opt_revolution",
@@ -507,7 +521,7 @@
                         AddStability(-300),
                         AddPoliticalPower(50),
                         SetFlag("sse_idn_republic"),
-                        ScheduleEvent(id: "evt_sse_bandung_conference", delay_days: 730),
+                        ScheduleEvent(id: "evt_sse_bandung_conference", delay_days: 3531),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IDN", target: "country:NLD", relation: Rivalry, delta_bp: 900),
@@ -590,7 +604,7 @@
             weight: 70,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_partition_independence"),
-            trigger: AllOf([EraAtLeast("cold_war"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("cold_war"), DateAtLeast("1947-08-15"), IsActor("country:IND"), Not(HasFlag("fired_evt_sse_partition_of_india"))]),
             options: [
                 EventOption(
                     id: "opt_secular_union",
@@ -602,7 +616,7 @@
                         AddPoliticalPower(60),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 1500),
                         SetGlobalFlag("sse_subcontinent_partitioned"),
-                        ScheduleEvent(id: "evt_sse_first_kashmir_war", delay_days: 90),
+                        ScheduleEvent(id: "evt_sse_first_kashmir_war", delay_days: 68),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:PAK", relation: Rivalry, delta_bp: 1200),
@@ -640,7 +654,7 @@
             weight: 65,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_kashmir_accession"),
-            trigger: AllOf([EraAtLeast("cold_war"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("cold_war"), DateAtLeast("1947-10-22"), AnyOf([IsActor("country:IND"), IsActor("country:PAK")]), Not(HasFlag("fired_evt_sse_first_kashmir_war"))]),
             options: [
                 EventOption(
                     id: "opt_airlift",
@@ -700,9 +714,10 @@
                     effects: [
                         SetFlag("fired_evt_sse_dien_bien_phu"),
                         AddStability(300),
-                        AddPoliticalPower(40),
+                        AddMoney(80),
+                        AddPoliticalPower(-20),
                         AddSituationProgress(id: "sit_sse_indochina_asean", delta_bp: 1500),
-                        ScheduleEvent(id: "evt_sse_fall_of_saigon", delay_days: 1095),
+                        ScheduleEvent(id: "evt_sse_fall_of_saigon", delay_days: 7663),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:VNM", target: "country:FRA", relation: Rivalry, delta_bp: -500),
@@ -716,6 +731,8 @@
                     effects: [
                         SetFlag("fired_evt_sse_dien_bien_phu"),
                         AddStability(-300),
+                        AddPoliticalPower(60),
+                        AddManpower(180),
                         AddTension(500),
                         AddSituationProgress(id: "sit_sse_indochina_asean", delta_bp: 2200),
                     ],
@@ -740,7 +757,7 @@
             weight: 40,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("cold_war"), IsActor("country:IDN")]),
+            trigger: AllOf([EraAtLeast("cold_war"), DateAtLeast("1955-04-18"), AnyOf([IsActor("country:IDN"), IsActor("country:SGP"), IsActor("country:IND")]), Not(HasFlag("fired_evt_sse_bandung_conference"))]),
             options: [
                 EventOption(
                     id: "opt_nonaligned",
@@ -750,6 +767,7 @@
                         SetFlag("fired_evt_sse_bandung_conference"),
                         AddStability(300),
                         AddPoliticalPower(40),
+                        AddMoney(-60),
                         SetGlobalFlag("sse_bandung_nonaligned"),
                     ],
                     graph_ripples: [
@@ -764,6 +782,7 @@
                         SetFlag("fired_evt_sse_bandung_conference"),
                         AddMoney(120),
                         AddPoliticalPower(10),
+                        AddStability(-100),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:PAK", target: "country:USA", relation: Alliance, delta_bp: 400),
@@ -796,6 +815,7 @@
                         SetFlag("fired_evt_sse_indus_waters_treaty"),
                         AddStability(350),
                         AddMoney(150),
+                        AddPoliticalPower(-25),
                         SetGlobalFlag("sse_indus_treaty_signed"),
                     ],
                     graph_ripples: [
@@ -809,6 +829,8 @@
                     effects: [
                         SetFlag("fired_evt_sse_indus_waters_treaty"),
                         AddStability(-200),
+                        AddMaterial(180),
+                        AddGlobalModifier(stat: "food_output", value_bp: 250, duration_days: 730),
                         AddTension(400),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 900),
                     ],
@@ -940,6 +962,7 @@
                         SetFlag("fired_evt_sse_asean_founding"),
                         AddStability(350),
                         AddPoliticalPower(30),
+                        AddMoney(-60),
                         AddSituationProgress(id: "sit_sse_indochina_asean", delta_bp: 1500),
                         SetGlobalFlag("sse_asean_founded"),
                     ],
@@ -955,6 +978,8 @@
                     effects: [
                         SetFlag("fired_evt_sse_asean_founding"),
                         AddStability(100),
+                        AddMaterial(90),
+                        AddTension(200),
                         AddSituationProgress(id: "sit_sse_indochina_asean", delta_bp: 800),
                         SetGlobalFlag("sse_asean_founded"),
                     ],
@@ -1029,7 +1054,7 @@
             weight: 60,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_saigon_falls"),
-            trigger: AllOf([EraAtLeast("cold_war"), IsActor("country:VNM")]),
+            trigger: AllOf([EraAtLeast("cold_war"), DateAtLeast("1975-04-30"), IsActor("country:VNM"), Not(HasFlag("fired_evt_sse_fall_of_saigon"))]),
             options: [
                 EventOption(
                     id: "opt_consolidate",
@@ -1040,7 +1065,7 @@
                         AddStability(200),
                         AddPoliticalPower(40),
                         AddSituationProgress(id: "sit_sse_indochina_asean", delta_bp: 2000),
-                        ScheduleEvent(id: "evt_sse_cambodia_invasion", delay_days: 730),
+                        ScheduleEvent(id: "evt_sse_cambodia_invasion", delay_days: 1335),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:VNM", target: "country:USA", relation: Rivalry, delta_bp: 600),
@@ -1078,7 +1103,7 @@
             weight: 55,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("cold_war"), IsActor("country:VNM")]),
+            trigger: AllOf([EraAtLeast("cold_war"), DateAtLeast("1978-12-25"), IsActor("country:VNM"), Not(HasFlag("fired_evt_sse_cambodia_invasion"))]),
             options: [
                 EventOption(
                     id: "opt_occupy",
@@ -1088,8 +1113,10 @@
                         SetFlag("fired_evt_sse_cambodia_invasion"),
                         AddStability(-300),
                         AddMoney(-150),
+                        AddPoliticalPower(45),
+                        AddManpower(120),
                         AddSituationProgress(id: "sit_sse_indochina_asean", delta_bp: 1500),
-                        ScheduleEvent(id: "evt_sse_sino_vietnamese_war", delay_days: 90),
+                        ScheduleEvent(id: "evt_sse_sino_vietnamese_war", delay_days: 54),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:VNM", target: "country:CHN", relation: Rivalry, delta_bp: 1200),
@@ -1103,6 +1130,8 @@
                     effects: [
                         SetFlag("fired_evt_sse_cambodia_invasion"),
                         AddStability(-100),
+                        AddMoney(60),
+                        AddPoliticalPower(-15),
                         AddSituationProgress(id: "sit_sse_indochina_asean", delta_bp: 600),
                     ],
                     graph_ripples: [
@@ -1126,7 +1155,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("cold_war"), IsActor("country:VNM")]),
+            trigger: AllOf([EraAtLeast("cold_war"), DateAtLeast("1979-02-17"), IsActor("country:VNM"), Not(HasFlag("fired_evt_sse_sino_vietnamese_war"))]),
             options: [
                 EventOption(
                     id: "opt_defend",
@@ -1186,7 +1215,7 @@
                         AddMoney(150),
                         AddTension(750),
                         AddSituationProgress(id: "sit_sse_afghan_graveyard", delta_bp: 2500),
-                        ScheduleEvent(id: "evt_sse_soviet_withdrawal", delay_days: 1460),
+                        ScheduleEvent(id: "evt_sse_soviet_withdrawal", delay_days: 3341),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:PAK", target: "country:AFG", relation: ProxySupport, delta_bp: 1200),
@@ -1223,7 +1252,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("cold_war"), IsActor("country:AFG")]),
+            trigger: AllOf([EraAtLeast("cold_war"), DateAtLeast("1989-02-15"), IsActor("country:AFG"), Not(HasFlag("fired_evt_sse_soviet_withdrawal"))]),
             options: [
                 EventOption(
                     id: "opt_factional_war",
@@ -1233,7 +1262,7 @@
                         SetFlag("fired_evt_sse_soviet_withdrawal"),
                         AddStability(-800),
                         AddSituationProgress(id: "sit_sse_afghan_graveyard", delta_bp: 1600),
-                        ScheduleEvent(id: "evt_sse_us_invasion_afghanistan", delay_days: 1460),
+                        ScheduleEvent(id: "evt_sse_us_invasion_afghanistan", delay_days: 4617),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:PAK", target: "country:AFG", relation: ProxySupport, delta_bp: 600),
@@ -1331,7 +1360,7 @@
                         AddTension(700),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 1500),
                         SetGlobalFlag("sse_south_asia_nuclear"),
-                        ScheduleEvent(id: "evt_sse_kargil_war", delay_days: 365),
+                        ScheduleEvent(id: "evt_sse_kargil_war", delay_days: 357),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:PAK", relation: Rivalry, delta_bp: 1000),
@@ -1371,7 +1400,7 @@
             weight: 55,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("modern_era"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("modern_era"), DateAtLeast("1999-05-03"), IsActor("country:IND"), Not(HasFlag("fired_evt_sse_kargil_war"))]),
             options: [
                 EventOption(
                     id: "opt_retake",
@@ -1419,7 +1448,7 @@
             weight: 60,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("modern_era"), IsActor("country:AFG")]),
+            trigger: AllOf([EraAtLeast("modern_era"), DateAtLeast("2001-10-07"), IsActor("country:AFG"), Not(HasFlag("fired_evt_sse_us_invasion_afghanistan"))]),
             options: [
                 EventOption(
                     id: "opt_nation_building",
@@ -1430,7 +1459,7 @@
                         AddStability(300),
                         AddMoney(-200),
                         AddSituationProgress(id: "sit_sse_afghan_graveyard", delta_bp: 1500),
-                        ScheduleEvent(id: "evt_sse_taliban_return", delay_days: 1825),
+                        ScheduleEvent(id: "evt_sse_taliban_return", delay_days: 7252),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:AFG", target: "country:USA", relation: Alliance, delta_bp: 900),
@@ -1477,6 +1506,7 @@
                         SetFlag("fired_evt_sse_timor_leste_independence"),
                         AddStability(400),
                         AddMoney(120),
+                        AddPoliticalPower(-15),
                         SetFlag("sse_tls_petroleum_fund"),
                     ],
                     graph_ripples: [
@@ -1491,6 +1521,7 @@
                         SetFlag("fired_evt_sse_timor_leste_independence"),
                         AddStability(250),
                         AddPoliticalPower(25),
+                        AddMoney(-60),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:TLS", target: "country:IDN", relation: DiplomaticAlignment, delta_bp: 700),
@@ -1570,6 +1601,7 @@
                         SetFlag("fired_evt_sse_nepal_republic"),
                         AddStability(300),
                         AddPoliticalPower(20),
+                        AddMoney(-70),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:NPL", target: "country:IND", relation: DiplomaticAlignment, delta_bp: 300),
@@ -1583,6 +1615,8 @@
                         SetFlag("fired_evt_sse_nepal_republic"),
                         AddStability(100),
                         AddMoney(80),
+                        AddPoliticalPower(-15),
+                        AddTension(100),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:NPL", target: "country:CHN", relation: InfrastructureLink, delta_bp: 600),
@@ -1615,6 +1649,7 @@
                         SetFlag("fired_evt_sse_sri_lanka_war_end"),
                         AddStability(450),
                         AddPoliticalPower(20),
+                        AddMoney(-90),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:LKA", target: "country:IND", relation: DiplomaticAlignment, delta_bp: 600),
@@ -1628,6 +1663,8 @@
                         SetFlag("fired_evt_sse_sri_lanka_war_end"),
                         AddStability(200),
                         AddMoney(250),
+                        AddPoliticalPower(-20),
+                        AddTension(150),
                         SetFlag("sse_lka_hambantota_debt"),
                     ],
                     graph_ripples: [
@@ -1794,7 +1831,7 @@
             weight: 60,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_kabul_falls"),
-            trigger: AllOf([EraAtLeast("modern_era"), IsActor("country:AFG")]),
+            trigger: AllOf([EraAtLeast("modern_era"), DateAtLeast("2021-08-15"), IsActor("country:AFG"), Not(HasFlag("fired_evt_sse_taliban_return"))]),
             options: [
                 EventOption(
                     id: "opt_engage",
@@ -1802,8 +1839,9 @@
                     ai_weight_bp: 5000,
                     effects: [
                         SetFlag("fired_evt_sse_taliban_return"),
-                        AddStability(150),
-                        AddPoliticalPower(10),
+                        AddStability(-150),
+                        AddMoney(180),
+                        AddTension(250),
                         AddSituationProgress(id: "sit_sse_afghan_graveyard", delta_bp: 1500),
                     ],
                     graph_ripples: [
@@ -1817,11 +1855,13 @@
                     ai_weight_bp: 5000,
                     effects: [
                         SetFlag("fired_evt_sse_taliban_return"),
-                        AddStability(-600),
+                        AddStability(-350),
+                        AddPoliticalPower(35),
                         AddSituationProgress(id: "sit_sse_afghan_graveyard", delta_bp: 2000),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:AFG", target: "country:USA", relation: Rivalry, delta_bp: 900),
+                        EdgeDelta(source: "country:IND", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 400),
                     ],
                 ),
             ],
@@ -1835,7 +1875,7 @@
             historical_status: VerifiedHistorical,
             reference_year: 2022,
             reference_date: "2022-04-12",
-            verification_note: "Sri Lanka announced a pre-emptive external debt default on 2022-04-12; mass Aragalaya protests forced President Gotabaya Rajapaksa to resign effective 2022-07-15.",
+            verification_note: "Sri Lanka announced a pre-emptive external debt default on 2022-04-12; mass Aragalaya protests forced President Gotabaya Rajapaksa to resign effective 2022-07-14 (officially confirmed by Parliament on 2022-07-15).",
             actor_tags: ["country:LKA", "country:CHN", "country:IND"],
             cooldown_days: 3650,
             weight: 45,
@@ -1944,7 +1984,7 @@
                         AddTension(600),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 1200),
                         SetGlobalFlag("sse_indus_treaty_abeyance"),
-                        ScheduleEvent(id: "evt_sse_indus_waters_collapse", delay_days: 1460),
+                        ScheduleEvent(id: "evt_sse_indus_waters_collapse", delay_days: 4681),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:PAK", relation: Rivalry, delta_bp: 900),
@@ -1993,9 +2033,9 @@
                     effects: [
                         SetFlag("fired_evt_sse_brahmaputra_dam_crisis"),
                         AddStability(150),
-                        AddPoliticalPower(25),
+                        AddPoliticalPower(-20),
                         AddSituationProgress(id: "sit_sse_himalayan_water", delta_bp: 900),
-                        ScheduleEvent(id: "evt_sse_bay_of_bengal_exodus", delay_days: 1460),
+                        ScheduleEvent(id: "evt_sse_bay_of_bengal_exodus", delay_days: 7797),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:CHN", relation: Rivalry, delta_bp: 300),
@@ -2010,6 +2050,8 @@
                         SetFlag("fired_evt_sse_brahmaputra_dam_crisis"),
                         AddStability(-150),
                         AddMoney(-250),
+                        AddMaterial(200),
+                        AddGlobalModifier(stat: "food_output", value_bp: 250, duration_days: 1095),
                         AddSituationProgress(id: "sit_sse_himalayan_water", delta_bp: 1800),
                     ],
                     graph_ripples: [
@@ -2034,7 +2076,7 @@
             weight: 45,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_indus_dry_alert"),
-            trigger: AllOf([EraAtLeast("near_future"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2038-03-01"), AnyOf([IsActor("country:IND"), IsActor("country:PAK")]), Not(HasFlag("fired_evt_sse_indus_waters_collapse"))]),
             options: [
                 EventOption(
                     id: "opt_new_treaty",
@@ -2044,6 +2086,7 @@
                         SetFlag("fired_evt_sse_indus_waters_collapse"),
                         AddStability(300),
                         AddPoliticalPower(35),
+                        AddMoney(-200),
                         AddSituationProgress(id: "sit_sse_himalayan_water", delta_bp: 600),
                         SetGlobalFlag("sse_indus_treaty_2"),
                     ],
@@ -2058,6 +2101,8 @@
                     effects: [
                         SetFlag("fired_evt_sse_indus_waters_collapse"),
                         AddStability(-800),
+                        AddMaterial(220),
+                        AddPoliticalPower(30),
                         AddTension(1200),
                         AddSituationProgress(id: "sit_sse_himalayan_water", delta_bp: 2000),
                         AddSituationProgress(id: "sit_sse_partition_kashmir", delta_bp: 1500),
@@ -2133,7 +2178,7 @@
             weight: 45,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("near_future"), IsActor("country:BGD")]),
+            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2055-08-20"), AnyOf([IsActor("country:BGD"), IsActor("country:IND")]), Not(HasFlag("fired_evt_sse_bay_of_bengal_exodus"))]),
             options: [
                 EventOption(
                     id: "opt_managed_migration",
@@ -2144,7 +2189,7 @@
                         AddStability(200),
                         AddMoney(-180),
                         AddSituationProgress(id: "sit_sse_himalayan_water", delta_bp: 1000),
-                        ScheduleEvent(id: "evt_sse_indian_ocean_compact", delay_days: 1460),
+                        ScheduleEvent(id: "evt_sse_indian_ocean_compact", delay_days: 4673),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:BGD", target: "country:IND", relation: MigrationCorridor, delta_bp: 900),
@@ -2181,7 +2226,7 @@
             weight: 40,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_indian_ocean_compact"),
-            trigger: AllOf([EraAtLeast("near_future"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2068-06-05"), AnyOf([IsActor("country:IND"), IsActor("country:IDN"), IsActor("country:BGD"), IsActor("country:LKA"), IsActor("country:SGP"), IsActor("country:MDV")]), Not(HasFlag("fired_evt_sse_indian_ocean_compact"))]),
             options: [
                 EventOption(
                     id: "opt_ratify",
@@ -2191,9 +2236,10 @@
                         SetFlag("fired_evt_sse_indian_ocean_compact"),
                         AddStability(250),
                         AddPoliticalPower(35),
+                        AddMoney(-150),
                         AddSituationProgress(id: "sit_sse_indian_ocean_multipolar", delta_bp: 2000),
                         SetGlobalFlag("sse_indian_ocean_compact"),
-                        ScheduleEvent(id: "evt_sse_equatorial_orbital_port", delay_days: 1825),
+                        ScheduleEvent(id: "evt_sse_equatorial_orbital_port", delay_days: 17089),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IND", target: "country:IDN", relation: Alliance, delta_bp: 900),
@@ -2208,6 +2254,8 @@
                         SetFlag("fired_evt_sse_indian_ocean_compact"),
                         AddStability(150),
                         AddMoney(120),
+                        AddPoliticalPower(-20),
+                        AddTension(150),
                         AddSituationProgress(id: "sit_sse_indian_ocean_multipolar", delta_bp: 1000),
                     ],
                     graph_ripples: [
@@ -2225,13 +2273,13 @@
             historical_status: Projected,
             reference_year: 2115,
             reference_date: "2115-03-21",
-            verification_note: "Projected: speculative equatorial heavy-lift launch consortium leveraging Indonesian and Indian Ocean equatorial geography beyond 2100.",
+            verification_note: "Projected: speculative equatorial heavy-lift launch consortium using Indonesian and Indian Ocean equatorial geography beyond 2100.",
             actor_tags: ["country:IDN", "country:IND", "country:MDV", "country:SGP"],
             cooldown_days: 7300,
             weight: 30,
             is_chain_followup: true,
             news_dispatch_id: Some("news_sse_orbital_port"),
-            trigger: AllOf([EraAtLeast("endless_horizon"), IsActor("country:IDN")]),
+            trigger: AllOf([EraAtLeast("endless_horizon"), DateAtLeast("2115-03-21"), AnyOf([IsActor("country:IDN"), IsActor("country:IND"), IsActor("country:SGP"), IsActor("country:MDV"), IsActor("country:BGD"), IsActor("country:LKA")]), Not(HasFlag("fired_evt_sse_equatorial_orbital_port"))]),
             options: [
                 EventOption(
                     id: "opt_consortium",
@@ -2241,9 +2289,10 @@
                         SetFlag("fired_evt_sse_equatorial_orbital_port"),
                         AddStability(300),
                         AddMoney(300),
+                        AddPoliticalPower(-15),
                         AddSituationProgress(id: "sit_sse_indian_ocean_multipolar", delta_bp: 2000),
                         SetGlobalFlag("sse_orbital_consortium"),
-                        ScheduleEvent(id: "evt_sse_himalayan_glacier_endgame", delay_days: 1825),
+                        ScheduleEvent(id: "evt_sse_himalayan_glacier_endgame", delay_days: 5581),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IDN", target: "country:IND", relation: InfrastructureLink, delta_bp: 900),
@@ -2257,6 +2306,7 @@
                         SetFlag("fired_evt_sse_equatorial_orbital_port"),
                         AddStability(400),
                         AddPoliticalPower(40),
+                        AddMoney(-180),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IDN", target: "country:CHN", relation: Rivalry, delta_bp: 400),
@@ -2279,7 +2329,7 @@
             weight: 30,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([EraAtLeast("endless_horizon"), IsActor("country:IND")]),
+            trigger: AllOf([EraAtLeast("endless_horizon"), DateAtLeast("2130-07-01"), AnyOf([IsActor("country:IND"), IsActor("country:IDN"), IsActor("country:PAK"), IsActor("country:BGD"), IsActor("country:NPL"), IsActor("country:BTN"), IsActor("country:SGP"), IsActor("country:MDV"), IsActor("country:LKA")]), Not(HasFlag("fired_evt_sse_himalayan_glacier_endgame"))]),
             options: [
                 EventOption(
                     id: "opt_basin_union",

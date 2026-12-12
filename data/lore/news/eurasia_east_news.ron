@@ -448,7 +448,7 @@
             flavor_response_key: "news_ee_orbital_2108_flavor",
             origin_actor: "country:KAZ",
             affected_actors: ["country:RUS", "country:POL", "country:UKR"],
-            trigger_source: Some("evt_ee_baurin_steppe_orbital_2108"),
+            trigger_source: Some("evt_ee_baikonur_steppe_orbital_2108"),
         ),
     ],
 )

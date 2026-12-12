@@ -22,7 +22,7 @@
                 AddTension(150),
             ],
             milestones: [
-                SituationMilestone(threshold_bp: 2500, label_key: "sit_euw_great_war_western_front_m1", trigger_event_id: Some("evt_euw_july_crisis_1914"), news_dispatch_id: Some("news_euw_war_1914")),
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_euw_great_war_western_front_m1", trigger_event_id: Some("evt_euw_belgium_invasion_1914"), news_dispatch_id: Some("news_euw_war_1914")),
                 SituationMilestone(threshold_bp: 6500, label_key: "sit_euw_great_war_western_front_m2", trigger_event_id: Some("evt_euw_verdun_somme_1916"), news_dispatch_id: None),
                 SituationMilestone(threshold_bp: 9500, label_key: "sit_euw_great_war_western_front_m3", trigger_event_id: Some("evt_euw_armistice_1918"), news_dispatch_id: Some("news_euw_armistice_1918")),
             ],

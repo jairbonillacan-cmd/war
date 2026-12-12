@@ -227,7 +227,7 @@
             historical_status: Projected,
             reference_year: 2032,
             reference_date: "2032-06-15",
-            verification_note: "Projected scenario grounded in IEA peak-oil-demand trajectories, GCC diversification plans, GERD downstream pressure, and IPCC MENA heat-water projections.",
+            verification_note: "Projected scenario grounded in IEA peak-oil-demand trajectories, GCC diversification plans, GERD downstream pressure, IPCC MENA heat-water projections, and post-2025 continental European and revived-UK Maghreb HVDC interconnector tracks.",
             primary_actors: ["country:SAU", "country:ARE", "country:QAT", "country:KWT", "country:EGY", "country:IRQ", "country:IRN", "country:JOR", "country:MAR", "country:DZA", "country:TUR", "country:SDN"],
             trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2032-01-01")]),
             monthly_progress_bp: 160,
@@ -246,6 +246,7 @@
                     effects: [SetGlobalFlag("mena_post_carbon_equilibrium"), AddStability(550), UnlockCapability("cap_solar_desalination"), EndSituation("sit_mena_proj_post_oil_water_heat")],
                     graph_edge_deltas: [
                         EdgeDelta( source: "country:MAR", target: "country:GBR", relation: InfrastructureLink, delta_bp: 1200 ),
+                        EdgeDelta( source: "country:MAR", target: "org:eu", relation: InfrastructureLink, delta_bp: 1000 ),
                         EdgeDelta( source: "country:SAU", target: "country:EGY", relation: InfrastructureLink, delta_bp: 1200 ),
                         EdgeDelta( source: "country:EGY", target: "country:ETH", relation: Rivalry, delta_bp: -1000 ),
                     ],

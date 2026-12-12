@@ -159,7 +159,10 @@ NONNEG_BP = {
     "infrastructure_bias_bp", "intervention_threshold_bp", "nuclear_veto_bp", "hysteresis_bonus_bp",
     "ripple_decay_bp", "decay_bp",
 }
-NONNEG_INT = {"cooldown_days", "weight", "cost_pp", "cost_money", "cost_material", "max_hops", "reference_year"}
+NONNEG_INT = {
+    "cooldown_days", "weight", "cost_pp", "cost_money", "cost_material", "max_hops",
+    "reference_year", "delay_days", "duration_days", "recovery_days", "day_index", "start_day_index",
+}
 # Multiplier-style *_bp fields may legitimately exceed 100% (e.g. research_cost_scale_bp: 25000).
 SCALE_BP_SUFFIXES = ("_scale_bp", "_multiplier_bp")
 BP_LIMIT = 10000

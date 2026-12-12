@@ -10,7 +10,7 @@
 ## 1. Strategic Overview & Regional Structure
 
 South America occupies a distinct geopolitical geometry defined by three mega-systems:
-1. **The Rio de la Plata & Southern Cone (`BRA`, `ARG`, `URY`, `PRY`, `CHL`):** Transitioned from early twentieth-century dreadnought naval arms races and 1970s–1980s military dictatorships (`Operation Condor`, the 1982 Falklands/Malvinas War) into nuclear-safeguarded bilateral alignment (`ABACC`), hydropower integration (`Itaipu`), and the `Mercosur` customs union (1991), while controlling the `chokepoint:magellan_drake_passage` corridor.
+1. **The Rio de la Plata & Southern Cone (`BRA`, `ARG`, `URY`, `PRY`, `CHL`):** Transitioned from early twentieth-century armored-cruiser and dreadnought naval arms races and 1970s–1980s military dictatorships (`Operation Condor`, the 1982 Falklands/Malvinas War) into nuclear-safeguarded bilateral alignment (`ABACC`), hydropower integration (`Itaipu`), and the `Mercosur` customs union (1991), while controlling the `chokepoint:magellan_drake_passage` corridor.
 2. **The Andean & Pacific Rim (`CHL`, `PER`, `BOL`, `ECU`, `COL`):** Dominated by high-altitude mineral wealth (world-leading copper and the `Lithium Triangle` across Chile, Argentina, and Bolivia), unresolved post-War of the Pacific landlocked transit politics (`BOL`–`CHL`–`PER`), intense dependence on `chokepoint:panama_canal`, Pacific Alliance open regionalism (2011), China's deepwater `Chancay` port gateway (2024), and counterinsurgency / transnational narco-port security dynamics (`COL` 2016 peace accord; `ECU` 2024 internal armed conflict decree).
 3. **The Orinoco–Guiana–Amazon Basin (`VEN`, `GUY`, `SUR`, plus Amazonian `BRA`, `COL`, `PER`, `BOL`, `ECU`):** Anchored globally by the Amazon carbon and hydrological engine (`ACTO`), Venezuela's historic OPEC petroleum weight and post-2015 economic collapse (triggering >7 million regional migrants), and the rapid emergence of the Atlantic Guiana offshore petroleum province (`GUY` Stabroek Block 2015/2019; `SUR` Block 58 GranMorgu FID 2024) juxtaposed with the Essequibo territorial dispute.
 
@@ -58,7 +58,7 @@ South America occupies a distinct geopolitical geometry defined by three mega-sy
 
 ### Era 4: `modern_era` (1992–2025) — VerifiedHistorical
 - **1994–2007 Macroeconomic & Energy Shifts:** Brazil's *Plano Real* (July 1, 1994) defeats hyperinflation; Argentina's December 2001 *corralito* and default (`evt_sa_argentina_corralito_2001`) spills into Uruguay; Petrobras confirms the giant Tupi ultra-deepwater pre-salt field on November 8, 2007 (`evt_sa_brazil_presalt_tupi_2007`), followed by Law No. 12.351 on December 22, 2010.
-- **2011–2024 Trade & Port Realignment:** Chile, Colombia, Mexico, and Peru launch the Pacific Alliance on April 28, 2011 (`evt_sa_pacific_alliance_2011`); Bolivia ratifies full Mercosur membership via Law 1567 at the July 8, 2024 Asuncion Summit; Peru and China inaugurate the COSCO-operated Chancay deepwater megaport on November 14, 2024 (`evt_sa_chancay_megaport_2024`); the EU and Mercosur conclude their political trade agreement in Montevideo on December 6, 2024 (`evt_sa_eu_mercosur_montevideo_2024`).
+- **2011–2024 Trade & Port Realignment:** Chile, Colombia, Mexico, and Peru launch the Pacific Alliance on April 28, 2011 (`evt_sa_pacific_alliance_2011`); Bolivia promulgates Mercosur accession Law No. 1567 on July 4, 2024, deposits its ratification instrument at the July 8, 2024 Asuncion Summit, and becomes a full State Party on August 7, 2024; Peru and China inaugurate the COSCO-operated Chancay deepwater megaport on November 14, 2024 (`evt_sa_chancay_megaport_2024`); the EU and Mercosur conclude their political trade agreement in Montevideo on December 6, 2024 (`evt_sa_eu_mercosur_montevideo_2024`).
 - **2015–2024 Guianas Oil Surge & Venezuelan Crisis:** Chain 3 links ExxonMobil's Liza-1 offshore discovery in Guyana (`evt_sa_liza_oil_discovery_2015`, May 20, 2015; first oil Dec 20, 2019), Venezuela's Essequibo referendum (`evt_sa_essequibo_referendum_2023`, Dec 3, 2023, following the ICJ's Dec 18, 2020 jurisdiction judgment and Mercosur's Aug 5, 2017 Ushuaia suspension), and the Argyle Declaration (`evt_sa_argyle_deescalation_2023`, Dec 14, 2023). Concurrent milestones cover Venezuela's disputed July 28, 2024 election (`evt_sa_venezuela_election_crisis_2024`) and Suriname's October 1, 2024 $10.5B GranMorgu Block 58 FID (`evt_sa_suriname_granmorgu_2024`).
 - **Andean Peace, Security & Minerals:** Colombia signs the revised Teatro Colon FARC-EP peace agreement on November 24, 2016 (`evt_sa_colombia_farc_peace_2016`); Chile unveils its National Lithium Strategy on April 20, 2023 (`evt_sa_chile_lithium_strategy_2023`, culminating in the May 31, 2024 Codelco-SQM definitive contract); Ecuador declares an internal armed conflict via Executive Decree No. 111 on January 9, 2024 (`evt_sa_ecuador_armed_conflict_2024`).
 
@@ -68,7 +68,7 @@ South America occupies a distinct geopolitical geometry defined by three mega-sy
 - **Amazon Hydrological Tipping Point (`sit_sa_amazon_climate_tipping_point`, `evt_sa_amazon_savannization_alert_2048`):** Grounded in peer-reviewed Amazon moisture-recycling models and the August 8, 2023 Belem ACTO Summit baseline; models mega-drought shocks to Brazilian/Andean hydropower and global soybean supply (`CHN`–`BRA`).
 
 ### Era 6: `endless_horizon` (2101+) — Projected
-- **Atacama-Altiplano Orbital Solar Downlink (`evt_sa_andean_orbital_solar_2115`):** Exploits Earth's clearest high-altitude skies to synchronize space-based solar receivers with continental superconducting transmission corridors.
+- **Atacama-Altiplano Orbital Solar Downlink (`evt_sa_andean_orbital_solar_2115`):** Uses Earth's clearest high-altitude skies to synchronize space-based solar receivers with continental ultra-high-voltage DC (UHVDC) trunklines.
 - **South Atlantic & Cryosphere Stewardship Charter (`evt_sa_south_atlantic_biosphere_charter_2140`):** Post-2100 multilateral governance of the Drake Passage, oceanic carbon sanctuaries, and Antarctic ice-shelf monitoring anchored from Montevideo, Punta Arenas, and Ushuaia.
 
 ---
@@ -83,20 +83,20 @@ South America occupies a distinct geopolitical geometry defined by three mega-sy
 5. `sit_sa_lithium_triangle_green_minerals` (`near_future`, `Projected`) — Critical mineral refining sovereignty vs. aquifer depletion.
 6. `sit_sa_amazon_climate_tipping_point` (`near_future`, `endless_horizon`, `Projected`) — Flying-river hydrological resilience vs. southern basin savannization.
 
-### Multi-Step `ScheduleEvent` Chains (4 Chains · 5 Follow-up Links)
+### Multi-Step `ScheduleEvent` Chains (3 Chains · 4 Follow-up Links)
 - **Chain 1 (`total_war`):** `evt_sa_chaco_pitiantuta_1932` → `evt_sa_chaco_buenos_aires_peace_1938`
 - **Chain 2 (`cold_war`):** `evt_sa_condor_santiago_1975` → `evt_sa_falklands_malvinas_1982`
 - **Chain 3 (`modern_era`):** `evt_sa_liza_oil_discovery_2015` → `evt_sa_essequibo_referendum_2023` → `evt_sa_argyle_deescalation_2023`
-- **Chain 4 (`near_future`, `Projected`):** `evt_sa_lithium_refining_pact_2031` → `evt_sa_amazon_savannization_alert_2048`
+- **Decoupled `near_future` Climate Trigger:** `evt_sa_amazon_savannization_alert_2048` triggers independently via its `2048-09-12` date threshold and `sit_sa_amazon_climate_tipping_point` milestone 1 rather than chaining off `evt_sa_lithium_refining_pact_2031`.
 
 ---
 
-## 5. Geopolitical Graph Architecture (`edges_americas_south.ron` — 61 Edges)
+## 5. Geopolitical Graph Architecture (`edges_americas_south.ron` — 63 Edges)
 
 - **Rivalries & Territorial Disputes (11 edges):** `ARG`–`GBR` (Falklands/Malvinas), `BOL`–`CHL` (Pacific access), `CHL`–`PER` (Tacna-Arica), `BOL`–`PRY` (Chaco), `ECU`–`PER` (Rio/Cenepa), `COL`–`PER` (Leticia), `VEN`–`GUY` (Essequibo), `COL`–`VEN` (border rivalry), `ARG`–`CHL` (Beagle/Andes), `BRA`–`ARG` (historical rivalry transitioning to `DiplomaticAlignment` in `modern_era`), `SUR`–`GUY` (Tigri).
 - **Institutional Memberships & Axes (22 edges):** `org:mercosur` (`BRA`, `ARG`, `URY`, `PRY`, `BOL`), `org:pacific_alliance` (`CHL`, `COL`, `PER`), `org:brics` (`BRA`), `org:opec` (`VEN`), `org:caricom` (`GUY`, `SUR`), `org:commonwealth` (`GUY`), `org:apec` (`CHL`, `PER`), `org:oas` (`BRA`, `COL`), `org:celac` (`BRA`, `VEN`), `org:un` (`BRA`, `ARG`), plus `BRA`–`ARG` Mercosur axis.
 - **Intra-Regional Energy, Finance, Migration & Infrastructure (10 edges):** `BRA`–`PRY` Itaipu power & infrastructure, `BRA`–`BOL` GASBOL, `ARG`–`BOL` reversed northern gas trunklines, `URY`–`ARG` financial exposure, `VEN`→`COL` and `VEN`→`PER` migration corridors, `COL`→`ECU` cross-border security spillover, `BRA`–`PER` bi-oceanic corridor, `ARG`–`CHL` Andean passes.
-- **Chokepoint Control & Exposure (6 edges):** `CHL` and `ARG` control over `chokepoint:magellan_drake_passage`; `CHL`, `PER`, `ECU`, and `COL` exposure to `chokepoint:panama_canal`.
+- **Chokepoint Control & Exposure (8 edges):** `CHL` and `ARG` control and direct maritime exposure on `chokepoint:magellan_drake_passage`; `CHL`, `PER`, `ECU`, and `COL` exposure to `chokepoint:panama_canal`.
 - **Global & Hemispheric Linkages (12 edges):** `CHN` food/critical-mineral dependency on `BRA`, `CHL`, and `PER`; `USA` security supply to `COL`, sanctions on `VEN`, energy ties to `GUY`, and projected lithium ties to `ARG`; `FRA` Block 58 energy link to `SUR` and `SUR`–`NLD` historical tie; `BRA`–`MEX` and `COL`–`MEX` Latin American manufacturing/trade bridges; projected `org:eu`–`org:mercosur` trade partnership.
 
 ---

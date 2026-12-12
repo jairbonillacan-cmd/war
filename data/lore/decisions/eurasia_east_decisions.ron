@@ -18,7 +18,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7500,
             trigger: AllOf([EraAtLeast("modern_era"), Not(HasFlag("ee_east_shield_built")), TreasuryAtLeast(350)]),
-            effects: [AddMoney(-350), AddMaterial(-200), AddStability(400), SetFlag("ee_east_shield_built"), ShiftEdge(source: "country:POL", target: "org:nato", relation: Alliance, delta_bp: 400)],
+            effects: [AddStability(400), SetFlag("ee_east_shield_built"), ShiftEdge(source: "country:POL", target: "org:nato", relation: Alliance, delta_bp: 400)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -37,7 +37,7 @@
             cooldown_days: 3650,
             ai_utility_base_bp: 7800,
             trigger: AllOf([EraAtLeast("modern_era"), Not(HasFlag("ee_baltic_grid_synced")), TreasuryAtLeast(280)]),
-            effects: [AddMoney(-280), AddMaterial(-140), AddStability(500), SetFlag("ee_baltic_grid_synced"), ShiftEdge(source: "country:LTU", target: "country:POL", relation: InfrastructureLink, delta_bp: 700), ShiftEdge(source: "country:EST", target: "country:RUS", relation: EnergyDependency, delta_bp: -1500)],
+            effects: [AddStability(500), SetFlag("ee_baltic_grid_synced"), ShiftEdge(source: "country:LTU", target: "country:POL", relation: InfrastructureLink, delta_bp: 700), ShiftEdge(source: "country:EST", target: "country:RUS", relation: EnergyDependency, delta_bp: -1500)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -56,7 +56,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7400,
             trigger: AllOf([EraAtLeast("modern_era"), Not(HasFlag("ee_middle_corridor_upgraded")), TreasuryAtLeast(320)]),
-            effects: [AddMoney(-320), AddMaterial(-180), AddStability(300), SetFlag("ee_middle_corridor_upgraded"), AddSituationProgress(id: "sit_ee_caucasus_middle_corridor", delta_bp: 1200), ShiftEdge(source: "country:KAZ", target: "country:AZE", relation: TradeDependency, delta_bp: 800)],
+            effects: [AddStability(300), SetFlag("ee_middle_corridor_upgraded"), AddSituationProgress(id: "sit_ee_caucasus_middle_corridor", delta_bp: 1200), ShiftEdge(source: "country:KAZ", target: "country:AZE", relation: TradeDependency, delta_bp: 800)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -75,7 +75,7 @@
             cooldown_days: 1460,
             ai_utility_base_bp: 7600,
             trigger: AllOf([EraAtLeast("modern_era"), TreasuryAtLeast(300)]),
-            effects: [AddMoney(-300), AddMaterial(240), UnlockCapability("cap_unmanned_warfare"), SetFlag("ee_drone_industry_scaled"), AddGlobalModifier(stat: "drone_output", value_bp: 1500, duration_days: 730)],
+            effects: [AddMaterial(240), UnlockCapability("cap_unmanned_warfare"), SetFlag("ee_drone_industry_scaled"), AddGlobalModifier(stat: "drone_output", value_bp: 1500, duration_days: 730)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -86,7 +86,7 @@
             category: Infrastructure,
             historical_status: VerifiedHistorical,
             reference_year: 2016,
-            verification_note: "Three Seas Initiative launched in 2016 connecting twelve EU states between the Baltic, Black and Adriatic seas via LNG and Via Carpatia.",
+            verification_note: "Three Seas Initiative launched in 2016 connecting twelve EU states (expanded to thirteen with Greece in Sep 2023) between the Baltic, Black and Adriatic seas via LNG and Via Carpatia.",
             actor_tags: ["country:POL", "country:ROU", "country:HRV", "country:CZE", "country:SVK", "country:BGR", "country:LTU"],
             cost_pp: 50,
             cost_money: 300,
@@ -94,7 +94,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7000,
             trigger: AllOf([EraAtLeast("modern_era"), Not(HasFlag("ee_three_seas_built")), TreasuryAtLeast(300)]),
-            effects: [AddMoney(-300), AddMaterial(-150), AddStability(400), SetFlag("ee_three_seas_built"), ShiftEdge(source: "country:POL", target: "country:ROU", relation: InfrastructureLink, delta_bp: 800), ShiftEdge(source: "country:HRV", target: "country:HUN", relation: EnergyDependency, delta_bp: 600)],
+            effects: [AddStability(400), SetFlag("ee_three_seas_built"), ShiftEdge(source: "country:POL", target: "country:ROU", relation: InfrastructureLink, delta_bp: 800), ShiftEdge(source: "country:HUN", target: "country:HRV", relation: EnergyDependency, delta_bp: 600)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -132,7 +132,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7200,
             trigger: AllOf([EraAtLeast("modern_era"), Not(HasFlag("ee_uranium_refined")), TreasuryAtLeast(260)]),
-            effects: [AddMoney(450), AddMaterial(180), SetFlag("ee_uranium_refined"), ShiftEdge(source: "country:KAZ", target: "country:CHN", relation: CriticalMineralDependency, delta_bp: 500), ShiftEdge(source: "country:KAZ", target: "org:eu", relation: CriticalMineralDependency, delta_bp: 600)],
+            effects: [AddMoney(450), AddMaterial(180), SetFlag("ee_uranium_refined"), ShiftEdge(source: "country:KAZ", target: "country:CHN", relation: CriticalMineralDependency, delta_bp: 500), ShiftEdge(source: "org:eu", target: "country:KAZ", relation: CriticalMineralDependency, delta_bp: 600)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -151,7 +151,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7600,
             trigger: AllOf([EraAtLeast("modern_era"), TreasuryAtLeast(420)]),
-            effects: [AddMoney(-420), AddMaterial(-220), AddPoliticalPower(60), SetFlag("ee_arctic_fleet_expanded"), AddSituationProgress(id: "sit_ee_arctic_post_hydrocarbon", delta_bp: 1000), ShiftEdge(source: "country:RUS", target: "chokepoint:northern_sea_route", relation: ChokepointControl, delta_bp: 700)],
+            effects: [AddPoliticalPower(60), SetFlag("ee_arctic_fleet_expanded"), AddSituationProgress(id: "sit_ee_arctic_post_hydrocarbon", delta_bp: 1000), ShiftEdge(source: "country:RUS", target: "chokepoint:northern_sea_route", relation: ChokepointControl, delta_bp: 700)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -181,7 +181,7 @@
             category: Infrastructure,
             historical_status: VerifiedHistorical,
             reference_year: 2025,
-            verification_note: "After Russian gas transit through Ukraine ended on 1 Jan 2025, Moldova accelerated Romania power and gas interconnections (Iași-Chișinău, Vulcănești-Chișinău).",
+            verification_note: "After Russian gas transit through Ukraine ended on 1 Jan 2025, Moldova relied on the Iași-Ungheni-Chișinău gas link (completed 2020) and accelerated the 400 kV Vulcănești-Chișinău power line bypassing Transnistria.",
             actor_tags: ["country:MDA", "country:ROU"],
             cost_pp: 40,
             cost_money: 160,
@@ -189,7 +189,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7200,
             trigger: AllOf([EraAtLeast("modern_era"), Not(HasFlag("ee_moldova_grid_linked")), TreasuryAtLeast(160)]),
-            effects: [AddMoney(-160), AddStability(500), SetFlag("ee_moldova_grid_linked"), ShiftEdge(source: "country:MDA", target: "country:ROU", relation: EnergyDependency, delta_bp: 1000), ShiftEdge(source: "country:MDA", target: "country:RUS", relation: EnergyDependency, delta_bp: -1500)],
+            effects: [AddStability(500), SetFlag("ee_moldova_grid_linked"), ShiftEdge(source: "country:MDA", target: "country:ROU", relation: EnergyDependency, delta_bp: 1000), ShiftEdge(source: "country:MDA", target: "country:RUS", relation: EnergyDependency, delta_bp: -1500)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -208,7 +208,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7100,
             trigger: AllOf([EraAtLeast("near_future"), Not(HasFlag("ee_ca_water_grid_done")), TreasuryAtLeast(360)]),
-            effects: [AddMoney(-360), AddMaterial(-180), AddStability(600), SetFlag("ee_ca_water_grid_done"), ShiftEdge(source: "country:UZB", target: "country:TJK", relation: InfrastructureLink, delta_bp: 800), ShiftEdge(source: "country:KAZ", target: "country:KGZ", relation: InfrastructureLink, delta_bp: 700)],
+            effects: [AddStability(600), SetFlag("ee_ca_water_grid_done"), ShiftEdge(source: "country:UZB", target: "country:TJK", relation: InfrastructureLink, delta_bp: 800), ShiftEdge(source: "country:KAZ", target: "country:KGZ", relation: InfrastructureLink, delta_bp: 700)],
             news_dispatch_id: None,
         ),
         DecisionDef(
@@ -227,7 +227,7 @@
             cooldown_days: 1825,
             ai_utility_base_bp: 7000,
             trigger: AllOf([EraAtLeast("near_future"), TreasuryAtLeast(400)]),
-            effects: [AddMoney(-400), AddMaterial(260), AddStability(400), SetFlag("ee_smr_corridor_active"), AddSituationProgress(id: "sit_ee_arctic_post_hydrocarbon", delta_bp: 1200)],
+            effects: [AddMaterial(260), AddStability(400), SetFlag("ee_smr_corridor_active"), AddSituationProgress(id: "sit_ee_arctic_post_hydrocarbon", delta_bp: 1200)],
             news_dispatch_id: None,
         ),
     ],

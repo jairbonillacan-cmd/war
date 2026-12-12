@@ -20,7 +20,10 @@ import json
 from pathlib import Path
 
 import lore_checks as checks
+import lore_graph as graph
 import lore_l10n as l10n
+import lore_lint as lint
+import lore_logic as logic
 from lore_corpus import LORE, ROOT, Corpus, Report, load_registry, rel_lore
 from lore_spec import ALL_SHARDS, DOCS, SHARD_TO_WORKER, WORKER_TO_SHARD, shard_files
 
@@ -70,12 +73,20 @@ def main(argv: list[str] | None = None) -> int:
     checks.check_schema(ctx)
     checks.check_ids(ctx)
     checks.check_nodes_and_coverage(ctx)
-    checks.check_edges(ctx)
+    graph.check_edges_and_graph(ctx)
+    graph.check_ai_readiness(ctx)
     checks.check_refs(ctx)
     checks.check_history(ctx)
+    logic.check_canonical_sync(ctx)
+    logic.check_schedule_dag(ctx)
+    logic.check_flags(ctx)
+    logic.check_gameplay_balance(ctx)
     l10n.check_bounds(ctx)
     l10n.check_opcodes(ctx)
-    l10n.check_localization(ctx)
+    l10n_defs = l10n.check_localization(ctx)
+    lint.check_es_quality(ctx, l10n_defs)
+    lint.check_english_standard(ctx)
+    lint.check_projection_realism(ctx, l10n_defs)
     l10n.check_manifest(ctx)
     l10n.check_quotas(ctx)
     l10n.check_git_scope(ctx)
@@ -122,6 +133,18 @@ def print_human(result, errors, warnings, infos, max_print: int) -> None:
     if cov:
         out.write(f"  coverage: {cov['present']}/{cov['required']} required node IDs present, "
                   f"{cov['missing']} missing, {cov['duplicates']} duplicates\n")
+    gr = st.get("graph") or {}
+    if gr:
+        out.write(f"  graph: giant component {gr.get('giant_component_size', 0)}/{gr.get('nodes_total', 0)} "
+                  f"({gr.get('component_count', 0)} components, {gr.get('isolated_count', 0)} isolated) | "
+                  f"AI O(N*k) ready: {gr.get('ai_actors_ready', 0)}/{gr.get('ai_actors_checked', 0)}\n")
+    bal = (st.get("balance") or {}).get("events_by_shard_era") or {}
+    if bal:
+        eras = ["industrial_empires", "total_war", "cold_war", "modern_era", "near_future", "endless_horizon"]
+        out.write("  events per region x era (ind/tw/cw/mod/nf/eh):\n")
+        for sh, row in bal.items():
+            counts = "/".join(str(row.get(e, 0)) for e in eras)
+            out.write(f"    {sh:<18} {counts}\n")
     if st["per_shard"]:
         out.write("  per shard (sit/evt/dec/news/nodes/edges/chains, en/es keys):\n")
         for sh, row in st["per_shard"].items():

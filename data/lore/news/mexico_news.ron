@@ -1,4 +1,4 @@
-// Mexico flagship news dispatches: 32 National, Regional and World NewsDispatchDef entries (1900-2108).
+// Mexico flagship news dispatches: 33 National, Regional and World NewsDispatchDef entries (1900-2108).
 (
     schema_version: 1,
     region_id: "mexico",
@@ -434,6 +434,22 @@
             origin_actor: "country:MEX",
             affected_actors: ["country:USA", "country:CHN", "country:CAN"],
             trigger_source: Some("evt_mx_top_us_partner_2023"),
+        ),
+        NewsDispatchDef(
+            id: "news_mx_plan_mexico_tariffs_2025",
+            scope: World,
+            severity: Flash,
+            era_key: "modern_era",
+            historical_status: VerifiedHistorical,
+            reference_year: 2025,
+            reference_date: "2025-03-04",
+            verification_note: "25% US IEEPA tariffs took effect 2025-03-04 against Mexican exports after President Claudia Sheinbaum unveiled Plan Mexico on 2025-01-13; USMCA-compliant exemption executive order signed 2025-03-06 (effective 2025-03-07).",
+            headline_key: "news_mx_plan_mexico_tariffs_2025_headline",
+            body_key: "news_mx_plan_mexico_tariffs_2025_body",
+            flavor_response_key: "news_mx_plan_mexico_tariffs_2025_flavor",
+            origin_actor: "country:MEX",
+            affected_actors: ["country:USA", "country:CHN", "bloc:bloc_northeast", "bloc:bloc_bajio"],
+            trigger_source: Some("evt_mx_plan_mexico_tariffs_2025"),
         ),
         NewsDispatchDef(
             id: "news_mx_usmca_review_2026",

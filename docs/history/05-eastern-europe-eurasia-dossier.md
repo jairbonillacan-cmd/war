@@ -16,7 +16,7 @@ The `eurasia_east` theater stretches from the Adriatic and Baltic seas across th
 
 1. **Turkish Straits (`chokepoint:turkish_straits`):** Governs Black Sea naval and commercial egress under the 1936 Montreux Convention; vital for Ukrainian grain (`Odesa`, `Chornomorsk`, `Pivdennyi`), Romanian transshipment (`Constanța`), Georgian transit (`Poti`, `Batumi`) and Russian exports (`Novorossiysk`).
 2. **Danish Straits (`chokepoint:danish_straits`):** Controls Baltic maritime access for Polish LNG/containers (`Świnoujście`, `Gdańsk`), Baltic state trade and Russian Baltic oil terminals (`Primorsk`, `Ust-Luga`).
-3. **Northern Sea Route (`chokepoint:northern_sea_route`):** Arctic coastal corridor administered by Russia's Rosatom nuclear icebreaker fleet. Cargo throughput reached a verified record of **37.89 million tonnes** in 2024 (including 92 transit voyages totaling over 3 million tonnes), anchoring projected 2026–2100 polar trade competition.
+3. **Northern Sea Route (`chokepoint:northern_sea_route`):** Arctic coastal corridor administered by Russia's Rosatom nuclear icebreaker fleet. Cargo throughput reached a verified record of **37.89 million tonnes** in 2024 (including 92 transit voyages totaling over 3 million tonnes), underpinning projected 2026–2100 polar trade competition.
 4. **Overland Spines:** The **Suwałki Gap** linking Poland and Lithuania between Belarus and Kaliningrad; the **Three Seas** north-south corridor (Baltic–Adriatic–Black Sea); the **Trans-Caspian Middle Corridor** (`Kazakhstan` → Caspian Sea → `Azerbaijan` → `Georgia` → `Turkey`/Europe); and the **Central Asian river-and-rail basins** (`Amu Darya` and `Syr Darya`).
 
 ---
@@ -48,7 +48,7 @@ The `eurasia_east` theater stretches from the Adriatic and Baltic seas across th
 ### Era 4: Near Future (`2026–2100`)
 - **Arctic Northern Sea Route Commercialization:** Nuclear icebreakers and declining multi-year ice enable regular high-latitude LNG and container convoys between East Asia and Europe, offset by insurance friction, NATO-Arctic surveillance and severe Siberian permafrost thaw under legacy pipelines and rail spurs.
 - **European Security & Enlargement Architecture:** Phased EU single-market integration for Ukraine, Moldova and Western Balkan frontrunners pairs with permanent eastern-flank air-defense shields, modular nuclear power (SMRs) and distributed unmanned defense industry.
-- **Central Asian Water & Critical Minerals Nexus:** Glacial retreat in the Pamirs/Tian Shan and upstream Amu Darya withdrawals compel basin-wide precision irrigation compacts, while Kazakhstan and Uzbekistan leverage uranium fuel fabrication and critical minerals across competing European, Chinese and American buyers.
+- **Central Asian Water & Critical Minerals Nexus:** Glacial retreat in the Pamirs/Tian Shan and upstream Amu Darya withdrawals compel basin-wide precision irrigation compacts, while Kazakhstan and Uzbekistan market uranium fuel fabrication and critical minerals across competing European, Chinese and American buyers.
 
 ### Era 5: Endless Horizon (`2101+`)
 - **Steppe Orbital & Polar Commons:** Post-hydrocarbon Eurasian states pivot toward electrified high-speed continental freight, automated high-latitude maritime charters across seasonally ice-free Arctic waters and multinational orbital launch logistics rooted in Central Asian aerospace heritage.
@@ -75,5 +75,5 @@ The `eurasia_east` theater stretches from the Adriatic and Baltic seas across th
 - **Decisions:** `data/lore/decisions/eurasia_east_decisions.ron` (12 strategic DecisionDefs)
 - **News Dispatches:** `data/lore/news/eurasia_east_news.ron` (28 Breaking NewsDispatchDefs)
 - **Graph Nodes:** `data/lore/graph/nodes_countries_eurasia_east.ron` (29 country GraphNodes with 6-era profiles)
-- **Graph Edges:** `data/lore/graph/edges_eurasia_east.ron` (78 typed, weighted GraphEdges)
-- **Localization:** `data/lore/localization/en/eurasia_east.ron` & `data/lore/localization/es/eurasia_east.ron` (498/498 exact 1:1 EN/ES key parity)
+- **Graph Edges:** `data/lore/graph/edges_eurasia_east.ron` (86 typed, weighted GraphEdges)
+- **Localization:** `data/lore/localization/en/eurasia_east.ron` & `data/lore/localization/es/eurasia_east.ron` (506/506 exact 1:1 EN/ES key parity)

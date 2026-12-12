@@ -150,7 +150,7 @@
             historical_status: VerifiedHistorical,
             reference_year: 1978,
             reference_date: "1978-12-18",
-            verification_note: "Deng Third Plenum 1978-12-18, Plaza Accord 1985-09-22, TSMC 1987-02-21, APEC 1989, China WTO 2001-12-11.",
+            verification_note: "Deng Third Plenum 1978-12-18, Plaza Accord 1985-09-22, TSMC 1987-02-21, APEC Canberra 1989-11-06 & Seoul 1991-11-12, China WTO 2001-12-11.",
             primary_actors: ["country:CHN", "country:JPN", "country:KOR", "country:TWN", "country:AUS"],
             trigger: AllOf([
                 DateAtLeast("1978-12-18"),
@@ -281,7 +281,7 @@
             historical_status: VerifiedHistorical,
             reference_year: 2022,
             reference_date: "2022-04-19",
-            verification_note: "Hunga Tonga eruption 2022-01-15, China-Solomon Islands security pact Apr 2022, Australia-Tuvalu Falepili Union 2023-11-09.",
+            verification_note: "Hunga Tonga eruption 2022-01-15, China-Solomon Islands security pact announced signed 2022-04-19, Australia-Tuvalu Falepili Union signed 2023-11-09 (in force 2024-08-28).",
             primary_actors: ["country:AUS", "country:NZL", "country:SLB", "country:TUV", "country:FJI", "country:PNG", "country:CHN"],
             trigger: AllOf([
                 DateAtLeast("2018-01-01"),
@@ -395,7 +395,7 @@
                         AddTension(1800),
                     ],
                     graph_edge_deltas: [
-                        EdgeDelta(source: "country:CHN", target: "country:ATA", relation: EraTransition, delta_bp: 2200),
+                        EdgeDelta(source: "country:CHN", target: "country:ATA", relation: InfrastructureLink, delta_bp: 2200),
                         EdgeDelta(source: "country:AUS", target: "country:ATA", relation: TerritorialDispute, delta_bp: 1600),
                     ],
                 ),

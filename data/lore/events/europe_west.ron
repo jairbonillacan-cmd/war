@@ -71,6 +71,7 @@
                     effects: [
                         SetFlag("euw_norway_independence_1905_done"),
                         AddStability(200),
+                        AddPoliticalPower(-15),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:NOR", target: "country:SWE", relation: DiplomaticAlignment, delta_bp: 800),
@@ -82,6 +83,7 @@
                     ai_weight_bp: 1500,
                     effects: [
                         SetFlag("euw_norway_independence_1905_done"),
+                        AddPoliticalPower(25),
                         AddStability(-400),
                         AddMaterial(-80),
                     ],
@@ -125,6 +127,7 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetFlag("euw_portugal_republic_1910_done"),
+                        AddMoney(100),
                         AddStability(-600),
                     ],
                     graph_ripples: [
@@ -147,7 +150,7 @@
             cooldown_days: 36500,
             weight: 80,
             is_chain_followup: false,
-            news_dispatch_id: Some("news_euw_war_1914"),
+            news_dispatch_id: None,
             trigger: AllOf([EraIs("industrial_empires"), DateAtLeast("1914-06-28"), Not(HasFlag("euw_july_crisis_1914_done"))]),
             options: [
                 EventOption(
@@ -196,8 +199,8 @@
             cooldown_days: 36500,
             weight: 50,
             is_chain_followup: true,
-            news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_chain_great_war")]),
+            news_dispatch_id: Some("news_euw_war_1914"),
+            trigger: AllOf([HasFlag("euw_chain_great_war"), Not(HasFlag("euw_belgium_invasion_1914_done"))]),
             options: [
                 EventOption(
                     id: "opt_resist",
@@ -205,6 +208,7 @@
                     ai_weight_bp: 8000,
                     effects: [
                         SetFlag("euw_belgium_invasion_1914_done"),
+                        AddPoliticalPower(30),
                         AddStability(-500),
                         ScheduleEvent(id: "evt_euw_marne_1914", delay_days: 33),
                     ],
@@ -219,6 +223,7 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("euw_belgium_invasion_1914_done"),
+                        AddMoney(100),
                         AddStability(-1200),
                         ScheduleEvent(id: "evt_euw_marne_1914", delay_days: 30),
                     ],
@@ -243,7 +248,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_chain_great_war")]),
+            trigger: AllOf([HasFlag("euw_chain_great_war"), Not(HasFlag("euw_marne_1914_done"))]),
             options: [
                 EventOption(
                     id: "opt_counter",
@@ -251,6 +256,7 @@
                     ai_weight_bp: 8000,
                     effects: [
                         SetFlag("euw_marne_1914_done"),
+                        AddPoliticalPower(30),
                         AddMaterial(-150),
                         ScheduleEvent(id: "evt_euw_verdun_somme_1916", delay_days: 530),
                     ],
@@ -264,6 +270,7 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("euw_marne_1914_done"),
+                        AddMaterial(100),
                         AddStability(-700),
                         ScheduleEvent(id: "evt_euw_verdun_somme_1916", delay_days: 530),
                     ],
@@ -296,6 +303,7 @@
                     ai_weight_bp: 4000,
                     effects: [
                         SetFlag("euw_easter_rising_1916_done"),
+                        AddPoliticalPower(25),
                         AddStability(-800),
                     ],
                     graph_ripples: [
@@ -332,7 +340,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_chain_great_war")]),
+            trigger: AllOf([HasFlag("euw_chain_great_war"), Not(HasFlag("euw_verdun_somme_1916_done"))]),
             options: [
                 EventOption(
                     id: "opt_hold",
@@ -340,6 +348,7 @@
                     ai_weight_bp: 7000,
                     effects: [
                         SetFlag("euw_verdun_somme_1916_done"),
+                        AddPoliticalPower(30),
                         AddMaterial(-250),
                         AddStability(-400),
                         ScheduleEvent(id: "evt_euw_armistice_1918", delay_days: 995),
@@ -354,6 +363,7 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetFlag("euw_verdun_somme_1916_done"),
+                        AddMaterial(100),
                         AddStability(-600),
                         ScheduleEvent(id: "evt_euw_armistice_1918", delay_days: 995),
                     ],
@@ -400,7 +410,9 @@
                     ai_weight_bp: 1000,
                     effects: [
                         SetFlag("euw_finland_independence_1917_done"),
-                        AddStability(-800),
+                        AddMoney(120),
+                        AddPoliticalPower(-30),
+                        AddStability(-200),
                     ],
                     graph_ripples: [],
                 ),
@@ -421,7 +433,7 @@
             weight: 90,
             is_chain_followup: true,
             news_dispatch_id: Some("news_euw_armistice_1918"),
-            trigger: AllOf([HasFlag("euw_chain_great_war")]),
+            trigger: AllOf([HasFlag("euw_chain_great_war"), Not(HasFlag("euw_armistice_1918_done"))]),
             options: [
                 EventOption(
                     id: "opt_harsh",
@@ -478,6 +490,7 @@
                     effects: [
                         SetFlag("euw_versailles_1919_done"),
                         AddMoney(150),
+                        AddTension(600),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Rivalry, delta_bp: 1200),
@@ -489,7 +502,9 @@
                     ai_weight_bp: 4000,
                     effects: [
                         SetFlag("euw_versailles_1919_done"),
+                        AddStability(200),
                         AddPoliticalPower(-15),
+                        AddTension(-300),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:GBR", target: "country:DEU", relation: Rivalry, delta_bp: -500),
@@ -564,6 +579,7 @@
                     ai_weight_bp: 7000,
                     effects: [
                         SetFlag("euw_irish_free_state_1922_done"),
+                        AddMoney(100),
                         AddStability(-400),
                     ],
                     graph_ripples: [
@@ -577,6 +593,7 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetFlag("euw_irish_free_state_1922_done"),
+                        AddPoliticalPower(35),
                         AddStability(-900),
                     ],
                     graph_ripples: [
@@ -608,6 +625,7 @@
                     ai_weight_bp: 4500,
                     effects: [
                         SetFlag("euw_spanish_civil_war_1936_done"),
+                        AddPoliticalPower(30),
                         AddMaterial(-120),
                         AddTension(800),
                         ScheduleEvent(id: "evt_euw_spanish_civil_war_end_1939", delay_days: 988),
@@ -624,6 +642,7 @@
                     effects: [
                         SetFlag("euw_spanish_civil_war_1936_done"),
                         AddPoliticalPower(10),
+                        AddStability(-150),
                         ScheduleEvent(id: "evt_euw_spanish_civil_war_end_1939", delay_days: 988),
                     ],
                     graph_ripples: [
@@ -647,7 +666,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_spanish_civil_war_1936_done")]),
+            trigger: AllOf([HasFlag("euw_spanish_civil_war_1936_done"), Not(HasFlag("euw_spanish_civil_war_end_1939_done"))]),
             options: [
                 EventOption(
                     id: "opt_neutral",
@@ -700,6 +719,8 @@
                     effects: [
                         SetFlag("euw_munich_1938_done"),
                         SetFlag("euw_chain_second_war"),
+                        AddMaterial(100),
+                        AddPoliticalPower(-25),
                         AddStability(300),
                         AddTension(1200),
                         ScheduleEvent(id: "evt_euw_war_declared_1939", delay_days: 338),
@@ -715,6 +736,7 @@
                     effects: [
                         SetFlag("euw_munich_1938_done"),
                         SetFlag("euw_chain_second_war"),
+                        AddPoliticalPower(35),
                         AddStability(-300),
                         AddTension(2000),
                         ScheduleEvent(id: "evt_euw_war_declared_1939", delay_days: 180),
@@ -741,7 +763,7 @@
             weight: 90,
             is_chain_followup: true,
             news_dispatch_id: Some("news_euw_war_1939"),
-            trigger: AllOf([HasFlag("euw_chain_second_war")]),
+            trigger: AllOf([HasFlag("euw_chain_second_war"), Not(HasFlag("euw_war_declared_1939_done"))]),
             options: [
                 EventOption(
                     id: "opt_declare",
@@ -749,6 +771,7 @@
                     ai_weight_bp: 8500,
                     effects: [
                         SetFlag("euw_war_declared_1939_done"),
+                        AddPoliticalPower(30),
                         AddStability(-300),
                         AddTension(3000),
                         ScheduleEvent(id: "evt_euw_fall_of_france_1940", delay_days: 293),
@@ -835,7 +858,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_winter_war_1939_done")]),
+            trigger: AllOf([HasFlag("euw_winter_war_1939_done"), Not(HasFlag("euw_moscow_peace_1940_done"))]),
             options: [
                 EventOption(
                     id: "opt_accept",
@@ -843,6 +866,7 @@
                     ai_weight_bp: 8000,
                     effects: [
                         SetFlag("euw_moscow_peace_1940_done"),
+                        AddPoliticalPower(20),
                         AddMoney(-120),
                         AddStability(-200),
                     ],
@@ -856,6 +880,7 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("euw_moscow_peace_1940_done"),
+                        AddMaterial(100),
                         AddStability(-500),
                     ],
                     graph_ripples: [
@@ -887,6 +912,7 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetFlag("euw_weserubung_1940_done"),
+                        AddPoliticalPower(35),
                         AddStability(-600),
                     ],
                     graph_ripples: [
@@ -901,6 +927,8 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetFlag("euw_weserubung_1940_done"),
+                        AddMoney(120),
+                        AddMaterial(80),
                         AddStability(-1200),
                     ],
                     graph_ripples: [
@@ -924,7 +952,7 @@
             weight: 90,
             is_chain_followup: true,
             news_dispatch_id: Some("news_euw_fall_france_1940"),
-            trigger: AllOf([HasFlag("euw_chain_second_war")]),
+            trigger: AllOf([HasFlag("euw_chain_second_war"), Not(HasFlag("euw_fall_of_france_1940_done"))]),
             options: [
                 EventOption(
                     id: "opt_free_france",
@@ -932,6 +960,7 @@
                     ai_weight_bp: 6000,
                     effects: [
                         SetFlag("euw_fall_of_france_1940_done"),
+                        AddPoliticalPower(30),
                         AddStability(-1000),
                         ScheduleEvent(id: "evt_euw_normandy_1944", delay_days: 1445),
                     ],
@@ -1015,7 +1044,7 @@
             weight: 90,
             is_chain_followup: true,
             news_dispatch_id: Some("news_euw_dday_1944"),
-            trigger: AllOf([HasFlag("euw_chain_second_war")]),
+            trigger: AllOf([HasFlag("euw_chain_second_war"), Not(HasFlag("euw_normandy_1944_done"))]),
             options: [
                 EventOption(
                     id: "opt_land",
@@ -1023,6 +1052,7 @@
                     ai_weight_bp: 8500,
                     effects: [
                         SetFlag("euw_normandy_1944_done"),
+                        AddPoliticalPower(40),
                         AddMaterial(-300),
                         ScheduleEvent(id: "evt_euw_ve_day_1945", delay_days: 336),
                     ],
@@ -1037,6 +1067,7 @@
                     ai_weight_bp: 1500,
                     effects: [
                         SetFlag("euw_normandy_1944_done"),
+                        AddMaterial(100),
                         AddStability(-200),
                         ScheduleEvent(id: "evt_euw_ve_day_1945", delay_days: 400),
                     ],
@@ -1059,7 +1090,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_chain_second_war")]),
+            trigger: AllOf([HasFlag("euw_chain_second_war"), Not(HasFlag("euw_ve_day_1945_done"))]),
             options: [
                 EventOption(
                     id: "opt_occupy",
@@ -1117,6 +1148,7 @@
                         SetFlag("euw_marshall_plan_1948_done"),
                         AddMoney(300),
                         AddStability(500),
+                        AddPoliticalPower(-25),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:FRA", target: "country:USA", relation: FinancialExposure, delta_bp: 2000),
@@ -1129,6 +1161,7 @@
                     ai_weight_bp: 1000,
                     effects: [
                         SetFlag("euw_marshall_plan_1948_done"),
+                        AddPoliticalPower(40),
                         AddStability(-500),
                     ],
                     graph_ripples: [],
@@ -1204,6 +1237,7 @@
                         SetFlag("euw_austrian_state_treaty_1955_done"),
                         AddStability(600),
                         AddPoliticalPower(35),
+                        AddMaterial(-80),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:AUT", target: "country:DEU", relation: TradeDependency, delta_bp: 1000),
@@ -1216,6 +1250,8 @@
                     ai_weight_bp: 1000,
                     effects: [
                         SetFlag("euw_austrian_state_treaty_1955_done"),
+                        AddMoney(150),
+                        AddMaterial(120),
                         AddStability(-400),
                     ],
                     graph_ripples: [
@@ -1261,6 +1297,7 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetFlag("euw_suez_1956_done"),
+                        AddPoliticalPower(45),
                         AddMoney(-250),
                         AddStability(-600),
                         AddTension(1200),
@@ -1341,6 +1378,8 @@
                     effects: [
                         SetFlag("euw_berlin_wall_1961_done"),
                         SetFlag("euw_berlin_divided"),
+                        AddPoliticalPower(40),
+                        AddStability(200),
                         AddMaterial(-80),
                         AddTension(1500),
                         ScheduleEvent(id: "evt_euw_wall_falls_1989", delay_days: 10315),
@@ -1357,7 +1396,9 @@
                     effects: [
                         SetFlag("euw_berlin_wall_1961_done"),
                         SetFlag("euw_berlin_divided"),
-                        AddPoliticalPower(15),
+                        AddMoney(80),
+                        AddPoliticalPower(-20),
+                        AddTension(-300),
                         ScheduleEvent(id: "evt_euw_wall_falls_1989", delay_days: 10315),
                     ],
                     graph_ripples: [
@@ -1447,7 +1488,8 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("euw_carnation_revolution_1974_done"),
-                        AddStability(-700),
+                        AddMoney(120),
+                        AddStability(-400),
                     ],
                     graph_ripples: [],
                 ),
@@ -1521,6 +1563,7 @@
                     effects: [
                         SetFlag("euw_cod_war_1976_done"),
                         AddMoney(80),
+                        AddPoliticalPower(-15),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:ISL", target: "country:GBR", relation: Rivalry, delta_bp: -1500),
@@ -1533,6 +1576,7 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("euw_cod_war_1976_done"),
+                        AddPoliticalPower(25),
                         AddMaterial(-60),
                     ],
                     graph_ripples: [
@@ -1566,10 +1610,10 @@
                     effects: [
                         SetFlag("euw_spain_constitution_1978_done"),
                         AddStability(600),
-                        AddPoliticalPower(30),
+                        AddPoliticalPower(-15),
                     ],
                     graph_ripples: [
-                        EdgeDelta(source: "country:ESP", target: "org:eu", relation: Membership, delta_bp: 1000),
+                        EdgeDelta(source: "country:ESP", target: "org:eu", relation: DiplomaticAlignment, delta_bp: 1000),
                         EdgeDelta(source: "country:ESP", target: "country:MEX", relation: DiplomaticAlignment, delta_bp: 800),
                     ],
                 ),
@@ -1579,6 +1623,7 @@
                     ai_weight_bp: 1500,
                     effects: [
                         SetFlag("euw_spain_constitution_1978_done"),
+                        AddPoliticalPower(35),
                         AddStability(-300),
                     ],
                     graph_ripples: [],
@@ -1645,7 +1690,7 @@
             weight: 90,
             is_chain_followup: true,
             news_dispatch_id: Some("news_euw_wall_falls_1989"),
-            trigger: AllOf([HasFlag("euw_berlin_divided")]),
+            trigger: AllOf([HasFlag("euw_berlin_divided"), Not(HasFlag("euw_wall_falls_1989_done"))]),
             options: [
                 EventOption(
                     id: "opt_unify",
@@ -1692,7 +1737,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_wall_falls_1989_done")]),
+            trigger: AllOf([HasFlag("euw_wall_falls_1989_done"), Not(HasFlag("euw_german_reunification_1990_done"))]),
             options: [
                 EventOption(
                     id: "opt_anchor_europe",
@@ -1716,6 +1761,7 @@
                     effects: [
                         SetFlag("euw_german_reunification_1990_done"),
                         ClearFlag("euw_berlin_divided"),
+                        AddPoliticalPower(35),
                         AddMoney(-400),
                     ],
                     graph_ripples: [
@@ -1793,6 +1839,7 @@
                     effects: [
                         SetFlag("euw_good_friday_1998_done"),
                         AddStability(700),
+                        AddPoliticalPower(-25),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:IRL", target: "country:GBR", relation: Rivalry, delta_bp: -2500),
@@ -1805,6 +1852,7 @@
                     ai_weight_bp: 1000,
                     effects: [
                         SetFlag("euw_good_friday_1998_done"),
+                        AddPoliticalPower(20),
                         AddStability(-300),
                     ],
                     graph_ripples: [],
@@ -1892,6 +1940,7 @@
                     ai_weight_bp: 3500,
                     effects: [
                         SetFlag("euw_greek_bailout_2010_done"),
+                        AddPoliticalPower(45),
                         AddMoney(-300),
                         AddStability(-1500),
                         ClearFlag("euw_eurozone"),
@@ -1918,7 +1967,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_greek_bailout_2010_done")]),
+            trigger: AllOf([HasFlag("euw_greek_bailout_2010_done"), Not(HasFlag("euw_draghi_omt_2012_done"))]),
             options: [
                 EventOption(
                     id: "opt_omt",
@@ -1928,6 +1977,7 @@
                         SetFlag("euw_draghi_omt_2012_done"),
                         AddStability(500),
                         AddMoney(100),
+                        AddPoliticalPower(-25),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:ITA", target: "country:DEU", relation: FinancialExposure, delta_bp: -600),
@@ -1940,6 +1990,7 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("euw_draghi_omt_2012_done"),
+                        AddPoliticalPower(30),
                         AddStability(-300),
                     ],
                     graph_ripples: [
@@ -1972,6 +2023,7 @@
                     effects: [
                         SetFlag("euw_brexit_referendum_2016_done"),
                         SetFlag("euw_brexit_process"),
+                        AddPoliticalPower(25),
                         AddStability(-500),
                         ScheduleEvent(id: "evt_euw_brexit_exit_2020", delay_days: 1318),
                     ],
@@ -1987,6 +2039,7 @@
                     effects: [
                         SetFlag("euw_brexit_referendum_2016_done"),
                         SetFlag("euw_brexit_process"),
+                        AddMoney(120),
                         AddStability(-700),
                         ScheduleEvent(id: "evt_euw_brexit_exit_2020", delay_days: 1500),
                     ],
@@ -2005,13 +2058,13 @@
             historical_status: VerifiedHistorical,
             reference_year: 2020,
             reference_date: "2020-01-31",
-            verification_note: "United Kingdom formally departed the European Union on 2020-01-31; Trade and Cooperation Agreement took effect 2021-01-01.",
+            verification_note: "United Kingdom formally departed the European Union on 2020-01-31; Trade and Cooperation Agreement applied provisionally from 2021-01-01 and entered into force 2021-05-01.",
             actor_tags: ["country:GBR", "country:IRL", "org:eu"],
             cooldown_days: 36500,
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_brexit_process")]),
+            trigger: AllOf([HasFlag("euw_brexit_process"), Not(HasFlag("euw_brexit_exit_2020_done"))]),
             options: [
                 EventOption(
                     id: "opt_tca",
@@ -2020,6 +2073,7 @@
                     effects: [
                         SetFlag("euw_brexit_exit_2020_done"),
                         ClearFlag("euw_brexit_process"),
+                        AddPoliticalPower(20),
                         AddMoney(-150),
                     ],
                     graph_ripples: [
@@ -2034,6 +2088,7 @@
                     effects: [
                         SetFlag("euw_brexit_exit_2020_done"),
                         ClearFlag("euw_brexit_process"),
+                        AddPoliticalPower(45),
                         AddMoney(-350),
                         AddStability(-400),
                     ],
@@ -2081,6 +2136,8 @@
                     ai_weight_bp: 2000,
                     effects: [
                         SetFlag("euw_zeitenwende_2022_done"),
+                        AddMoney(150),
+                        AddTension(-200),
                         AddPoliticalPower(-30),
                     ],
                     graph_ripples: [
@@ -2114,6 +2171,7 @@
                         SetFlag("euw_nordic_nato_bid_2022_done"),
                         SetFlag("euw_nordic_nato_bid"),
                         AddPoliticalPower(20),
+                        AddTension(500),
                         ScheduleEvent(id: "evt_euw_finland_nato_2023", delay_days: 321),
                     ],
                     graph_ripples: [
@@ -2127,7 +2185,9 @@
                     ai_weight_bp: 1500,
                     effects: [
                         SetFlag("euw_nordic_nato_bid_2022_done"),
-                        AddStability(-200),
+                        AddStability(100),
+                        AddTension(-200),
+                        AddPoliticalPower(-15),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:FIN", target: "country:USA", relation: Alliance, delta_bp: 1500),
@@ -2158,6 +2218,7 @@
                     ai_weight_bp: 7500,
                     effects: [
                         SetFlag("euw_nord_stream_2022_done"),
+                        AddStability(200),
                         AddMaterial(-60),
                         AddTension(600),
                     ],
@@ -2172,6 +2233,7 @@
                     ai_weight_bp: 2500,
                     effects: [
                         SetFlag("euw_nord_stream_2022_done"),
+                        AddPoliticalPower(25),
                         AddMoney(-250),
                     ],
                     graph_ripples: [
@@ -2196,7 +2258,7 @@
             weight: 50,
             is_chain_followup: true,
             news_dispatch_id: Some("news_euw_finland_nato_2023"),
-            trigger: AllOf([HasFlag("euw_nordic_nato_bid")]),
+            trigger: AllOf([HasFlag("euw_nordic_nato_bid"), Not(HasFlag("euw_finland_nato_2023_done"))]),
             options: [
                 EventOption(
                     id: "opt_forward",
@@ -2205,6 +2267,8 @@
                     effects: [
                         SetFlag("euw_finland_nato_2023_done"),
                         AddStability(300),
+                        AddMoney(-100),
+                        AddTension(300),
                         ScheduleEvent(id: "evt_euw_sweden_nato_2024", delay_days: 338),
                     ],
                     graph_ripples: [
@@ -2218,6 +2282,7 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetFlag("euw_finland_nato_2023_done"),
+                        AddPoliticalPower(25),
                         AddMaterial(-80),
                         ScheduleEvent(id: "evt_euw_sweden_nato_2024", delay_days: 338),
                     ],
@@ -2286,8 +2351,8 @@
             cooldown_days: 36500,
             weight: 50,
             is_chain_followup: true,
-            news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_nordic_nato_bid")]),
+            news_dispatch_id: Some("news_euw_nordic_shield_2024"),
+            trigger: AllOf([HasFlag("euw_nordic_nato_bid"), Not(HasFlag("euw_sweden_nato_2024_done"))]),
             options: [
                 EventOption(
                     id: "opt_gotland",
@@ -2296,6 +2361,7 @@
                     effects: [
                         SetFlag("euw_sweden_nato_2024_done"),
                         ClearFlag("euw_nordic_nato_bid"),
+                        AddStability(300),
                         AddMaterial(-100),
                     ],
                     graph_ripples: [
@@ -2311,6 +2377,7 @@
                         SetFlag("euw_sweden_nato_2024_done"),
                         ClearFlag("euw_nordic_nato_bid"),
                         AddPoliticalPower(20),
+                        AddMoney(-80),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:SWE", target: "country:FIN", relation: Alliance, delta_bp: 2500),
@@ -2405,6 +2472,7 @@
                     ai_weight_bp: 3500,
                     effects: [
                         SetFlag("euw_proj_defence_union_2031_done"),
+                        AddStability(150),
                         AddPoliticalPower(-15),
                     ],
                     graph_ripples: [
@@ -2428,7 +2496,7 @@
             weight: 40,
             is_chain_followup: true,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_defence_union")]),
+            trigger: AllOf([HasFlag("euw_defence_union"), Not(HasFlag("euw_proj_nuclear_umbrella_2036_done"))]),
             options: [
                 EventOption(
                     id: "opt_cofinance",
@@ -2495,6 +2563,7 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetFlag("euw_proj_north_sea_grid_2034_done"),
+                        AddPoliticalPower(20),
                         AddMoney(-150),
                     ],
                     graph_ripples: [],
@@ -2524,6 +2593,7 @@
                     ai_weight_bp: 7000,
                     effects: [
                         SetFlag("euw_proj_arctic_giuk_2038_done"),
+                        AddStability(300),
                         AddMoney(-200),
                         AddTension(500),
                     ],
@@ -2539,6 +2609,8 @@
                     effects: [
                         SetFlag("euw_proj_arctic_giuk_2038_done"),
                         AddPoliticalPower(15),
+                        AddTension(-300),
+                        AddStability(-150),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:NOR", target: "country:RUS", relation: Rivalry, delta_bp: -800),
@@ -2583,6 +2655,7 @@
                     ai_weight_bp: 4000,
                     effects: [
                         SetFlag("euw_proj_med_migration_2045_done"),
+                        AddStability(200),
                         AddMoney(-200),
                     ],
                     graph_ripples: [
@@ -2614,8 +2687,10 @@
                     ai_weight_bp: 6000,
                     effects: [
                         SetFlag("euw_proj_demographic_cliff_2050_done"),
+                        AddMaterial(200),
+                        AddPoliticalPower(20),
                         AddMoney(-200),
-                        AddStability(-300),
+                        AddStability(-100),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:DEU", target: "country:JPN", relation: TradeDependency, delta_bp: 800),
@@ -2651,7 +2726,7 @@
             cooldown_days: 3650,
             weight: 30,
             is_chain_followup: false,
-            news_dispatch_id: None,
+            news_dispatch_id: Some("news_euw_proj_delta_2075"),
             trigger: AllOf([EraIs("near_future"), DateAtLeast("2070-01-01"), Not(HasFlag("euw_proj_rhine_delta_2075_done"))]),
             options: [
                 EventOption(
@@ -2673,6 +2748,7 @@
                     ai_weight_bp: 3000,
                     effects: [
                         SetFlag("euw_proj_rhine_delta_2075_done"),
+                        AddMoney(150),
                         AddStability(-600),
                     ],
                     graph_ripples: [
@@ -2706,7 +2782,6 @@
                         SetFlag("euw_proj_orbital_compact_2110_done"),
                         AddMoney(-300),
                         AddPoliticalPower(40),
-                        ScheduleEvent(id: "evt_euw_proj_atlantic_seawall_2130", delay_days: 7300),
                     ],
                     graph_ripples: [
                         EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Alliance, delta_bp: 1000),
@@ -2719,6 +2794,8 @@
                     ai_weight_bp: 3500,
                     effects: [
                         SetFlag("euw_proj_orbital_compact_2110_done"),
+                        AddStability(250),
+                        AddPoliticalPower(15),
                         AddMaterial(-150),
                     ],
                     graph_ripples: [],
@@ -2738,9 +2815,9 @@
             actor_tags: ["country:NLD", "country:GBR", "country:FRA", "country:NOR", "country:DNK", "country:DEU", "country:BEL"],
             cooldown_days: 7300,
             weight: 30,
-            is_chain_followup: true,
+            is_chain_followup: false,
             news_dispatch_id: None,
-            trigger: AllOf([HasFlag("euw_proj_orbital_compact_2110_done")]),
+            trigger: AllOf([EraIs("endless_horizon"), DateAtLeast("2125-01-01"), Not(HasFlag("euw_proj_atlantic_seawall_2130_done"))]),
             options: [
                 EventOption(
                     id: "opt_build",
@@ -2748,6 +2825,7 @@
                     ai_weight_bp: 5000,
                     effects: [
                         SetFlag("euw_proj_atlantic_seawall_2130_done"),
+                        AddStability(600),
                         AddMoney(-600),
                         AddMaterial(-400),
                     ],
@@ -2762,6 +2840,7 @@
                     ai_weight_bp: 5000,
                     effects: [
                         SetFlag("euw_proj_atlantic_seawall_2130_done"),
+                        AddPoliticalPower(20),
                         AddMoney(-300),
                     ],
                     graph_ripples: [],

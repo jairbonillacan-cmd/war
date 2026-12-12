@@ -1,8 +1,8 @@
 # Geopolitical Knowledge Graph & `kuro-ai` Strategic Context Architecture
 
 - **Project / Studio / Engine:** Total Horizon · Devand · Kuro Engine
-- **Scope:** Cross-regional causality graph (`283` canonical nodes, `600+` typed edges), chokepoint disruption cascades, `v0.1 → v0.2 → v1.0` Off-Map promotion pipeline, and deterministic `kuro-ai` Utility AI (`O(N * k)`) integration.
-- **Related:** [SCHEMA_SPEC.md](SCHEMA_SPEC.md), [ADR-006](../adr/ADR-006-data-driven-events-and-post-2100-extensibility.md), [ADR-007](../adr/ADR-007-off-map-geopolitical-actors-in-mvp.md), [ADR-008](../adr/ADR-008-read-only-utility-ai-and-solo-dev-workflow.md), [ADR-013](../adr/ADR-013-modular-architecture-swappable-seams-and-migration.md)
+- **Scope:** Cross-regional causality graph (`283` canonical nodes, `850+` typed edges), 19/19 chokepoint disruption cascades, `v0.1 → v0.2 → v1.0` Off-Map promotion pipeline, and deterministic `kuro-ai` Utility AI (`O(N * k)`) integration.
+- **Related:** [SCHEMA_SPEC.md](SCHEMA_SPEC.md), [09-verification-audit-report.md](09-verification-audit-report.md), [VALIDATION_REPORT.md](VALIDATION_REPORT.md), [ADR-006](../adr/ADR-006-data-driven-events-and-post-2100-extensibility.md), [ADR-007](../adr/ADR-007-off-map-geopolitical-actors-in-mvp.md), [ADR-008](../adr/ADR-008-read-only-utility-ai-and-solo-dev-workflow.md), [ADR-013](../adr/ADR-013-modular-architecture-swappable-seams-and-migration.md)
 - **Canonical Data:** [`nodes_global_orgs_chokepoints.ron`](../../data/lore/graph/nodes_global_orgs_chokepoints.ron), [`edges_global_cross_regional.ron`](../../data/lore/graph/edges_global_cross_regional.ron), [`ai_strategic_context.ron`](../../data/lore/graph/ai_strategic_context.ron)
 
 ---
@@ -13,7 +13,7 @@ Grand strategy worlds fail in one of two ways: either nations behave as isolated
 
 ```mermaid
 flowchart LR
-    RON["data/lore/graph/*.ron\n(283 Nodes · 600+ Edges · AI Context)"]
+    RON["data/lore/graph/*.ron\n(283 Nodes · 850+ Edges · AI Context)"]
     COMP["kuro-data Startup Compiler\n(Dense u16 IDs · CSR Adjacency)"]
     SIM["kuro-core WorldState\n(SimDate · Situations · Edge Weights)"]
     RIP["Ripple & Chokepoint Engine\n(Integer bp Decay · Hop Cap <= 4)"]
@@ -80,7 +80,7 @@ Given initial shock delta_0 (bp) on node u with edge_kind k:
 
 ## 4. Chokepoint Disruption Cascades
 
-Chokepoints are first-class `GraphNode`s coupled to exposed countries (`ChokepointExposure`), controlling states (`ChokepointControl`), and overflow bypasses (`EventRipple`). Each primary chokepoint defines a deterministic cascade table in [`ai_strategic_context.ron`](../../data/lore/graph/ai_strategic_context.ron):
+Chokepoints are first-class `GraphNode`s coupled to exposed countries (`ChokepointExposure`), controlling states (`ChokepointControl`), and overflow bypasses (`EventRipple`). All `19` chokepoints define deterministic cascade tables in [`ai_strategic_context.ron`](../../data/lore/graph/ai_strategic_context.ron) backed by corresponding `EventRipple` edges in [`edges_global_cross_regional.ron`](../../data/lore/graph/edges_global_cross_regional.ron):
 
 ```mermaid
 flowchart TD

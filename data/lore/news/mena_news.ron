@@ -1,4 +1,4 @@
-// MENA Breaking News Dispatches (24). Owner: mena-lead.
+// MENA Breaking News Dispatches (25). Owner: mena-lead.
 (
     schema_version: 1,
     region_id: "mena",
@@ -386,6 +386,22 @@
             origin_actor: "country:EGY",
             affected_actors: ["country:SAU", "country:ARE", "country:ISR", "country:JOR", "country:IRQ", "country:TUR", "country:IRN", "country:MAR"],
             trigger_source: Some("evt_mena_proj_post_carbon_water_compact"),
+        ),
+        NewsDispatchDef(
+            id: "news_mena_proj_hydrogen_corridor",
+            scope: World,
+            severity: Feature,
+            era_key: "endless_horizon",
+            historical_status: Projected,
+            reference_year: 2128,
+            reference_date: "2128-06-15",
+            verification_note: "Projected 22nd-century endless_horizon milestone extrapolating Gulf, Red Sea, and Maghreb green-hydrogen and ammonia maritime export corridors.",
+            headline_key: "news_mena_proj_hydrogen_corridor_headline",
+            body_key: "news_mena_proj_hydrogen_corridor_body",
+            flavor_response_key: "news_mena_proj_hydrogen_corridor_flavor",
+            origin_actor: "country:SAU",
+            affected_actors: ["country:EGY", "country:OMN", "country:ARE", "country:MAR", "country:TUR", "country:IND"],
+            trigger_source: Some("evt_mena_proj_red_sea_med_hydrogen_corridor"),
         ),
     ],
 )

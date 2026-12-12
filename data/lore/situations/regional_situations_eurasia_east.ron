@@ -73,7 +73,7 @@
                 SituationMilestone(
                     threshold_bp: 2000,
                     label_key: "sit_ee_eastern_front_warsaw_pact_ms_1",
-                    trigger_event_id: Some("evt_ee_operation_barbarossa_1941"),
+                    trigger_event_id: Some("evt_ee_invasion_of_poland_1939"),
                     news_dispatch_id: Some("news_ee_invasion_of_poland_1939"),
                 ),
                 SituationMilestone(
@@ -303,7 +303,7 @@
                     label_key: "sit_ee_arctic_post_hydrocarbon_res_clean_arctic_eurasia",
                     trigger: HasFlag("ee_eurasian_clean_grid"),
                     effects: [AddMoney(500), AddStability(500)],
-                    graph_edge_deltas: [EdgeDelta(source: "country:RUS", target: "chokepoint:northern_sea_route", relation: InfrastructureLink, delta_bp: 1000), EdgeDelta(source: "country:KAZ", target: "org:eu", relation: CriticalMineralDependency, delta_bp: 800)],
+                    graph_edge_deltas: [EdgeDelta(source: "country:RUS", target: "chokepoint:northern_sea_route", relation: InfrastructureLink, delta_bp: 1000), EdgeDelta(source: "org:eu", target: "country:KAZ", relation: CriticalMineralDependency, delta_bp: 800)],
                 ),
                 SituationResolution(
                     id: "res_militarized_polar_fortress",

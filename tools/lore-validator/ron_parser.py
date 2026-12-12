@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-FLOAT_IDENTS = {"inf", "NaN", "nan", "infinity"}
+FLOAT_IDENTS = {"inf", "nan", "infinity"}
 
 
 class RonError(Exception):
@@ -18,68 +18,67 @@ class RonError(Exception):
 
 @dataclass
 class Node:
-    line: int
-    col: int
-
-
+    line: int; col: int
 @dataclass
 class Str(Node):
     value: str = ""
-
-
 @dataclass
 class Int(Node):
     value: int = 0
-
-
 @dataclass
 class Float(Node):
     text: str = ""
-
-
 @dataclass
 class Bool(Node):
     value: bool = False
-
-
 @dataclass
 class Char(Node):
     value: str = ""
-
-
 @dataclass
 class Ident(Node):
     name: str = ""
-
-
 @dataclass
 class List(Node):
     items: list = field(default_factory=list)
-
-
 @dataclass
 class Map(Node):
-    pairs: list = field(default_factory=list)  # list[tuple[Node, Node]] keeps duplicates visible
-
-
+    pairs: list = field(default_factory=list)
 @dataclass
 class Struct(Node):
-    name: str | None = None
-    fields: dict = field(default_factory=dict)  # field name -> Node
-
-
+    name: str | None = None; fields: dict = field(default_factory=dict)
 @dataclass
 class Tuple(Node):
-    name: str | None = None
-    items: list = field(default_factory=list)
-
-
+    name: str | None = None; items: list = field(default_factory=list)
 @dataclass
 class Tok:
-    kind: str  # id | str | int | float | char | punct | eof
-    val: object
-    line: int
-    col: int
+    kind: str; val: object; line: int; col: int
+
+
+def _map_key(n: Node):
+    """Canonical hashable key for duplicate map key detection."""
+    if isinstance(n, (Str, Int, Bool, Char)):
+        return (type(n).__name__, n.value)
+    if isinstance(n, Ident):
+        return ("Ident", n.name)
+    if isinstance(n, Float):
+        return ("Float", n.text)
+    if isinstance(n, List):
+        return ("List", tuple(_map_key(x) for x in n.items))
+    if isinstance(n, Tuple):
+        return ("Tuple", n.name, tuple(_map_key(x) for x in n.items))
+    if isinstance(n, Struct):
+        return ("Struct", n.name, tuple((k, _map_key(v)) for k, v in sorted(n.fields.items())))
+    if isinstance(n, Map):
+        return ("Map", tuple((_map_key(k), _map_key(v)) for k, v in n.pairs))
+    return ("Node", id(n))
+
+
+def _key_label(n: Node) -> str:
+    if isinstance(n, Str):
+        return repr(n.value)
+    if isinstance(n, (Int, Bool, Char)):
+        return str(n.value)
+    return n.name if isinstance(n, Ident) else type(n).__name__
 
 
 PUNCT = set("()[]{}:,#!")
@@ -170,7 +169,10 @@ def tokenize(src: str) -> list[Tok]:
                         end = src.find("}", i)
                         if end < 0:
                             raise RonError(line, col, "bad unicode escape")
-                        buf.append(chr(int(src[i + 2:end], 16)))
+                        try:
+                            buf.append(chr(int(src[i + 2:end], 16)))
+                        except (ValueError, OverflowError):
+                            raise RonError(line, col, f"invalid unicode escape '{src[i:end + 1]}'")
                         adv(end + 1 - i)
                     elif e == "\n":
                         adv()
@@ -184,12 +186,26 @@ def tokenize(src: str) -> list[Tok]:
             toks.append(Tok("str", "".join(buf), sl, sc))
             continue
         if c == "'":
-            end = src.find("'", i + 1)
-            if end < 0:
-                raise RonError(sl, sc, "unterminated char literal")
-            toks.append(Tok("char", src[i + 1:end], sl, sc))
-            adv(end + 1 - i)
+            j = i + 1
+            if j < n and src[j] == "\\":
+                j += 2
+            elif j < n:
+                j += 1
+            if j >= n or src[j] != "'":
+                raise RonError(sl, sc, "unterminated or invalid char literal")
+            toks.append(Tok("char", src[i + 1:j], sl, sc))
+            adv(j + 1 - i)
             continue
+        if c in "+-" and i + 1 < n and (src[i + 1].isalpha() or src[i + 1] == "_"):
+            j = i + 1
+            while j < n and (src[j].isalnum() or src[j] == "_"):
+                j += 1
+            word = src[i + 1:j]
+            if word.lower() in FLOAT_IDENTS:
+                toks.append(Tok("float", src[i:j], sl, sc))
+                adv(j - i)
+                continue
+            raise RonError(sl, sc, f"unexpected character {c!r}")
         if c.isdigit() or (c in "+-." and i + 1 < n and src[i + 1].isdigit()):
             j = i
             if src[j] in "+-":
@@ -221,8 +237,11 @@ def tokenize(src: str) -> list[Tok]:
                 j += 1
                 if j < n and src[j] in "+-":
                     j += 1
+                exp_start = j
                 while j < n and src[j].isdigit():
                     j += 1
+                if j == exp_start:
+                    raise RonError(sl, sc, f"incomplete exponent in '{src[i:j]}'")
             k = j
             while k < n and (src[k].isalnum() or src[k] == "_"):
                 k += 1
@@ -257,7 +276,8 @@ class Parser:
 
     def next(self) -> Tok:
         tok = self.t[self.p]
-        self.p += 1
+        if self.p < len(self.t) - 1:
+            self.p += 1
         return tok
 
     def expect(self, val: str) -> Tok:
@@ -319,7 +339,7 @@ class Parser:
             self.next()
             if tok.val in ("true", "false"):
                 return Bool(tok.line, tok.col, tok.val == "true")
-            if tok.val in FLOAT_IDENTS:
+            if tok.val.lower() in FLOAT_IDENTS:
                 self.soft_errors.append(RonError(tok.line, tok.col, f"floating-point identifier '{tok.val}' forbidden"))
             if self.is_p("("):
                 return self.parse_paren(tok.val, tok)
@@ -338,11 +358,15 @@ class Parser:
 
     def parse_map(self) -> Map:
         start = self.expect("{")
-        pairs = []
+        pairs, seen = [], {}
         while not self.is_p("}"):
             k = self.parse_value()
             self.expect(":")
             v = self.parse_value()
+            mk = _map_key(k)
+            if mk in seen:
+                raise RonError(k.line, k.col, f"duplicate map key {_key_label(k)} (first at line {seen[mk]})")
+            seen[mk] = k.line
             pairs.append((k, v))
             if not self.is_p("}"):
                 self.expect(",")
