@@ -241,6 +241,42 @@ impl WorldState {
         for &disc in &self.diplomacy.market_discount_bp {
             h.update(&disc.to_le_bytes());
         }
+        h.update(&self.events.world_tension_bp.to_le_bytes());
+        h.update(&self.events.fired_total.to_le_bytes());
+        h.update(&self.events.next_ticker_seq.to_le_bytes());
+        for nf in &self.events.nation_flags {
+            h.update(&(nf.len() as u32).to_le_bytes());
+            for &w in nf {
+                h.update(&w.to_le_bytes());
+            }
+        }
+        for &w in &self.events.global_flags {
+            h.update(&w.to_le_bytes());
+        }
+        for &w in &self.events.capabilities {
+            h.update(&w.to_le_bytes());
+        }
+        for &lp in &self.events.last_pulse_day {
+            h.update(&lp.to_le_bytes());
+        }
+        for &(n, e, until) in &self.events.cooldowns {
+            h.update(&n.0.to_le_bytes());
+            h.update(&e.to_le_bytes());
+            h.update(&until.to_le_bytes());
+        }
+        for s in &self.events.scheduled {
+            h.update(&s.fire_day.to_le_bytes());
+            h.update(&s.nation.0.to_le_bytes());
+            h.update(&s.event_idx.to_le_bytes());
+        }
+        for p in &self.events.pending_events {
+            h.update(&p.nation.0.to_le_bytes());
+            h.update(&p.event_idx.to_le_bytes());
+        }
+        for n in &self.events.pending_news {
+            h.update(&n.dispatch_idx.to_le_bytes());
+            h.update(&n.fired_day.to_le_bytes());
+        }
 
         *h.finalize().as_bytes()
     }

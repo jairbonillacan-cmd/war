@@ -5,6 +5,7 @@ edition.workspace = true
 authors.workspace = true
 
 [dependencies]
+kuro-script = { path = "../kuro-script" }
 kuro-types.workspace = true
 ron.workspace = true
 serde.workspace = true

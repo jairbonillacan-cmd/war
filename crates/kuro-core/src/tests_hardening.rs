@@ -109,6 +109,19 @@ fn checksum_detects_every_persistent_world_field_mutation() {
         ("diplomacy.market_discount_bp", |w| {
             w.diplomacy.market_discount_bp[0] = 8_500;
         }),
+        ("events.world_tension_bp", |w| {
+            w.events.world_tension_bp = 500;
+        }),
+        ("events.fired_total", |w| {
+            w.events.fired_total += 1;
+        }),
+        ("events.scheduled", |w| {
+            w.events.scheduled.push(ScheduledEvent {
+                fire_day: 30,
+                nation: NationId(0),
+                event_idx: 0,
+            });
+        }),
         ("locations.fort_level", |w| w.locations.fort_level[0] += 1),
         ("locations.infra_level", |w| w.locations.infra_level[0] += 1),
         ("locations.impassable", |w| {

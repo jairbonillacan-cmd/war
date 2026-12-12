@@ -96,6 +96,14 @@ pub enum SimCommand {
         is_buy: bool,
         batches: u8,
     },
+    ChooseEventOption {
+        nation: NationId,
+        event_idx: u16,
+        option_index: u8,
+    },
+    DismissNews {
+        nation: NationId,
+    },
 }
 
 /// Local client and worker-thread controls that affect `SimSessionState` or runtime execution

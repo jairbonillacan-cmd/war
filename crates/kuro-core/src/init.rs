@@ -4,6 +4,7 @@ use crate::combat::ActiveCombatTable;
 use crate::corps::{seed_scenario_corps, CorpsTable};
 use crate::country::CountryTable;
 use crate::diplomacy::DiplomacyTable;
+use crate::events::EventState;
 use crate::supply::{recompute_dirty_supply_networks, SupplyDijkstraView, SUPPLY_TARGET_UNSET};
 use crate::tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, TickScratch,
@@ -301,6 +302,7 @@ impl WorldState {
             tech: TechTable::new_for_nations(n_count),
             country: CountryTable::new_for_nations(n_count),
             diplomacy: DiplomacyTable::new_for_nations(n_count),
+            events: EventState::new_for_nations(n_count),
             weapon_stockpile: vec![[[0; 3]; 3]; n_count],
             supply_dirty_nations: vec![false; n_count],
             nation_mods: NationModifiers::new_dirty(n_count),

@@ -53,7 +53,9 @@ pub fn step_military_production(view: &mut ProductionView<'_>, catalog: &DataCat
                     .efficiency_bp
                     .saturating_add(DAILY_EFFICIENCY_STEP_BP)
                     .min(MAX_BP);
-                dirty = true;
+                if n == 0 {
+                    dirty = true;
+                }
             }
             let model = &view.weapons.models[n][fam];
             let unit_cost_bp: u32 = if let Some(def) = catalog.weapon_families.get(fam) {
@@ -87,7 +89,9 @@ pub fn step_military_production(view: &mut ProductionView<'_>, catalog: &DataCat
                         let mat_cost = i64::from((produced + 4) / 5);
                         *mat = mat.saturating_sub(mat_cost).max(0);
                     }
-                    dirty = true;
+                    if n == 0 {
+                        dirty = true;
+                    }
                 }
             }
         }

@@ -146,3 +146,20 @@ pub(crate) fn market_trade(
         batches: batches.clamp(1, 10) as u8,
     }))
 }
+
+pub(crate) fn choose_event_option(core: &BridgeCore, event_idx: i32, option_index: i32) -> bool {
+    if event_idx < 0 || option_index < 0 {
+        return false;
+    }
+    core.enqueue(RuntimeMessage::Sim(SimCommand::ChooseEventOption {
+        nation: NationId(0),
+        event_idx: event_idx.min(i32::from(u16::MAX)) as u16,
+        option_index: option_index.min(255) as u8,
+    }))
+}
+
+pub(crate) fn dismiss_news(core: &BridgeCore) -> bool {
+    core.enqueue(RuntimeMessage::Sim(SimCommand::DismissNews {
+        nation: NationId(0),
+    }))
+}

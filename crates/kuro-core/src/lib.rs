@@ -13,12 +13,16 @@ pub mod combat;
 pub mod combat_eval;
 mod combat_step;
 mod commands;
+mod commands_diplo;
 pub mod corps;
 pub mod country;
 mod country_view;
 pub mod diplomacy;
 mod diplomacy_view;
 pub mod economy;
+pub mod events;
+mod events_effects;
+mod events_view;
 pub mod frontline;
 mod init;
 mod invariants;
@@ -64,6 +68,11 @@ pub use economy::{
     step_daily_active_control, step_economy, step_monthly_nation_economy, DailyControlView,
     EconomyView,
 };
+pub use events::{
+    choose_event_option, dismiss_news, fire_event_by_id, step_events_with_context, EventState,
+    PendingEvent, ScheduledEvent, StoredNews, StoredTicker,
+};
+pub use events_view::build_nation_events_view;
 pub use frontline::{
     build_frontline_segments, set_frontline_order, step_assisted_frontline, FrontlineView,
 };
@@ -110,11 +119,13 @@ pub struct StepMetrics {
     pub active_corps_processed: usize,
     pub active_battles_processed: usize,
     pub lut_dirty: bool,
+    pub supply_lut_dirty: bool,
     pub corps_dirty: bool,
     pub battles_dirty: bool,
     pub production_dirty: bool,
     pub tech_dirty: bool,
     pub country_dirty: bool,
+    pub events_dirty: bool,
 }
 
 /// Central deterministic world state (pure Hot/Warm SoA tables — no UI, session, or static catalogs).
@@ -137,6 +148,8 @@ pub struct WorldState {
     pub country: CountryTable,
     /// Persistent bilateral relations, alliances & External Market discounts (`T-19`).
     pub diplomacy: DiplomacyTable,
+    /// Persistent deterministic bytecode event flags, chains & 3-tier news (`T-20`).
+    pub events: EventState,
     /// Consolidated flat stockpile `[nation][family][tier_bucket]` (`ADR-005` zero-bloat).
     pub weapon_stockpile: Vec<[[i32; 3]; 3]>,
     /// Dirty-region supply Dijkstra flags per nation (`T-15` incremental recompute).
@@ -289,11 +302,13 @@ impl WorldState {
             active_corps_processed,
             active_battles_processed: 0,
             lut_dirty: false,
+            supply_lut_dirty: false,
             corps_dirty: active_corps_processed > 0,
             battles_dirty: false,
             production_dirty: false,
             tech_dirty: false,
             country_dirty: false,
+            events_dirty: false,
         }
     }
 }
@@ -317,6 +332,8 @@ mod tests_corps;
 mod tests_country;
 #[cfg(test)]
 mod tests_diplomacy;
+#[cfg(test)]
+mod tests_events;
 #[cfg(test)]
 mod tests_hardening;
 #[cfg(test)]

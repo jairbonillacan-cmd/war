@@ -5,6 +5,10 @@ edition.workspace = true
 authors.workspace = true
 
 [dependencies]
+kuro-types = { path = "../kuro-types" }
+ron.workspace = true
+serde.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

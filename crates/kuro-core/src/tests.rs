@@ -55,9 +55,9 @@ fn world_step_day_matches_golden_checksum() {
     }
     assert_eq!(w1.compute_checksum(), w2.compute_checksum());
     assert_eq!(w1.date.to_string(), "1909-12-30");
-    // Updated for T-19 (DiplomacyTable relations/alliances/market_discount_bp hashed):
-    // previous golden was "a1115fa2af0c2223".
-    assert_eq!(w1.compute_checksum_short_hex(), "233914c4dc120324");
+    // Updated for T-20 (EventState flags/cooldowns/scheduled/pending/news hashed):
+    // previous golden was "233914c4dc120324".
+    assert_eq!(w1.compute_checksum_short_hex(), "241cd3b5ecc97dff");
 }
 
 /// Toggling UI/session flags (`map_mode`, `observe_mode`) MUST NEVER alter the simulation checksum.

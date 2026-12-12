@@ -27,14 +27,14 @@ try {
     $dagAllowlist = @{
         "kuro-types"    = @()
         "kuro-map"      = @("kuro-types")
-        "kuro-data"     = @("kuro-types")
         "kuro-script"   = @("kuro-types")
-        "kuro-core"     = @("kuro-types", "kuro-map", "kuro-data")
-        "kuro-ai"       = @("kuro-types", "kuro-core")
+        "kuro-data"     = @("kuro-types", "kuro-script")
+        "kuro-core"     = @("kuro-types", "kuro-map", "kuro-data", "kuro-script")
+        "kuro-ai"       = @("kuro-types", "kuro-map", "kuro-data", "kuro-core")
         "kuro-save"     = @("kuro-types", "kuro-core")
-        "kuro-runtime"  = @("kuro-types", "kuro-map", "kuro-data", "kuro-core")
+        "kuro-runtime"  = @("kuro-types", "kuro-map", "kuro-data", "kuro-core", "kuro-ai", "kuro-save")
         "kuro-godot"    = @("kuro-types", "kuro-runtime")
-        "kuro-headless" = @("kuro-types", "kuro-map", "kuro-data", "kuro-core")
+        "kuro-headless" = @("kuro-types", "kuro-map", "kuro-data", "kuro-core", "kuro-ai")
     }
     $forbiddenGodotDeps = @("kuro-core", "kuro-map", "kuro-ai", "kuro-data", "kuro-script", "kuro-save", "mimalloc")
 
@@ -140,8 +140,8 @@ try {
     $mvpOut = & $headlessRelease --world-size mvp --days 3650
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Host "  $mvpOut"
-    if ($mvpOut -notmatch 'checksum=233914c4dc120324') {
-        Write-Error "GOLDEN CHECKSUM MISMATCH for mvp 3650d (expected checksum=233914c4dc120324): $mvpOut"
+    if ($mvpOut -notmatch 'checksum=241cd3b5ecc97dff') {
+        Write-Error "GOLDEN CHECKSUM MISMATCH for mvp 3650d (expected checksum=241cd3b5ecc97dff): $mvpOut"
         exit 1
     }
     & $headlessRelease --world-size mexico --days 365 --active

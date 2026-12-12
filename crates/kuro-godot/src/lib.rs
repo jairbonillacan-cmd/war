@@ -8,6 +8,7 @@
 
 mod bridge_core;
 mod cmd_bridge;
+mod events_bridge;
 mod view_bridge;
 mod warfare_bridge;
 
@@ -209,6 +210,11 @@ impl KuroBridge {
     }
 
     #[func]
+    fn get_player_events_dict(&self) -> VarDictionary {
+        events_bridge::events_to_dict(&self.core.snapshot().player_events)
+    }
+
+    #[func]
     fn get_selected_corps_ids(&self) -> PackedInt32Array {
         let mut out = PackedInt32Array::new();
         for cid in self.core.snapshot().selected_corps.iter() {
@@ -356,6 +362,16 @@ impl KuroBridge {
     #[func]
     fn market_trade(&self, commodity_key: GString, is_buy: bool, batches: i32) -> bool {
         cmd_bridge::market_trade(&self.core, commodity_key, is_buy, batches)
+    }
+
+    #[func]
+    fn choose_event_option(&self, event_idx: i32, option_index: i32) -> bool {
+        cmd_bridge::choose_event_option(&self.core, event_idx, option_index)
+    }
+
+    #[func]
+    fn dismiss_news(&self) -> bool {
+        cmd_bridge::dismiss_news(&self.core)
     }
 
     #[func]

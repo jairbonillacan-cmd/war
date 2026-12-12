@@ -60,6 +60,8 @@ impl WorldState {
             || self.country.queues.len() != n_nations
             || self.diplomacy.relations.len() != n_nations
             || self.diplomacy.market_discount_bp.len() != n_nations
+            || self.events.nation_flags.len() != n_nations
+            || self.events.last_pulse_day.len() != n_nations
             || self.supply_dirty_nations.len() != n_nations
         {
             return Err("NationTable column length mismatch".to_string());

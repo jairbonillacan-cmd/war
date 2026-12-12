@@ -13,6 +13,7 @@ signal production_updated(prod: Dictionary, production_version: int)
 signal tech_updated(tech: Dictionary, tech_version: int)
 signal country_updated(country: Dictionary, country_version: int)
 signal diplomacy_updated(diplomacy: Dictionary, diplomacy_version: int)
+signal events_updated(events: Dictionary, events_version: int)
 signal peace_modal_requested(defender_nation_id: int)
 signal drawer_state_changed(open: bool)
 signal forecast_updated(forecast: Dictionary)
@@ -31,6 +32,7 @@ var last_production_version: int = -1
 var last_tech_version: int = -1
 var last_country_version: int = -1
 var last_diplomacy_version: int = -1
+var last_events_version: int = -1
 var last_selected_location: int = -2
 var last_tick_count: int = -1
 
@@ -48,6 +50,7 @@ var production_cache: Dictionary = {}
 var tech_cache: Dictionary = {}
 var country_cache: Dictionary = {}
 var diplomacy_cache: Dictionary = {}
+var events_cache: Dictionary = {}
 var combat_forecast_cache: Dictionary = {}
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
@@ -152,6 +155,13 @@ func _poll_now(force: bool) -> void:
 			if bridge.has_method("get_player_diplomacy_dict"):
 				diplomacy_cache = bridge.call("get_player_diplomacy_dict")
 				diplomacy_updated.emit(diplomacy_cache, diplo_ver)
+
+		var ev_ver: int = int(top_bar_cache.get("events_version", 0))
+		if force or ev_ver != last_events_version:
+			last_events_version = ev_ver
+			if bridge.has_method("get_player_events_dict"):
+				events_cache = bridge.call("get_player_events_dict")
+				events_updated.emit(events_cache, ev_ver)
 
 		if bridge.has_method("get_combat_forecast_dict"):
 			var next_fc: Dictionary = bridge.call("get_combat_forecast_dict")
@@ -304,6 +314,14 @@ func market_trade(commodity_key: String, is_buy: bool, batches: int) -> void:
 
 func open_peace_modal(defender_id: int) -> void:
 	peace_modal_requested.emit(defender_id)
+
+func choose_event_option(event_idx: int, option_index: int) -> void:
+	if bridge != null and bridge.has_method("choose_event_option"):
+		bridge.call("choose_event_option", event_idx, option_index)
+
+func dismiss_news() -> void:
+	if bridge != null and bridge.has_method("dismiss_news"):
+		bridge.call("dismiss_news")
 
 func set_drawer_open(is_open: bool) -> void:
 	drawer_state_changed.emit(is_open)

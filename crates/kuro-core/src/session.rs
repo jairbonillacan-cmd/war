@@ -47,6 +47,7 @@ pub struct SimSessionState {
     pub tech_version: u64,
     pub country_version: u64,
     pub diplomacy_version: u64,
+    pub events_version: u64,
     pub active_tab: UiTab,
     pub hovered_location: Option<LocationId>,
     pub selected_location: Option<LocationId>,
@@ -72,6 +73,7 @@ impl Default for SimSessionState {
             tech_version: 1,
             country_version: 1,
             diplomacy_version: 1,
+            events_version: 1,
             active_tab: UiTab::None,
             hovered_location: None,
             selected_location: None,
@@ -111,11 +113,17 @@ impl SimSessionState {
         if o.diplomacy_dirty {
             self.diplomacy_version = self.diplomacy_version.saturating_add(1);
         }
+        if o.events_dirty {
+            self.events_version = self.events_version.saturating_add(1);
+        }
     }
 
     /// Applies dirty version bumps returned by `step_day_with_context`.
     pub fn bump_from_metrics(&mut self, m: &StepMetrics) {
-        if m.lut_dirty || (self.map_mode == MapMode::Supply && m.active_locations_processed > 0) {
+        if m.lut_dirty
+            || (self.map_mode == MapMode::Supply
+                && (m.supply_lut_dirty || m.active_locations_processed > 0))
+        {
             self.lut_version = self.lut_version.saturating_add(1);
         }
         if m.lut_dirty {
@@ -135,6 +143,9 @@ impl SimSessionState {
         }
         if m.country_dirty {
             self.country_version = self.country_version.saturating_add(1);
+        }
+        if m.events_dirty {
+            self.events_version = self.events_version.saturating_add(1);
         }
     }
 }

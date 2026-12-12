@@ -149,7 +149,9 @@ fn runtime_steady_state_ticks_and_tab_switches_reuse_cached_arcs_without_lut_or_
         "steady snapshot exceeded budget: allocs={tab_allocs} bytes/snap={}",
         tab_bytes / 10
     );
-    let max_speed5_bytes = (snaps_done as usize).saturating_add(2) * 1024;
+    // Budget covers Phase 3-4 live production & historical event/news snapshot views while
+    // `assert_shared_arcs` strictly forbids LUT, map-label, or console rebuilds.
+    let max_speed5_bytes = (snaps_done as usize).saturating_add(2) * 2048;
     assert!(
         run_bytes < max_speed5_bytes,
         "Speed 5 burst allocated {run_bytes} bytes (limit < {max_speed5_bytes})"

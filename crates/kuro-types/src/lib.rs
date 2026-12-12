@@ -8,6 +8,7 @@
 pub mod commands;
 pub mod country;
 pub mod diplomacy;
+pub mod events;
 pub mod fx64;
 #[cfg(test)]
 mod proptests;
@@ -23,6 +24,10 @@ pub use country::{
 };
 pub use diplomacy::{
     DiploRelationView, MarketCommodity, MarketPriceView, NationDiplomacyView, PeaceStateOffer,
+};
+pub use events::{
+    EffectChipKind, EffectChipView, EventCategory, EventOptionView, NationEventsView,
+    NewsDispatchView, PendingEventView, TickerEntryView,
 };
 
 pub use fx64::Fx64;
@@ -300,6 +305,8 @@ pub struct FrameSnapshot {
     pub player_country: Arc<NationCountryView>,
     pub diplomacy_version: u64,
     pub player_diplomacy: Arc<NationDiplomacyView>,
+    pub events_version: u64,
+    pub player_events: Arc<NationEventsView>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }

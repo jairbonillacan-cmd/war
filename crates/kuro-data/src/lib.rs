@@ -16,6 +16,7 @@ pub use validate::{
     parse_terrains_str, parse_weapons_str, validate_l10n_parity,
 };
 
+use kuro_script::{compile_events_and_news_str, CompiledEventCatalog};
 use kuro_types::{BrigadeKind, NationId, StateId, TerrainId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -160,6 +161,7 @@ pub struct DataCatalog {
     pub tech_nodes: Vec<TechNodeDef>,
     pub mexico_graph_edges: Vec<GraphEdge>,
     pub external_market: ExternalMarketConfig,
+    pub compiled_events: CompiledEventCatalog,
     pub l10n_en: BTreeMap<String, String>,
     pub l10n_es: BTreeMap<String, String>,
 }
@@ -279,13 +281,56 @@ impl DataCatalog {
             ExternalMarketConfig::default()
         };
 
+        let lore_ev_path = data_root
+            .join("lore")
+            .join("events")
+            .join("mexico_flagship.ron");
+        let lore_nw_path = data_root.join("lore").join("news").join("mexico_news.ron");
+        let compiled_events = if lore_ev_path.is_file() && lore_nw_path.is_file() {
+            compile_events_and_news_str(
+                &lore_ev_path.display().to_string(),
+                &read_file_to_string(&lore_ev_path)?,
+                &lore_nw_path.display().to_string(),
+                &read_file_to_string(&lore_nw_path)?,
+            )
+            .map_err(|e| KuroDataError::Validation {
+                path: lore_ev_path.display().to_string(),
+                message: e.to_string(),
+            })?
+        } else {
+            CompiledEventCatalog::default()
+        };
+
         let en_path_str = en_path.display().to_string();
         let es_path_str = es_path.display().to_string();
-        let l10n_en =
+        let mut l10n_en =
             parse_localization_str(&en_path_str, &read_file_to_string(&en_path)?)?.entries;
-        let l10n_es =
+        let mut l10n_es =
             parse_localization_str(&es_path_str, &read_file_to_string(&es_path)?)?.entries;
         validate_l10n_parity(&en_path_str, &es_path_str, &l10n_en, &l10n_es)?;
+
+        // Merge verified EN/ES Mexico lore localization shard so events & news use zero hardcoded copy.
+        let lore_en_path = data_root
+            .join("lore")
+            .join("localization")
+            .join("en")
+            .join("mexico.ron");
+        let lore_es_path = data_root
+            .join("lore")
+            .join("localization")
+            .join("es")
+            .join("mexico.ron");
+        if lore_en_path.is_file() && lore_es_path.is_file() {
+            let len_str = lore_en_path.display().to_string();
+            let les_str = lore_es_path.display().to_string();
+            let lore_en =
+                parse_localization_str(&len_str, &read_file_to_string(&lore_en_path)?)?.entries;
+            let lore_es =
+                parse_localization_str(&les_str, &read_file_to_string(&lore_es_path)?)?.entries;
+            validate_l10n_parity(&len_str, &les_str, &lore_en, &lore_es)?;
+            l10n_en.extend(lore_en);
+            l10n_es.extend(lore_es);
+        }
 
         Ok(Self {
             reload_generation: 1,
@@ -296,6 +341,7 @@ impl DataCatalog {
             tech_nodes,
             mexico_graph_edges,
             external_market,
+            compiled_events,
             l10n_en,
             l10n_es,
         })
@@ -324,6 +370,7 @@ impl DataCatalog {
             tech_nodes: Vec::new(),
             mexico_graph_edges: Vec::new(),
             external_market: ExternalMarketConfig::default(),
+            compiled_events: CompiledEventCatalog::default(),
             l10n_en: BTreeMap::new(),
             l10n_es: BTreeMap::new(),
         }

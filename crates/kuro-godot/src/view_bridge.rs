@@ -45,6 +45,7 @@ pub(crate) fn top_bar_to_dict(snap: &FrameSnapshot) -> VarDictionary {
         "tech_version" => snap.tech_version as i64,
         "country_version" => snap.country_version as i64,
         "diplomacy_version" => snap.diplomacy_version as i64,
+        "events_version" => snap.events_version as i64,
         "money" => snap.player_money,
         "material" => snap.player_material,
         "manpower" => snap.player_manpower,

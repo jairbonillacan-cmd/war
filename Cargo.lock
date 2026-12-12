@@ -386,6 +386,7 @@ dependencies = [
  "blake3",
  "kuro-data",
  "kuro-map",
+ "kuro-script",
  "kuro-types",
  "proptest",
  "rayon",
@@ -396,6 +397,7 @@ dependencies = [
 name = "kuro-data"
 version = "0.1.0"
 dependencies = [
+ "kuro-script",
  "kuro-types",
  "proptest",
  "ron",
@@ -457,6 +459,12 @@ version = "0.1.0"
 [[package]]
 name = "kuro-script"
 version = "0.1.0"
+dependencies = [
+ "kuro-types",
+ "ron",
+ "serde",
+ "thiserror",
+]
 
 [[package]]
 name = "kuro-types"

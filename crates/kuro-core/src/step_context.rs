@@ -3,6 +3,7 @@
 
 use crate::combat::{initiate_hostile_engagements, step_combat_and_capture, CombatView};
 use crate::country::{step_construction, ConstructionView};
+use crate::events::step_events_with_context;
 use crate::frontline::{step_assisted_frontline, FrontlineView};
 use crate::supply::{
     check_low_supply_corps_alerts, recompute_dirty_supply_networks, SupplyDijkstraView,
@@ -87,8 +88,15 @@ impl WorldState {
             init_dirty = initiate_hostile_engagements(&mut cv);
         }
 
+        let player_mods_dirty = self.nation_mods.dirty.first().copied().unwrap_or(false)
+            || self
+                .states
+                .owner
+                .iter()
+                .enumerate()
+                .any(|(s, &o)| o.0 == 0 && self.state_mods.dirty[s]);
         let mut m = self.step_day();
-        m.lut_dirty |= supply_lut_dirty;
+        m.supply_lut_dirty |= supply_lut_dirty;
 
         let mut pv = ProductionView {
             nation_material: &mut self.nations.material,
@@ -123,7 +131,7 @@ impl WorldState {
             supply_dirty_nations: &mut self.supply_dirty_nations,
         };
         let (con_d, con_prod_d) = step_construction(&mut conv);
-        m.country_dirty |= con_d || m.modifiers_recomputed > 0 || m.active_states_processed > 0;
+        m.country_dirty |= con_d || player_mods_dirty || m.active_states_processed > 0;
         m.production_dirty |= con_prod_d;
 
         let mut rv = ReinforcementView {
@@ -175,7 +183,7 @@ impl WorldState {
                     nation_supply_range_bp: &self.nations.supply_range_bp,
                     supply_dirty_nations: &mut self.supply_dirty_nations,
                 };
-                m.lut_dirty |= recompute_dirty_supply_networks(&mut sv, map);
+                m.supply_lut_dirty |= recompute_dirty_supply_networks(&mut sv, map);
             }
             if check_low_supply_corps_alerts(
                 &self.corps,
@@ -186,6 +194,9 @@ impl WorldState {
             ) {
                 m.battles_dirty = true;
             }
+        }
+        if step_events_with_context(self, map, catalog) {
+            m.events_dirty = true;
         }
         m
     }
