@@ -55,12 +55,16 @@ impl SimWorker {
     pub(crate) fn apply_message(&mut self, msg: RuntimeMessage) -> ApplyOutcome {
         match msg {
             RuntimeMessage::Sim(cmd) => {
-                let outcome = apply_sim_command(&mut self.world, &self.data_catalog, cmd);
+                let outcome =
+                    apply_sim_command(&mut self.world, &self.map_static, &self.data_catalog, cmd);
                 if outcome.lut_dirty {
                     self.session.lut_version = self.session.lut_version.saturating_add(1);
                 }
                 if outcome.labels_dirty {
                     self.session.labels_version = self.session.labels_version.saturating_add(1);
+                }
+                if outcome.corps_dirty {
+                    self.session.corps_version = self.session.corps_version.saturating_add(1);
                 }
                 if let Some(line) = outcome.log_message {
                     self.console.push(line);
@@ -165,6 +169,21 @@ impl SimWorker {
                     ApplyOutcome::default()
                 }
             }
+            RuntimeControl::SelectCorps { corps_ids } => {
+                let mut valid = Vec::with_capacity(corps_ids.len());
+                for cid in corps_ids {
+                    if self.world.corps.index_of(cid).is_some() && !valid.contains(&cid) {
+                        valid.push(cid);
+                    }
+                }
+                if self.session.selected_corps != valid {
+                    self.session.selected_corps = valid;
+                    self.session.corps_version = self.session.corps_version.saturating_add(1);
+                    ApplyOutcome::mutated()
+                } else {
+                    ApplyOutcome::default()
+                }
+            }
             RuntimeControl::Ping { nonce } => {
                 self.session.ping_nonce = nonce;
                 self.console
@@ -261,6 +280,9 @@ impl SimWorker {
         self.session.last_tick_us = t0.elapsed().as_micros() as u64;
         if self.session.map_mode == MapMode::Supply && metrics.active_locations_processed > 0 {
             self.session.lut_version = self.session.lut_version.saturating_add(1);
+        }
+        if metrics.active_corps_processed > 0 {
+            self.session.corps_version = self.session.corps_version.saturating_add(1);
         }
     }
 

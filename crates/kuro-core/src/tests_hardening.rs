@@ -1,11 +1,16 @@
 //! Regression tests for R-07 (complete checksum coverage) and R-16 (kuro-core logic & invariants).
 
 use super::*;
+use kuro_map::MapStaticData;
+use kuro_types::{NationId, StateId};
 
 #[test]
 fn checksum_detects_every_persistent_world_field_mutation() {
     let map = MapStaticData::synthetic_mexico_placeholder();
-    let base = WorldState::new_from_map(&map, 8, true);
+    let mut base = WorldState::new_from_map(&map, 8, true);
+    let _ = base
+        .corps
+        .spawn(NationId(0), LocationId(0), [3, 1, 1], 1_000);
     let base_chk = base.compute_checksum();
 
     type WorldMutator = (&'static str, fn(&mut WorldState));
@@ -56,6 +61,16 @@ fn checksum_detects_every_persistent_world_field_mutation() {
         ("locations.active_locations", |w| {
             w.locations.active_locations.push(LocationId(1));
         }),
+        ("corps.next_id", |w| w.corps.next_id += 1),
+        ("corps.location", |w| w.corps.location[0] = LocationId(1)),
+        ("corps.brigades", |w| w.corps.brigades[0] = [2, 1, 1]),
+        ("corps.org_bp", |w| w.corps.org_bp[0] -= 1),
+        ("corps.strength_bp", |w| w.corps.strength_bp[0] -= 1),
+        ("corps.entrench_bp", |w| w.corps.entrench_bp[0] += 1),
+        ("corps.move_progress_bp", |w| {
+            w.corps.move_progress_bp[0] += 1
+        }),
+        ("corps.in_combat", |w| w.corps.in_combat[0] = true),
     ];
 
     for &(name, mutate) in mutators {

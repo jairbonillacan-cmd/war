@@ -96,10 +96,10 @@ flowchart LR
 **Goal:** **Playable Milestone #2** — Research, design custom weapons, manufacture them, deploy Corps, encircle enemies, and conquer States.  
 **Authoritative Design & Asset Sources:** [SCREEN_BLUEPRINTS.md](brand/SCREEN_BLUEPRINTS.md), [UI_DESIGN_SYSTEM.md](brand/UI_DESIGN_SYSTEM.md), [NEWS_AND_EVENTS_SYSTEM.md](brand/NEWS_AND_EVENTS_SYSTEM.md), [GODOT4_HANDOFF.md](brand/GODOT4_HANDOFF.md), [`tokens.json`](../design/brand-kit/tokens.json), and exported runtime assets in `client-godot/assets/brand/`.
 
-- [ ] **`T-13` — Operational Corps, Movement Orders, and Tactical Map Counters** *(3d)*
+- [x] **`T-13` — Operational Corps, Movement Orders, and Tactical Map Counters** *(3d)*
   - **Scope:** `CorpsTable` SoA in `kuro-core` (3–5 brigades: Infantry, Artillery, Armor), click/box selection, right-click move/attack (+ Shift queue), and smooth visual marching counters in Godot.
   - **Brand Kit Binding:** Brigade & counter iconography MUST use `client-godot/assets/brand/icons/icon_{infantry,artillery,armor}.png` (sourced from `design/brand-kit/ui-kit/tactical_icons_core_sheet.png`) + `tokens.json` bloc colors (no generic colored boxes).
-  - **Polish Gate:** Selecting and moving Corps across Mexico feels immediate and clean at every zoom level.
+  - **Polish Gate:** Selecting and moving Corps across Mexico feels immediate and clean at every zoom level. *(Verified: 16 starting Corps, `0` allocs/day marching, `verify.ps1` exit `0`, live Vulkan `T13_VULKAN PASS` + `RC_VULKAN_STRESS PASS`).*
 - [ ] **`T-14` — Combat Engine (`CombatView`), Hover Forecast, Encirclements, and EU5 Auto-Capture** *(3–4d)*
   - **Scope:** Pure `evaluate_combat_modifiers()` shared between hover **Combat Forecast** (*Panzer Corps*) and active **Battle Card**, `ActiveCombatTable` (`swap_remove`), encirclement surrender (35% weapon capture), occupation stripes in LUT Row 1, and **10-day State Capital Auto-Capture** when unfortified ([ADR-005](adr/ADR-005-operational-corps-and-weapon-designer.md)).
   - **Brand Kit Binding:** Hover Combat Forecast Card (`296 px`, Emerald/Amber/Crimson verdicts + top 3 modifiers) and Active Battle Card strictly follow [SCREEN_BLUEPRINTS.md §8](brand/SCREEN_BLUEPRINTS.md); non-blocking **Alert Pills** (`Encirclement`, `10d Auto-Capture`) strictly follow [NEWS_AND_EVENTS_SYSTEM.md §4.2–4.5](brand/NEWS_AND_EVENTS_SYSTEM.md) with `client-godot/assets/brand/icons/icon_alert_*.png`.

@@ -11,7 +11,7 @@ mod bridge_core;
 use bridge_core::BridgeCore;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
-use kuro_types::{LocationId, RuntimeControl, RuntimeMessage};
+use kuro_types::{CorpsId, LocationId, RuntimeControl, RuntimeMessage, SimCommand};
 
 struct KuroExtension;
 
@@ -89,6 +89,7 @@ impl KuroBridge {
             "checksum" => snap.checksum_short.as_str(),
             "lut_version" => snap.lut_version as i64,
             "labels_version" => snap.labels_version as i64,
+            "corps_version" => snap.corps_version as i64,
             "money" => snap.player_money,
             "material" => snap.player_material,
             "manpower" => snap.player_manpower,
@@ -245,6 +246,99 @@ impl KuroBridge {
     #[func]
     fn select_location(&self, loc_id: i32) -> bool {
         self.core.select_location(loc_id)
+    }
+
+    /// Returns cached Operational Corps views from the latched snapshot (`T-13`).
+    #[func]
+    fn get_corps_array(&self) -> Array<VarDictionary> {
+        let snap = self.core.snapshot();
+        let mut out = Array::new();
+        for c in snap.corps.iter() {
+            let mut route = PackedFloat32Array::new();
+            for pt in &c.route_geo_x100 {
+                route.push((pt[0] as f32) / 100.0);
+                route.push((pt[1] as f32) / 100.0);
+            }
+            out.push(&vdict! {
+                "corps_id" => i64::from(c.corps_id.0),
+                "owner" => i64::from(c.owner.0),
+                "owner_key" => c.owner_key.as_str(),
+                "ordinal" => i64::from(c.ordinal),
+                "location" => i64::from(c.location.0),
+                "next_location" => c.next_location.map_or(-1i64, |l| i64::from(l.0)),
+                "target_location" => c.target_location.map_or(-1i64, |l| i64::from(l.0)),
+                "move_progress" => f64::from(c.move_progress_bp) / 10_000.0,
+                "route_geo" => &route,
+                "infantry" => i64::from(c.brigades[0]),
+                "artillery" => i64::from(c.brigades[1]),
+                "armor" => i64::from(c.brigades[2]),
+                "org_bp" => i64::from(c.org_bp),
+                "strength_bp" => i64::from(c.strength_bp),
+                "entrench_bp" => i64::from(c.entrench_bp),
+                "supply_bp" => i64::from(c.supply_bp),
+                "frontline_order" => i64::from(c.frontline_order as u8),
+                "lon" => f64::from(c.lon_x100) / 100.0,
+                "lat" => f64::from(c.lat_x100) / 100.0,
+                "next_lon" => f64::from(c.next_lon_x100) / 100.0,
+                "next_lat" => f64::from(c.next_lat_x100) / 100.0,
+                "color_r" => i64::from(c.color_rgb[0]),
+                "color_g" => i64::from(c.color_rgb[1]),
+                "color_b" => i64::from(c.color_rgb[2]),
+                "is_moving" => c.is_moving,
+                "in_combat" => c.in_combat,
+            });
+        }
+        out
+    }
+
+    /// Returns currently selected `CorpsId`s from the latched snapshot (`T-13`).
+    #[func]
+    fn get_selected_corps_ids(&self) -> PackedInt32Array {
+        let snap = self.core.snapshot();
+        let mut out = PackedInt32Array::new();
+        for cid in snap.selected_corps.iter() {
+            out.push(cid.0 as i32);
+        }
+        out
+    }
+
+    /// Selects a set of Operational Corps (local session control; does not mutate simulation state).
+    #[func]
+    fn select_corps(&self, ids: PackedInt32Array) -> bool {
+        let mut corps_ids = Vec::with_capacity(ids.len());
+        for raw in ids.as_slice() {
+            if *raw >= 0 {
+                corps_ids.push(CorpsId(*raw as u32));
+            }
+        }
+        self.core
+            .enqueue_control(RuntimeControl::SelectCorps { corps_ids })
+    }
+
+    /// Dispatches a direct or Shift-queued A* movement order for a Corps (`T-13`).
+    #[func]
+    fn order_move_corps(&self, corps_id: i32, target_loc: i32, append_queue: bool) -> bool {
+        if corps_id < 0 || target_loc < 0 {
+            return false;
+        }
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::MoveCorps {
+                corps_id: CorpsId(corps_id as u32),
+                target: LocationId(target_loc as u32),
+                append_queue,
+            }))
+    }
+
+    /// Halts an Operational Corps immediately (`T-13`).
+    #[func]
+    fn halt_corps(&self, corps_id: i32) -> bool {
+        if corps_id < 0 {
+            return false;
+        }
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::HaltCorps {
+                corps_id: CorpsId(corps_id as u32),
+            }))
     }
 
     /// Dispatches a Jomini-style F1 debug console line directly to `kuro-runtime`.

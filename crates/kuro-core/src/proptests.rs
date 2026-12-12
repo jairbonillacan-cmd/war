@@ -1,17 +1,39 @@
 //! Stateful property tests for `WorldState` + `SimCommand` sequences (determinism & invariants).
 
 use super::*;
-use kuro_types::SimCommand;
+use kuro_data::DataCatalog;
+use kuro_map::MapStaticData;
+use kuro_types::{CorpsId, NationId, SimCommand, StateId};
 use proptest::prelude::*;
 
 #[derive(Clone, Debug)]
 enum CoreAction {
     StepDay,
-    GiveResources { money: i64, material: i64 },
+    GiveResources {
+        money: i64,
+        material: i64,
+    },
     FireEvent(u8),
-    WakeSupply { loc: u8, supply_bp: u16 },
-    WakeControl { state: u8, control_bp: u16 },
-    Occupy { loc: u8, controller: u8 },
+    WakeSupply {
+        loc: u8,
+        supply_bp: u16,
+    },
+    WakeControl {
+        state: u8,
+        control_bp: u16,
+    },
+    Occupy {
+        loc: u8,
+        controller: u8,
+    },
+    MoveCorps {
+        corps_idx: u8,
+        target: u8,
+        append: bool,
+    },
+    HaltCorps {
+        corps_idx: u8,
+    },
 }
 
 fn action_strategy() -> impl Strategy<Value = CoreAction> {
@@ -26,11 +48,15 @@ fn action_strategy() -> impl Strategy<Value = CoreAction> {
             .prop_map(|(state, control_bp)| CoreAction::WakeControl { state, control_bp }),
         1 => (0u8..80u8, 0u8..8u8)
             .prop_map(|(loc, controller)| CoreAction::Occupy { loc, controller }),
+        2 => (0u8..2u8, 0u8..80u8, any::<bool>())
+            .prop_map(|(corps_idx, target, append)| CoreAction::MoveCorps { corps_idx, target, append }),
+        1 => (0u8..2u8).prop_map(|corps_idx| CoreAction::HaltCorps { corps_idx }),
     ]
 }
 
 fn apply_actions(
     world: &mut WorldState,
+    map: &MapStaticData,
     catalog: &DataCatalog,
     actions: &[CoreAction],
 ) -> Result<(), String> {
@@ -42,6 +68,7 @@ fn apply_actions(
             CoreAction::GiveResources { money, material } => {
                 let _ = apply_sim_command(
                     world,
+                    map,
                     catalog,
                     SimCommand::GiveResources { money, material },
                 );
@@ -49,6 +76,7 @@ fn apply_actions(
             CoreAction::FireEvent(id) => {
                 let _ = apply_sim_command(
                     world,
+                    map,
                     catalog,
                     SimCommand::FireEvent {
                         event_id: format!("ev_{id}"),
@@ -81,6 +109,32 @@ fn apply_actions(
                         .wake_location(LocationId(u32::from(loc)), ACTIVE_OCCUPATION);
                 }
             }
+            CoreAction::MoveCorps {
+                corps_idx,
+                target,
+                append,
+            } => {
+                let _ = apply_sim_command(
+                    world,
+                    map,
+                    catalog,
+                    SimCommand::MoveCorps {
+                        corps_id: CorpsId(u32::from(corps_idx)),
+                        target: LocationId(u32::from(target)),
+                        append_queue: append,
+                    },
+                );
+            }
+            CoreAction::HaltCorps { corps_idx } => {
+                let _ = apply_sim_command(
+                    world,
+                    map,
+                    catalog,
+                    SimCommand::HaltCorps {
+                        corps_id: CorpsId(u32::from(corps_idx)),
+                    },
+                );
+            }
         }
         world.verify_invariants()?;
     }
@@ -98,9 +152,13 @@ proptest! {
         let catalog = DataCatalog::default();
         let mut w1 = WorldState::new_phase0_demo(&map);
         let mut w2 = WorldState::new_phase0_demo(&map);
+        let _ = w1.corps.spawn(NationId(0), LocationId(0), [3, 1, 1], MAX_ENTRENCH_BP);
+        let _ = w1.corps.spawn(NationId(1), LocationId(10), [3, 1, 0], 500);
+        let _ = w2.corps.spawn(NationId(0), LocationId(0), [3, 1, 1], MAX_ENTRENCH_BP);
+        let _ = w2.corps.spawn(NationId(1), LocationId(10), [3, 1, 0], 500);
 
-        prop_assert_eq!(apply_actions(&mut w1, &catalog, &actions), Ok(()));
-        prop_assert_eq!(apply_actions(&mut w2, &catalog, &actions), Ok(()));
+        prop_assert_eq!(apply_actions(&mut w1, &map, &catalog, &actions), Ok(()));
+        prop_assert_eq!(apply_actions(&mut w2, &map, &catalog, &actions), Ok(()));
         prop_assert_eq!(w1.compute_checksum(), w2.compute_checksum());
     }
 }

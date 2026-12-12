@@ -56,9 +56,13 @@ fn load_mexico_compiled_loads_world_overlay_fast_and_picks_mexico_world_ocean_an
     let res = MapStaticData::load_mexico_compiled();
     let load_ms = t0.elapsed().as_millis();
     assert!(res.is_ok(), "load_mexico_compiled failed: {res:?}");
+    #[cfg(debug_assertions)]
+    const MAX_LOAD_MS: u128 = 250;
+    #[cfg(not(debug_assertions))]
+    const MAX_LOAD_MS: u128 = 80;
     assert!(
-        load_ms < 80,
-        "load_mexico_compiled (Mexico + World 4096x2048 PNG) took {load_ms} ms (limit < 80 ms)"
+        load_ms < MAX_LOAD_MS,
+        "load_mexico_compiled (Mexico + World 4096x2048 PNG) took {load_ms} ms (limit < {MAX_LOAD_MS} ms)"
     );
 
     let Ok((_dir, map)) = res else {

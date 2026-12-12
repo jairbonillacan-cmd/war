@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_root.tscn" id="2_hud"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/location_inspector.tscn" id="4_insp"]
 [ext_resource type="Script" path="res://scripts/map/map_renderer.gd" id="5_map"]
 [ext_resource type="Script" path="res://scripts/map/strategic_camera.gd" id="6_cam"]
+[ext_resource type="Script" path="res://scripts/map/corps_overlay.gd" id="7_corps"]
 
 [sub_resource type="Environment" id="Environment_kuro"]
 background_mode = 1
@@ -31,12 +32,26 @@ near = 0.08
 far = 200.0
 script = ExtResource("6_cam")
 map_renderer_path = NodePath("../MapRenderer")
+corps_overlay_path = NodePath("../UiLayer/CorpsOverlay")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.883, -0.436, 0.175, 0.0, 0.375, 0.927, -0.469, -0.819, 0.331, 0, 32, 0)
 light_energy = 0.72
 
 [node name="UiLayer" type="CanvasLayer" parent="."]
+
+[node name="CorpsOverlay" type="Control" parent="UiLayer"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_corps")
+camera_path = NodePath("../../StrategicCamera")
+map_renderer_path = NodePath("../../MapRenderer")
 
 [node name="HudRoot" parent="UiLayer" instance=ExtResource("2_hud")]
 unique_name_in_owner = true

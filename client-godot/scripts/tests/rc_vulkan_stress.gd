@@ -217,12 +217,15 @@ func _verify_ui_click_through_guard(cam: Camera3D, ui_store: Node, hud: Control,
 	if int(ui_store.get("last_selected_location")) != 6:
 		return "Precondition failed: CDMX (6) not selected before click-through guard"
 
-	# Positive control (RC-02): click open map land (Monterrey) to prove push_input reaches StrategicCamera.
-	var mty_pn := GlobeProj.geo_to_base_point_and_normal(-99.8728, 25.7135, -102.0, 23.2, float(cam.call("get_globe_factor")))
-	await _push_left_click(cam.unproject_position(mty_pn[0] as Vector3))
+	# Positive control (RC-02): click open map land away from Corps counters to prove push_input reaches StrategicCamera.
+	var open_lon := -104.2
+	var open_lat := 24.8
+	var expected_open_id: int = ui_store.call("pick_location_at_lon_lat", open_lon, open_lat)
+	var open_pn := GlobeProj.geo_to_base_point_and_normal(open_lon, open_lat, -102.0, 23.2, float(cam.call("get_globe_factor")))
+	await _push_left_click(cam.unproject_position(open_pn[0] as Vector3))
 	ui_store.call("_poll_now", true)
-	if int(ui_store.get("last_selected_location")) != 0:
-		return "Positive control failed: open-map click on Monterrey did not select id=0 (got %d)" % int(ui_store.get("last_selected_location"))
+	if int(ui_store.get("last_selected_location")) != expected_open_id:
+		return "Positive control failed: open-map click did not select id=%d (got %d)" % [expected_open_id, int(ui_store.get("last_selected_location"))]
 	ui_store.call("select_location", 6)
 	ui_store.call("set_map_mode", 0)
 	await _pump_frames(4)

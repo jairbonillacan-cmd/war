@@ -9,9 +9,11 @@ pub mod fx64;
 #[cfg(test)]
 mod proptests;
 pub mod rng;
+pub mod warfare;
 
 pub use fx64::Fx64;
 pub use rng::DeterministicRng;
+pub use warfare::{BrigadeKind, CorpsSnapshotView, FrontlineOrder};
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -195,8 +197,22 @@ pub enum UiTab {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SimCommand {
-    GiveResources { money: i64, material: i64 },
-    FireEvent { event_id: String },
+    GiveResources {
+        money: i64,
+        material: i64,
+    },
+    FireEvent {
+        event_id: String,
+    },
+    MoveCorps {
+        corps_id: CorpsId,
+        target: LocationId,
+        #[serde(default)]
+        append_queue: bool,
+    },
+    HaltCorps {
+        corps_id: CorpsId,
+    },
 }
 
 /// Local client and worker-thread controls that affect `SimSessionState` or runtime execution
@@ -221,6 +237,9 @@ pub enum RuntimeControl {
     },
     SetHoverLocation {
         location: Option<LocationId>,
+    },
+    SelectCorps {
+        corps_ids: Vec<CorpsId>,
     },
     Ping {
         nonce: u64,
@@ -318,6 +337,9 @@ pub struct FrameSnapshot {
     pub selected_location: Option<LocationId>,
     pub selected_state: Option<StateId>,
     pub selected_location_view: Option<SelectedLocationView>,
+    pub corps_version: u64,
+    pub corps: Arc<Vec<CorpsSnapshotView>>,
+    pub selected_corps: Arc<Vec<CorpsId>>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }

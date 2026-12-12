@@ -31,6 +31,7 @@ try {
     New-Item -ItemType Directory -Force -Path $destDir | Out-Null
     $destDll = Join-Path $destDir "kuro_godot.dll"
     Copy-Item -Force $srcDll $destDll
+    (Get-Item $destDll).LastWriteTimeUtc = [DateTime]::UtcNow
 
     $sizeKb = [math]::Round((Get-Item $destDll).Length / 1KB, 1)
     Write-Host "[kuro dev-build] OK -> $destDll ($sizeKb KB)" -ForegroundColor Green

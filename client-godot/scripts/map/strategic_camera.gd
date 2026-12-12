@@ -25,8 +25,10 @@ const ZOOM_OUT_FACTOR: float = 1.2195122
 const VIEW_EPSILON: float = 1e-5
 
 @export var map_renderer_path: NodePath
+@export var corps_overlay_path: NodePath
 
 var _map_renderer: Node3D = null
+var _corps_overlay: Control = null
 var _target_lon_deg: float = DEFAULT_LON_DEG
 var _current_lon_deg: float = DEFAULT_LON_DEG
 var _target_lat_deg: float = DEFAULT_LAT_DEG
@@ -43,6 +45,9 @@ var _pan_has_anchor: bool = false
 var _pan_anchor_geo: Vector2 = Vector2.ZERO
 var _left_press_pos: Vector2 = Vector2.ZERO
 var _left_pressed: bool = false
+var _marquee_dragging: bool = false
+var _right_press_pos: Vector2 = Vector2.ZERO
+var _right_pressed: bool = false
 var _last_hover_loc: int = -2
 var _pending_hover_pos: Vector2 = Vector2.ZERO
 var _hover_dirty: bool = false
@@ -51,6 +56,8 @@ var _console_open: bool = false
 func _ready() -> void:
 	if not map_renderer_path.is_empty():
 		_map_renderer = get_node_or_null(map_renderer_path)
+	if not corps_overlay_path.is_empty():
+		_corps_overlay = get_node_or_null(corps_overlay_path) as Control
 	_apply_camera_transform(true)
 
 func set_console_open(is_open: bool) -> void:
@@ -111,6 +118,11 @@ func _reset_pointer_state() -> void:
 	_is_panning = false
 	_pan_has_anchor = false
 	_left_pressed = false
+	_right_pressed = false
+	if _marquee_dragging:
+		_marquee_dragging = false
+		if _corps_overlay != null and _corps_overlay.has_method("set_marquee"):
+			_corps_overlay.call("set_marquee", false)
 	_hover_dirty = false
 
 func _process(delta: float) -> void:
@@ -225,17 +237,69 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mb.pressed:
 				_left_pressed = true
 				_left_press_pos = mb.position
+				_marquee_dragging = false
 			elif _left_pressed:
 				_left_pressed = false
-				if mb.position.distance_to(_left_press_pos) <= DRAG_CLICK_THRESHOLD_PX:
-					var loc_id := _pick_screen_pos(mb.position)
-					UiStore.select_location(loc_id)
+				if _marquee_dragging:
+					_marquee_dragging = false
+					if _corps_overlay != null:
+						_corps_overlay.call("set_marquee", false)
+						var box_ids: PackedInt32Array = _corps_overlay.call("pick_corps_in_rect", Rect2(_left_press_pos, mb.position - _left_press_pos), 0)
+						UiStore.select_corps(box_ids)
 					get_viewport().set_input_as_handled()
+				elif mb.position.distance_to(_left_press_pos) <= DRAG_CLICK_THRESHOLD_PX:
+					var hit_cid: int = int(_corps_overlay.call("pick_corps_at_screen_pos", mb.position)) if (_corps_overlay != null and _corps_overlay.has_method("pick_corps_at_screen_pos")) else -1
+					if hit_cid >= 0:
+						var next_sel := PackedInt32Array()
+						if Input.is_key_pressed(KEY_SHIFT):
+							var existed := false
+							for existing in UiStore.selected_corps_cache:
+								if existing == hit_cid:
+									existed = true
+								else:
+									next_sel.append(existing)
+							if not existed:
+								next_sel.append(hit_cid)
+						else:
+							next_sel.append(hit_cid)
+						UiStore.select_corps(next_sel)
+						get_viewport().set_input_as_handled()
+					else:
+						if not UiStore.selected_corps_cache.is_empty():
+							UiStore.select_corps(PackedInt32Array())
+						var loc_id := _pick_screen_pos(mb.position)
+						UiStore.select_location(loc_id)
+						get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			if mb.pressed:
+				_right_pressed = true
+				_right_press_pos = mb.position
+			elif _right_pressed:
+				_right_pressed = false
+				if mb.position.distance_to(_right_press_pos) <= DRAG_CLICK_THRESHOLD_PX and not UiStore.selected_corps_cache.is_empty():
+					var target_loc := _pick_screen_pos(mb.position)
+					if target_loc >= 0:
+						var append_q := Input.is_key_pressed(KEY_SHIFT)
+						for cid in UiStore.selected_corps_cache:
+							UiStore.order_move_corps(cid, target_loc, append_q)
+						get_viewport().set_input_as_handled()
+
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo and ke.keycode == KEY_H and not UiStore.selected_corps_cache.is_empty():
+			for cid in UiStore.selected_corps_cache:
+				UiStore.halt_corps(cid)
+			get_viewport().set_input_as_handled()
 
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _is_panning:
 			_handle_mmb_drag(mm)
+			get_viewport().set_input_as_handled()
+		elif _left_pressed and (_marquee_dragging or mm.position.distance_to(_left_press_pos) > 10.0):
+			_marquee_dragging = true
+			if _corps_overlay != null and _corps_overlay.has_method("set_marquee"):
+				_corps_overlay.call("set_marquee", true, _left_press_pos, mm.position)
 			get_viewport().set_input_as_handled()
 		else:
 			_pending_hover_pos = mm.position

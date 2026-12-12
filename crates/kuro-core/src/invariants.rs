@@ -1,5 +1,6 @@
 //! Post-tick invariant verification for `WorldState` (T-07 Polish Gate, R-16 hardened).
 
+use crate::corps::{MAX_BRIGADES, MAX_ENTRENCH_BP, MIN_BRIGADES};
 use crate::tables::MAX_BP;
 use crate::WorldState;
 
@@ -137,6 +138,73 @@ impl WorldState {
             if self.locations.active_flags[i] != 0 && !seen_loc[i] {
                 return Err(format!(
                     "Location {i} has active_flags != 0 but absent from active_locations"
+                ));
+            }
+        }
+
+        let n_corps = self.corps.len();
+        if self.corps.owner.len() != n_corps
+            || self.corps.ordinal.len() != n_corps
+            || self.corps.location.len() != n_corps
+            || self.corps.brigades.len() != n_corps
+            || self.corps.org_bp.len() != n_corps
+            || self.corps.strength_bp.len() != n_corps
+            || self.corps.entrench_bp.len() != n_corps
+            || self.corps.frontline_order.len() != n_corps
+            || self.corps.path.len() != n_corps
+            || self.corps.move_progress_bp.len() != n_corps
+            || self.corps.in_combat.len() != n_corps
+            || self.corps.is_active.len() != n_corps
+        {
+            return Err("CorpsTable column length mismatch".to_string());
+        }
+        for c in 0..n_corps {
+            if (self.corps.owner[c].0 as usize) >= n_nations {
+                return Err(format!("Invalid nation owner on corps slot {c}"));
+            }
+            let loc_idx = self.corps.location[c].0 as usize;
+            if loc_idx >= n_locs || self.locations.impassable[loc_idx] {
+                return Err(format!(
+                    "Invalid or impassable location {loc_idx} on corps slot {c}"
+                ));
+            }
+            let b = self.corps.brigades[c];
+            let total_b = b[0].saturating_add(b[1]).saturating_add(b[2]);
+            if !(MIN_BRIGADES..=MAX_BRIGADES).contains(&total_b) {
+                return Err(format!(
+                    "Corps slot {c} brigade count {total_b} outside 3..=5"
+                ));
+            }
+            if self.corps.org_bp[c] > MAX_BP
+                || self.corps.strength_bp[c] > MAX_BP
+                || self.corps.entrench_bp[c] > MAX_ENTRENCH_BP
+                || self.corps.move_progress_bp[c] >= MAX_BP
+            {
+                return Err(format!("Corps slot {c} stats out of bounds"));
+            }
+            for &(hop_loc, _) in &self.corps.path[c] {
+                let hi = hop_loc.0 as usize;
+                if hi >= n_locs || self.locations.impassable[hi] {
+                    return Err(format!(
+                        "Corps slot {c} path contains invalid/impassable loc {hi}"
+                    ));
+                }
+            }
+        }
+        let mut seen_corps = vec![false; n_corps];
+        for &slot in &self.corps.active_slots {
+            if slot >= n_corps || !self.corps.is_active[slot] {
+                return Err(format!("Corrupt corps active_slots entry {slot}"));
+            }
+            if seen_corps[slot] {
+                return Err(format!("Duplicate corps active_slots entry {slot}"));
+            }
+            seen_corps[slot] = true;
+        }
+        for c in 0..n_corps {
+            if self.corps.is_active[c] && !seen_corps[c] {
+                return Err(format!(
+                    "Corps slot {c} marked is_active but absent from active_slots"
                 ));
             }
         }

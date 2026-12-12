@@ -236,4 +236,24 @@ fn core_hot_path_allocation_profiles() {
             "LUT build in {mode:?} must allocate exact 280*12 bytes"
         );
     }
+
+    // 5. Active marching Corps step_day must allocate ZERO heap memory on daily movement ticks (T-13).
+    let mut marching_world = WorldState::new_from_scenario(&mex_map, &catalog);
+    let _ = kuro_core::order_move_corps(
+        &mut marching_world.corps,
+        &marching_world.locations.impassable,
+        &mex_map,
+        kuro_types::CorpsId(0),
+        LocationId(6),
+        false,
+    );
+    let _ = marching_world.step_day(); // warm scratch
+    let (m_march, s_march) = measure_thread(|| black_box(marching_world.step_day()));
+    println!(
+        "[alloc] marching_corps_step_day: allocs={} bytes={} active_corps={}",
+        s_march.allocs, s_march.bytes, m_march.active_corps_processed
+    );
+    assert!(m_march.active_corps_processed >= 1);
+    assert_eq!(s_march.allocs, 0, "marching Corps step_day MUST allocate 0");
+    assert_eq!(s_march.bytes, 0);
 }

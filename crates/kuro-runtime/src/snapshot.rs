@@ -1,16 +1,16 @@
-//! Cached `FrameSnapshot` builder avoiding redundant LUT, label, console, and BLAKE3 work.
+//! Cached `FrameSnapshot` builder avoiding redundant LUT, label, corps, console, and BLAKE3 work.
 
 use kuro_core::{
-    build_color_lut_rgba8, build_map_labels, build_selected_location_view, ConsoleLog,
-    SimSessionState, WorldState,
+    build_color_lut_rgba8, build_corps_views, build_map_labels, build_selected_location_view,
+    ConsoleLog, SimSessionState, WorldState,
 };
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{FrameSnapshot, MapLabelView, SimDate};
+use kuro_types::{CorpsId, CorpsSnapshotView, FrameSnapshot, MapLabelView, SimDate};
 use std::fmt::Write;
 use std::sync::Arc;
 
-/// Worker-local cache eliminating per-snapshot LUT allocations, label rebuilds,
+/// Worker-local cache eliminating per-snapshot LUT allocations, label/corps rebuilds,
 /// console clones, date formatting, and BLAKE3 hashing unless their version counters changed.
 pub(crate) struct SnapshotCache {
     date: SimDate,
@@ -19,6 +19,9 @@ pub(crate) struct SnapshotCache {
     map_lut: Arc<Vec<u8>>,
     labels_version: u64,
     map_labels: Arc<Vec<MapLabelView>>,
+    corps_version: u64,
+    corps: Arc<Vec<CorpsSnapshotView>>,
+    selected_corps: Arc<Vec<CorpsId>>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
@@ -52,6 +55,14 @@ impl SnapshotCache {
             )),
             labels_version: session.labels_version,
             map_labels: Arc::new(build_map_labels(world, map, catalog)),
+            corps_version: session.corps_version,
+            corps: Arc::new(build_corps_views(
+                &world.corps,
+                &world.locations.supply_bp,
+                map,
+                catalog,
+            )),
+            selected_corps: Arc::new(session.selected_corps.clone()),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
             checksum_short: world.compute_checksum_short_hex(),
@@ -92,6 +103,16 @@ pub(crate) fn build_snapshot(
         cache.map_labels = Arc::new(build_map_labels(world, map, catalog));
         cache.labels_version = session.labels_version;
     }
+    if cache.corps_version != session.corps_version {
+        cache.corps = Arc::new(build_corps_views(
+            &world.corps,
+            &world.locations.supply_bp,
+            map,
+            catalog,
+        ));
+        cache.selected_corps = Arc::new(session.selected_corps.clone());
+        cache.corps_version = session.corps_version;
+    }
     if cache.console_version != console.version() {
         cache.console_lines = Arc::new(console.to_vec());
         cache.console_version = console.version();
@@ -127,6 +148,9 @@ pub(crate) fn build_snapshot(
         selected_location: session.selected_location,
         selected_state: session.selected_state,
         selected_location_view,
+        corps_version: session.corps_version,
+        corps: Arc::clone(&cache.corps),
+        selected_corps: Arc::clone(&cache.selected_corps),
         ping_nonce: session.ping_nonce,
         console_lines: Arc::clone(&cache.console_lines),
     }

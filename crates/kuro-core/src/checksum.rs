@@ -86,6 +86,56 @@ impl WorldState {
             h.update(&loc.0.to_le_bytes());
         }
 
+        h.update(&self.corps.next_id.to_le_bytes());
+        h.update(&(self.corps.len() as u64).to_le_bytes());
+        for &cid in &self.corps.id {
+            h.update(&cid.0.to_le_bytes());
+        }
+        for &o in &self.corps.owner {
+            h.update(&o.0.to_le_bytes());
+        }
+        for &ord in &self.corps.ordinal {
+            h.update(&ord.to_le_bytes());
+        }
+        for &loc in &self.corps.location {
+            h.update(&loc.0.to_le_bytes());
+        }
+        for b in &self.corps.brigades {
+            h.update(b);
+        }
+        for &v in &self.corps.org_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.corps.strength_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.corps.entrench_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &ord in &self.corps.frontline_order {
+            h.update(&[ord as u8]);
+        }
+        for route in &self.corps.path {
+            h.update(&(route.len() as u64).to_le_bytes());
+            for &(hop_loc, hop_cost) in route {
+                h.update(&hop_loc.0.to_le_bytes());
+                h.update(&hop_cost.to_le_bytes());
+            }
+        }
+        for &v in &self.corps.move_progress_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &b in &self.corps.in_combat {
+            h.update(&[u8::from(b)]);
+        }
+        for &b in &self.corps.is_active {
+            h.update(&[u8::from(b)]);
+        }
+        h.update(&(self.corps.active_slots.len() as u64).to_le_bytes());
+        for &slot in &self.corps.active_slots {
+            h.update(&(slot as u64).to_le_bytes());
+        }
+
         *h.finalize().as_bytes()
     }
 

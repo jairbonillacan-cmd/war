@@ -6,6 +6,7 @@ extends Node
 signal top_bar_updated(data: Dictionary)
 signal lut_updated(lut_bytes: PackedByteArray, location_count: int, lut_version: int)
 signal labels_updated(labels: Array, labels_version: int)
+signal corps_updated(corps: Array, selected_ids: PackedInt32Array, corps_version: int)
 signal selected_location_updated(info: Dictionary)
 signal console_updated(lines: PackedStringArray)
 signal language_changed(lang: String)
@@ -15,12 +16,15 @@ var bridge: Node = null
 var last_snapshot_version: int = -1
 var last_lut_version: int = -1
 var last_labels_version: int = -1
+var last_corps_version: int = -1
 var last_selected_location: int = -2
 var last_tick_count: int = -1
 
 var top_bar_cache: Dictionary = {}
 var selected_location_cache: Dictionary = {}
 var map_labels_cache: Array = []
+var corps_cache: Array = []
+var selected_corps_cache: PackedInt32Array = PackedInt32Array()
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
 var map_info_cache: Dictionary = {}
@@ -75,6 +79,14 @@ func _poll_now(force: bool) -> void:
 			last_labels_version = labels_ver
 			map_labels_cache = bridge.call("get_map_labels_array")
 			labels_updated.emit(map_labels_cache, labels_ver)
+
+		var corps_ver: int = int(top_bar_cache.get("corps_version", 0))
+		if force or corps_ver != last_corps_version:
+			last_corps_version = corps_ver
+			if bridge.has_method("get_corps_array"):
+				corps_cache = bridge.call("get_corps_array")
+				selected_corps_cache = bridge.call("get_selected_corps_ids")
+				corps_updated.emit(corps_cache, selected_corps_cache, corps_ver)
 
 		var sel_id: int = int(top_bar_cache.get("selected_location", -1))
 		var tick_count: int = int(top_bar_cache.get("tick_count", 0))
@@ -150,6 +162,18 @@ func set_hover_location(loc_id: int) -> void:
 func select_location(loc_id: int) -> void:
 	if bridge != null:
 		bridge.call("select_location", loc_id)
+
+func select_corps(ids: PackedInt32Array) -> void:
+	if bridge != null and bridge.has_method("select_corps"):
+		bridge.call("select_corps", ids)
+
+func order_move_corps(corps_id: int, target_loc: int, append_queue: bool = false) -> void:
+	if bridge != null and bridge.has_method("order_move_corps"):
+		bridge.call("order_move_corps", corps_id, target_loc, append_queue)
+
+func halt_corps(corps_id: int) -> void:
+	if bridge != null and bridge.has_method("halt_corps"):
+		bridge.call("halt_corps", corps_id)
 
 func pick_location_at_uv(u: float, v: float) -> int:
 	if bridge == null or not is_finite(u) or not is_finite(v):

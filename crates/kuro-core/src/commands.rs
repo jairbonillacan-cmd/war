@@ -1,7 +1,9 @@
 //! Deterministic `SimCommand` execution against `WorldState`.
 
+use crate::corps::{halt_corps, order_move_corps};
 use crate::WorldState;
 use kuro_data::DataCatalog;
+use kuro_map::MapStaticData;
 use kuro_types::SimCommand;
 
 /// Side-effect signals emitted by `apply_sim_command` so `kuro-runtime` can bump view versions cleanly.
@@ -10,11 +12,13 @@ pub struct SimCommandOutcome {
     pub log_message: Option<String>,
     pub lut_dirty: bool,
     pub labels_dirty: bool,
+    pub corps_dirty: bool,
 }
 
 /// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.
 pub fn apply_sim_command(
     world: &mut WorldState,
+    map: &MapStaticData,
     _catalog: &DataCatalog,
     cmd: SimCommand,
 ) -> SimCommandOutcome {
@@ -41,5 +45,33 @@ pub fn apply_sim_command(
             )),
             ..SimCommandOutcome::default()
         },
+        SimCommand::MoveCorps {
+            corps_id,
+            target,
+            append_queue,
+        } => match order_move_corps(
+            &mut world.corps,
+            &world.locations.impassable,
+            map,
+            corps_id,
+            target,
+            append_queue,
+        ) {
+            Ok(_hops) => SimCommandOutcome {
+                corps_dirty: true,
+                ..SimCommandOutcome::default()
+            },
+            Err(err) => SimCommandOutcome {
+                log_message: Some(format!("[kuro] move order rejected: {err}")),
+                ..SimCommandOutcome::default()
+            },
+        },
+        SimCommand::HaltCorps { corps_id } => {
+            let changed = halt_corps(&mut world.corps, corps_id);
+            SimCommandOutcome {
+                corps_dirty: changed,
+                ..SimCommandOutcome::default()
+            }
+        }
     }
 }
