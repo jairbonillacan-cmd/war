@@ -7,6 +7,8 @@ signal top_bar_updated(data: Dictionary)
 signal lut_updated(lut_bytes: PackedByteArray, location_count: int, lut_version: int)
 signal labels_updated(labels: Array, labels_version: int)
 signal corps_updated(corps: Array, selected_ids: PackedInt32Array, corps_version: int)
+signal battles_updated(battles: Array, alerts: Array, battles_version: int)
+signal forecast_updated(forecast: Dictionary)
 signal selected_location_updated(info: Dictionary)
 signal console_updated(lines: PackedStringArray)
 signal language_changed(lang: String)
@@ -17,6 +19,7 @@ var last_snapshot_version: int = -1
 var last_lut_version: int = -1
 var last_labels_version: int = -1
 var last_corps_version: int = -1
+var last_battles_version: int = -1
 var last_selected_location: int = -2
 var last_tick_count: int = -1
 
@@ -25,6 +28,9 @@ var selected_location_cache: Dictionary = {}
 var map_labels_cache: Array = []
 var corps_cache: Array = []
 var selected_corps_cache: PackedInt32Array = PackedInt32Array()
+var battles_cache: Array = []
+var alerts_cache: Array = []
+var combat_forecast_cache: Dictionary = {}
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
 var map_info_cache: Dictionary = {}
@@ -87,6 +93,20 @@ func _poll_now(force: bool) -> void:
 				corps_cache = bridge.call("get_corps_array")
 				selected_corps_cache = bridge.call("get_selected_corps_ids")
 				corps_updated.emit(corps_cache, selected_corps_cache, corps_ver)
+
+		var battles_ver: int = int(top_bar_cache.get("battles_version", 0))
+		if force or battles_ver != last_battles_version:
+			last_battles_version = battles_ver
+			if bridge.has_method("get_battles_array"):
+				battles_cache = bridge.call("get_battles_array")
+				alerts_cache = bridge.call("get_alerts_array")
+				battles_updated.emit(battles_cache, alerts_cache, battles_ver)
+
+		if bridge.has_method("get_combat_forecast_dict"):
+			var next_fc: Dictionary = bridge.call("get_combat_forecast_dict")
+			if next_fc != combat_forecast_cache:
+				combat_forecast_cache = next_fc
+				forecast_updated.emit(combat_forecast_cache)
 
 		var sel_id: int = int(top_bar_cache.get("selected_location", -1))
 		var tick_count: int = int(top_bar_cache.get("tick_count", 0))
@@ -174,6 +194,14 @@ func order_move_corps(corps_id: int, target_loc: int, append_queue: bool = false
 func halt_corps(corps_id: int) -> void:
 	if bridge != null and bridge.has_method("halt_corps"):
 		bridge.call("halt_corps", corps_id)
+
+func declare_war(attacker: int, defender: int) -> void:
+	if bridge != null and bridge.has_method("declare_war"):
+		bridge.call("declare_war", attacker, defender)
+
+func set_fort_level(location: int, level: int) -> void:
+	if bridge != null and bridge.has_method("set_fort_level"):
+		bridge.call("set_fort_level", location, level)
 
 func pick_location_at_uv(u: float, v: float) -> int:
 	if bridge == null or not is_finite(u) or not is_finite(v):

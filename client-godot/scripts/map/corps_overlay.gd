@@ -8,6 +8,7 @@ extends Control
 const ICON_INFANTRY: Texture2D = preload("res://assets/brand/icons/icon_infantry.png")
 const ICON_ARTILLERY: Texture2D = preload("res://assets/brand/icons/icon_artillery.png")
 const ICON_ARMOR: Texture2D = preload("res://assets/brand/icons/icon_armor.png")
+const ICON_BATTLE: Texture2D = preload("res://assets/brand/icons/icon_alert_war.png")
 
 const COL_BG := Color(0.082, 0.102, 0.133, 0.94)
 const COL_BORDER := Color(0.270, 0.330, 0.420, 0.92)
@@ -29,6 +30,7 @@ const FADE_START_ALTITUDE: float = 17.5
 var _cam: Camera3D = null
 var _map_renderer: Node3D = null
 var _corps: Array = []
+var _battles: Array = []
 var _selected_lookup: Dictionary = {}
 var _hit_rects: Array[Dictionary] = []
 
@@ -44,9 +46,16 @@ func _ready() -> void:
 		_map_renderer = get_node_or_null(map_renderer_path) as Node3D
 
 	UiStore.corps_updated.connect(_on_corps_updated)
+	UiStore.battles_updated.connect(_on_battles_updated)
 	UiStore.language_changed.connect(_on_language_changed)
 	if not UiStore.corps_cache.is_empty():
 		_on_corps_updated(UiStore.corps_cache, UiStore.selected_corps_cache, UiStore.last_corps_version)
+	if not UiStore.battles_cache.is_empty():
+		_on_battles_updated(UiStore.battles_cache, UiStore.alerts_cache, UiStore.last_battles_version)
+
+func _on_battles_updated(battles: Array, _alerts: Array, _version: int) -> void:
+	_battles = battles
+	queue_redraw()
 
 func _on_corps_updated(corps: Array, selected_ids: PackedInt32Array, _version: int) -> void:
 	_corps = corps
@@ -165,6 +174,23 @@ func _draw() -> void:
 					if bool(item["selected"]) != pass_sel:
 						continue
 					_draw_counter(item["corps"] as Dictionary, int(item["cid"]), item["center"] as Vector2, w, h, pass_sel, alpha)
+
+			# Pass 3: Active Battle map medallions with progress bars (`T-14`).
+			for raw_b in _battles:
+				if not (raw_b is Dictionary):
+					continue
+				var b: Dictionary = raw_b
+				var bp := _project_geo(float(b.get("lon", -102.0)), float(b.get("lat", 23.5)))
+				if not bool(bp["ok"]):
+					continue
+				var bpos: Vector2 = bp["pos"]
+				var brect := Rect2(bpos - Vector2(18.0, 26.0), Vector2(36.0, 26.0))
+				draw_rect(brect, Color(0.20, 0.09, 0.10, 0.95 * alpha), true)
+				draw_rect(brect, Color(0.922, 0.424, 0.388, alpha), false, 1.6)
+				draw_texture_rect(ICON_BATTLE, Rect2(brect.position.x + 9.0, brect.position.y + 2.0, 18.0, 18.0), false, Color(1, 1, 1, alpha))
+				var pfrac := clampf(float(b.get("progress_bp", 5000)) / 10000.0, 0.0, 1.0)
+				draw_rect(Rect2(brect.position.x + 2.0, brect.end.y - 4.0, brect.size.x - 4.0, 2.5), COL_TROUGH, true)
+				draw_rect(Rect2(brect.position.x + 2.0, brect.end.y - 4.0, (brect.size.x - 4.0) * pfrac, 2.5), COL_STR if pfrac >= 0.5 else Color(0.922, 0.424, 0.388, alpha), true)
 
 	# Selected Corps compact tactical banner above bottom hint bar (zero viewport clutter).
 	if not _selected_lookup.is_empty():

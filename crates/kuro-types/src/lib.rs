@@ -13,7 +13,10 @@ pub mod warfare;
 
 pub use fx64::Fx64;
 pub use rng::DeterministicRng;
-pub use warfare::{BrigadeKind, CorpsSnapshotView, FrontlineOrder};
+pub use warfare::{
+    ActiveBattleView, AlertKind, AlertPriority, BrigadeKind, CombatForecastView,
+    CombatModifierEntry, CorpsSnapshotView, ForecastVerdict, FrontlineOrder, TacticalAlertView,
+};
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -213,6 +216,14 @@ pub enum SimCommand {
     HaltCorps {
         corps_id: CorpsId,
     },
+    DeclareWar {
+        attacker: NationId,
+        defender: NationId,
+    },
+    SetFortLevel {
+        location: LocationId,
+        level: u8,
+    },
 }
 
 /// Local client and worker-thread controls that affect `SimSessionState` or runtime execution
@@ -340,6 +351,11 @@ pub struct FrameSnapshot {
     pub corps_version: u64,
     pub corps: Arc<Vec<CorpsSnapshotView>>,
     pub selected_corps: Arc<Vec<CorpsId>>,
+    pub battles_version: u64,
+    pub battles: Arc<Vec<ActiveBattleView>>,
+    pub alerts: Arc<Vec<TacticalAlertView>>,
+    pub combat_forecast: Option<CombatForecastView>,
+    pub wars: Arc<Vec<[u16; 2]>>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }

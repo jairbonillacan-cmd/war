@@ -1,5 +1,6 @@
 //! Deterministic `WorldState` constructors for MVP, World benchmarks, and *Fragmented Mexico*.
 
+use crate::combat::ActiveCombatTable;
 use crate::corps::{seed_scenario_corps, CorpsTable};
 use crate::tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, TickScratch,
@@ -231,6 +232,9 @@ impl WorldState {
             },
             nations,
             corps: CorpsTable::default(),
+            wars: Vec::new(),
+            combat: ActiveCombatTable::default(),
+            weapon_stockpile: vec![[[0; 3]; 3]; n_count],
             nation_mods: NationModifiers::new_dirty(n_count),
             state_mods: StateModifiers::new_dirty(state_count),
             scratch: TickScratch::default(),

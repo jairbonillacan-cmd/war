@@ -1,10 +1,12 @@
 //! Deterministic `SimCommand` execution against `WorldState`.
 
+use crate::combat::register_war;
 use crate::corps::{halt_corps, order_move_corps};
+use crate::lut::faction_key;
 use crate::WorldState;
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::SimCommand;
+use kuro_types::{AlertKind, AlertPriority, LocationId, SimCommand};
 
 /// Side-effect signals emitted by `apply_sim_command` so `kuro-runtime` can bump view versions cleanly.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -13,13 +15,14 @@ pub struct SimCommandOutcome {
     pub lut_dirty: bool,
     pub labels_dirty: bool,
     pub corps_dirty: bool,
+    pub battles_dirty: bool,
 }
 
 /// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.
 pub fn apply_sim_command(
     world: &mut WorldState,
     map: &MapStaticData,
-    _catalog: &DataCatalog,
+    catalog: &DataCatalog,
     cmd: SimCommand,
 ) -> SimCommandOutcome {
     match cmd {
@@ -71,6 +74,64 @@ pub fn apply_sim_command(
             SimCommandOutcome {
                 corps_dirty: changed,
                 ..SimCommandOutcome::default()
+            }
+        }
+        SimCommand::DeclareWar { attacker, defender } => {
+            let n = world.nations.len();
+            if (attacker.0 as usize) >= n || (defender.0 as usize) >= n || attacker == defender {
+                return SimCommandOutcome {
+                    log_message: Some(format!(
+                        "[kuro] invalid war declaration {} vs {}",
+                        attacker.0, defender.0
+                    )),
+                    ..SimCommandOutcome::default()
+                };
+            }
+            if register_war(&mut world.wars, attacker, defender) {
+                let def_cap = world
+                    .states
+                    .owner
+                    .iter()
+                    .position(|&o| o == defender)
+                    .and_then(|s| world.states.capital.get(s).copied())
+                    .unwrap_or(LocationId(0));
+                world.combat.push_alert(
+                    AlertKind::WarDeclared,
+                    AlertPriority::P0Critical,
+                    "alert_war_declared",
+                    faction_key(catalog, defender),
+                    def_cap,
+                    0,
+                    15,
+                );
+                SimCommandOutcome {
+                    log_message: Some(format!(
+                        "[kuro] war declared: {} vs {}",
+                        faction_key(catalog, attacker),
+                        faction_key(catalog, defender)
+                    )),
+                    battles_dirty: true,
+                    ..SimCommandOutcome::default()
+                }
+            } else {
+                SimCommandOutcome::default()
+            }
+        }
+        SimCommand::SetFortLevel { location, level } => {
+            let idx = location.0 as usize;
+            if idx < world.locations.fort_level.len() && !world.locations.impassable[idx] {
+                world.locations.fort_level[idx] = level.min(3);
+                SimCommandOutcome {
+                    log_message: Some(format!(
+                        "[kuro] fortification set: loc {} -> lv {}",
+                        location.0,
+                        level.min(3)
+                    )),
+                    battles_dirty: true,
+                    ..SimCommandOutcome::default()
+                }
+            } else {
+                SimCommandOutcome::default()
             }
         }
     }

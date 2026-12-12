@@ -1,7 +1,7 @@
-//! Operational Corps, Brigade, and Land Warfare ABI types (ADR-005, T-13+).
+//! Operational Corps, Brigade, Combat Forecast, Active Battles, and Alert ABI types (ADR-005, T-13..T-14).
 //!
-//! Strictly float-free and deterministic. Presentation clients read `CorpsSnapshotView`
-//! from `FrameSnapshot` and emit validated `SimCommand`s (`MoveCorps`, `HaltCorps`).
+//! Strictly float-free and deterministic. Presentation clients read these immutable views
+//! from `FrameSnapshot` and emit validated `SimCommand`s.
 
 use crate::{CorpsId, LocationId, NationId};
 use serde::{Deserialize, Serialize};
@@ -79,4 +79,121 @@ pub struct CorpsSnapshotView {
     pub color_rgb: [u8; 3],
     pub is_moving: bool,
     pub in_combat: bool,
+}
+
+/// Transparent combat advantage tier shared by Hover Forecast and Active Battle Card (`SCREEN_BLUEPRINTS.md §8`).
+#[derive(
+    Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
+)]
+#[repr(u8)]
+pub enum ForecastVerdict {
+    ClearAdvantage = 0,
+    #[default]
+    Contested = 1,
+    Disadvantage = 2,
+}
+
+impl ForecastVerdict {
+    /// Classifies `ratio_bp` (`10_000 = 1.00x`): `>= 1.25x` ClearAdvantage, `>= 0.80x` Contested, else Disadvantage.
+    #[inline]
+    pub const fn from_ratio_bp(ratio_bp: u32) -> Self {
+        if ratio_bp >= 12_500 {
+            Self::ClearAdvantage
+        } else if ratio_bp >= 8_000 {
+            Self::Contested
+        } else {
+            Self::Disadvantage
+        }
+    }
+}
+
+/// One signed basis-point combat modifier returned by `evaluate_combat_modifiers()`.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CombatModifierEntry {
+    pub label_key: String,
+    pub value_bp: i32,
+}
+
+/// Hover Combat Forecast payload computed from the exact same `evaluate_combat_modifiers()` as live combat.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct CombatForecastView {
+    pub attacker_corps_id: CorpsId,
+    pub attacker_ordinal: u16,
+    pub attacker_owner_key: String,
+    pub attacker_loc_key: String,
+    pub target_loc: LocationId,
+    pub target_loc_key: String,
+    pub defender_owner_key: String,
+    pub verdict: ForecastVerdict,
+    pub ratio_bp: u32,
+    pub attacker_power: i32,
+    pub defender_power: i32,
+    pub attacker_supply_bp: u16,
+    pub top_modifiers: Vec<CombatModifierEntry>,
+}
+
+/// Active Battle presentation view published in `FrameSnapshot`.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ActiveBattleView {
+    pub battle_id: u32,
+    pub location: LocationId,
+    pub location_key: String,
+    pub attacker: NationId,
+    pub defender: NationId,
+    pub attacker_key: String,
+    pub defender_key: String,
+    pub attacker_corps_count: u16,
+    pub defender_corps_count: u16,
+    pub progress_bp: u16,
+    pub verdict: ForecastVerdict,
+    pub ratio_bp: u32,
+    pub attacker_org_bp: u16,
+    pub defender_org_bp: u16,
+    pub top_modifiers: Vec<CombatModifierEntry>,
+    pub lon_x100: i32,
+    pub lat_x100: i32,
+    pub days_elapsed: u16,
+}
+
+/// Non-blocking Tier-3 Tactical Alert Pill categories (`NEWS_AND_EVENTS_SYSTEM.md §4.2-4.5`).
+#[derive(
+    Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
+)]
+#[repr(u8)]
+pub enum AlertKind {
+    #[default]
+    WarDeclared = 0,
+    Encirclement = 1,
+    PocketSurrendered = 2,
+    CapitalCapture = 3,
+    CapitalFalling = 4,
+    CaptureBlocked = 5,
+    StateCaptured = 6,
+}
+
+/// Alert priority tier controlling pill bar color & auto-pause eligibility.
+#[derive(
+    Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
+)]
+#[repr(u8)]
+pub enum AlertPriority {
+    P0Critical = 0,
+    #[default]
+    P1High = 1,
+    P2Normal = 2,
+}
+
+/// Non-blocking Tier-3 Tactical Alert Pill published in `FrameSnapshot`.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TacticalAlertView {
+    pub id: u32,
+    pub kind: AlertKind,
+    pub priority: AlertPriority,
+    pub title_key: String,
+    pub arg_key: String,
+    pub location: LocationId,
+    pub lon_x100: i32,
+    pub lat_x100: i32,
+    pub days_remaining: u8,
+    pub count: u16,
 }

@@ -66,6 +66,9 @@ impl SimWorker {
                 if outcome.corps_dirty {
                     self.session.corps_version = self.session.corps_version.saturating_add(1);
                 }
+                if outcome.battles_dirty {
+                    self.session.battles_version = self.session.battles_version.saturating_add(1);
+                }
                 if let Some(line) = outcome.log_message {
                     self.console.push(line);
                 }
@@ -276,13 +279,20 @@ impl SimWorker {
 
     pub(crate) fn step_one_day(&mut self) {
         let t0 = Instant::now();
-        let metrics = self.world.step_day();
+        let metrics = self
+            .world
+            .step_day_with_context(&self.map_static, &self.data_catalog);
         self.session.last_tick_us = t0.elapsed().as_micros() as u64;
-        if self.session.map_mode == MapMode::Supply && metrics.active_locations_processed > 0 {
+        if metrics.lut_dirty
+            || (self.session.map_mode == MapMode::Supply && metrics.active_locations_processed > 0)
+        {
             self.session.lut_version = self.session.lut_version.saturating_add(1);
         }
-        if metrics.active_corps_processed > 0 {
+        if metrics.corps_dirty || metrics.active_corps_processed > 0 {
             self.session.corps_version = self.session.corps_version.saturating_add(1);
+        }
+        if metrics.battles_dirty || metrics.active_battles_processed > 0 {
+            self.session.battles_version = self.session.battles_version.saturating_add(1);
         }
     }
 

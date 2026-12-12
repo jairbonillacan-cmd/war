@@ -7,11 +7,12 @@
 //! - Zero simulation logic, zero debug command parsing, and single-snapshot latching per frame.
 
 mod bridge_core;
+mod warfare_bridge;
 
 use bridge_core::BridgeCore;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
-use kuro_types::{CorpsId, LocationId, RuntimeControl, RuntimeMessage, SimCommand};
+use kuro_types::{CorpsId, LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand};
 
 struct KuroExtension;
 
@@ -90,6 +91,7 @@ impl KuroBridge {
             "lut_version" => snap.lut_version as i64,
             "labels_version" => snap.labels_version as i64,
             "corps_version" => snap.corps_version as i64,
+            "battles_version" => snap.battles_version as i64,
             "money" => snap.player_money,
             "material" => snap.player_material,
             "manpower" => snap.player_manpower,
@@ -251,44 +253,51 @@ impl KuroBridge {
     /// Returns cached Operational Corps views from the latched snapshot (`T-13`).
     #[func]
     fn get_corps_array(&self) -> Array<VarDictionary> {
-        let snap = self.core.snapshot();
-        let mut out = Array::new();
-        for c in snap.corps.iter() {
-            let mut route = PackedFloat32Array::new();
-            for pt in &c.route_geo_x100 {
-                route.push((pt[0] as f32) / 100.0);
-                route.push((pt[1] as f32) / 100.0);
-            }
-            out.push(&vdict! {
-                "corps_id" => i64::from(c.corps_id.0),
-                "owner" => i64::from(c.owner.0),
-                "owner_key" => c.owner_key.as_str(),
-                "ordinal" => i64::from(c.ordinal),
-                "location" => i64::from(c.location.0),
-                "next_location" => c.next_location.map_or(-1i64, |l| i64::from(l.0)),
-                "target_location" => c.target_location.map_or(-1i64, |l| i64::from(l.0)),
-                "move_progress" => f64::from(c.move_progress_bp) / 10_000.0,
-                "route_geo" => &route,
-                "infantry" => i64::from(c.brigades[0]),
-                "artillery" => i64::from(c.brigades[1]),
-                "armor" => i64::from(c.brigades[2]),
-                "org_bp" => i64::from(c.org_bp),
-                "strength_bp" => i64::from(c.strength_bp),
-                "entrench_bp" => i64::from(c.entrench_bp),
-                "supply_bp" => i64::from(c.supply_bp),
-                "frontline_order" => i64::from(c.frontline_order as u8),
-                "lon" => f64::from(c.lon_x100) / 100.0,
-                "lat" => f64::from(c.lat_x100) / 100.0,
-                "next_lon" => f64::from(c.next_lon_x100) / 100.0,
-                "next_lat" => f64::from(c.next_lat_x100) / 100.0,
-                "color_r" => i64::from(c.color_rgb[0]),
-                "color_g" => i64::from(c.color_rgb[1]),
-                "color_b" => i64::from(c.color_rgb[2]),
-                "is_moving" => c.is_moving,
-                "in_combat" => c.in_combat,
-            });
+        warfare_bridge::corps_to_array(&self.core.snapshot().corps)
+    }
+
+    /// Returns active land battles from the latched snapshot (`T-14`).
+    #[func]
+    fn get_battles_array(&self) -> Array<VarDictionary> {
+        warfare_bridge::battles_to_array(&self.core.snapshot().battles)
+    }
+
+    /// Returns non-blocking Tier-3 tactical alert pills from the latched snapshot (`T-14`).
+    #[func]
+    fn get_alerts_array(&self) -> Array<VarDictionary> {
+        warfare_bridge::alerts_to_array(&self.core.snapshot().alerts)
+    }
+
+    /// Returns single-source Hover Combat Forecast when selected Corps hover an adjacent hostile tile.
+    #[func]
+    fn get_combat_forecast_dict(&self) -> VarDictionary {
+        warfare_bridge::forecast_to_dict(self.core.snapshot().combat_forecast.as_ref())
+    }
+
+    /// Declares war between two nations (`T-14` / `T-19`).
+    #[func]
+    fn declare_war(&self, attacker: i32, defender: i32) -> bool {
+        if attacker < 0 || defender < 0 {
+            return false;
         }
-        out
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::DeclareWar {
+                attacker: NationId(attacker as u16),
+                defender: NationId(defender as u16),
+            }))
+    }
+
+    /// Sets fortification level `0..=3` on a playable location (`T-14` / `T-18`).
+    #[func]
+    fn set_fort_level(&self, location: i32, level: i32) -> bool {
+        if location < 0 {
+            return false;
+        }
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::SetFortLevel {
+                location: LocationId(location as u32),
+                level: level.clamp(0, 3) as u8,
+            }))
     }
 
     /// Returns currently selected `CorpsId`s from the latched snapshot (`T-13`).

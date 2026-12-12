@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_root.tscn" id="2_hud"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/map/map_renderer.gd" id="5_map"]
 [ext_resource type="Script" path="res://scripts/map/strategic_camera.gd" id="6_cam"]
 [ext_resource type="Script" path="res://scripts/map/corps_overlay.gd" id="7_corps"]
+[ext_resource type="Script" path="res://scripts/ui/combat_forecast_card.gd" id="8_fc"]
+[ext_resource type="Script" path="res://scripts/ui/alert_pills.gd" id="9_alerts"]
 
 [sub_resource type="Environment" id="Environment_kuro"]
 background_mode = 1
@@ -61,3 +63,21 @@ unique_name_in_owner = true
 
 [node name="DebugConsole" parent="UiLayer" instance=ExtResource("3_dbg")]
 unique_name_in_owner = true
+
+[node name="AlertPills" type="VBoxContainer" parent="UiLayer"]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -296.0
+offset_top = 56.0
+offset_right = -16.0
+offset_bottom = 220.0
+grow_horizontal = 0
+script = ExtResource("9_alerts")
+camera_path = NodePath("../../StrategicCamera")
+
+[node name="CombatForecastCard" type="PanelContainer" parent="UiLayer"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("8_fc")

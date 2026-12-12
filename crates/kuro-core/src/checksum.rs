@@ -136,6 +136,36 @@ impl WorldState {
             h.update(&(slot as u64).to_le_bytes());
         }
 
+        h.update(&(self.wars.len() as u64).to_le_bytes());
+        for &(a, b) in &self.wars {
+            h.update(&a.0.to_le_bytes());
+            h.update(&b.0.to_le_bytes());
+        }
+        h.update(&self.combat.next_battle_id.to_le_bytes());
+        h.update(&(self.combat.battles.len() as u64).to_le_bytes());
+        for b in &self.combat.battles {
+            h.update(&b.battle_id.to_le_bytes());
+            h.update(&b.location.0.to_le_bytes());
+            h.update(&b.attacker.0.to_le_bytes());
+            h.update(&b.defender.0.to_le_bytes());
+            h.update(&b.progress_bp.to_le_bytes());
+            h.update(&b.days_elapsed.to_le_bytes());
+        }
+        h.update(&(self.combat.capital_timers.len() as u64).to_le_bytes());
+        for t in &self.combat.capital_timers {
+            h.update(&t.state_id.0.to_le_bytes());
+            h.update(&t.capital_loc.0.to_le_bytes());
+            h.update(&t.occupier.0.to_le_bytes());
+            h.update(&[t.days_remaining]);
+        }
+        for nation_stock in &self.weapon_stockpile {
+            for fam in nation_stock {
+                for &qty in fam {
+                    h.update(&qty.to_le_bytes());
+                }
+            }
+        }
+
         *h.finalize().as_bytes()
     }
 

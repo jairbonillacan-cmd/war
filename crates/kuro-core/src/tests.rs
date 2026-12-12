@@ -55,9 +55,9 @@ fn world_step_day_matches_golden_checksum() {
     }
     assert_eq!(w1.compute_checksum(), w2.compute_checksum());
     assert_eq!(w1.date.to_string(), "1909-12-30");
-    // Updated for T-13 (CorpsTable included in full persistent-state checksum):
-    // previous golden was "98e40dd32ebafd9f".
-    assert_eq!(w1.compute_checksum_short_hex(), "b072690928c9dbf1");
+    // Updated for T-14 (wars, ActiveCombatTable, and flat weapon_stockpile hashed in checksum):
+    // previous golden was "b072690928c9dbf1".
+    assert_eq!(w1.compute_checksum_short_hex(), "0eea613b6771140c");
 }
 
 /// Toggling UI/session flags (`map_mode`, `observe_mode`) MUST NEVER alter the simulation checksum.

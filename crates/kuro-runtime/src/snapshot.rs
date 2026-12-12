@@ -1,17 +1,19 @@
-//! Cached `FrameSnapshot` builder avoiding redundant LUT, label, corps, console, and BLAKE3 work.
+//! Cached `FrameSnapshot` builder avoiding redundant LUT, label, corps, battle, console, and BLAKE3 work.
 
 use kuro_core::{
-    build_color_lut_rgba8, build_corps_views, build_map_labels, build_selected_location_view,
-    ConsoleLog, SimSessionState, WorldState,
+    build_battle_and_alert_views, build_color_lut_rgba8, build_combat_forecast, build_corps_views,
+    build_map_labels, build_selected_location_view, ConsoleLog, SimSessionState, WorldState,
 };
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{CorpsId, CorpsSnapshotView, FrameSnapshot, MapLabelView, SimDate};
+use kuro_types::{
+    ActiveBattleView, CorpsId, CorpsSnapshotView, FrameSnapshot, MapLabelView, SimDate,
+    TacticalAlertView,
+};
 use std::fmt::Write;
 use std::sync::Arc;
 
-/// Worker-local cache eliminating per-snapshot LUT allocations, label/corps rebuilds,
-/// console clones, date formatting, and BLAKE3 hashing unless their version counters changed.
+/// Worker-local cache eliminating per-snapshot allocations unless version counters change.
 pub(crate) struct SnapshotCache {
     date: SimDate,
     date_text: String,
@@ -22,6 +24,10 @@ pub(crate) struct SnapshotCache {
     corps_version: u64,
     corps: Arc<Vec<CorpsSnapshotView>>,
     selected_corps: Arc<Vec<CorpsId>>,
+    battles_version: u64,
+    battles: Arc<Vec<ActiveBattleView>>,
+    alerts: Arc<Vec<TacticalAlertView>>,
+    wars: Arc<Vec<[u16; 2]>>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
@@ -33,6 +39,10 @@ fn format_date_exact(date: SimDate) -> String {
     s
 }
 
+fn collect_wars(world: &WorldState) -> Vec<[u16; 2]> {
+    world.wars.iter().map(|&(a, b)| [a.0, b.0]).collect()
+}
+
 impl SnapshotCache {
     pub(crate) fn new(
         world: &WorldState,
@@ -41,6 +51,14 @@ impl SnapshotCache {
         session: &SimSessionState,
         console: &ConsoleLog,
     ) -> Self {
+        let (battles, alerts) = build_battle_and_alert_views(
+            &world.combat,
+            &world.corps,
+            &world.locations.supply_bp,
+            &world.locations.fort_level,
+            map,
+            catalog,
+        );
         Self {
             date: world.date,
             date_text: format_date_exact(world.date),
@@ -63,6 +81,10 @@ impl SnapshotCache {
                 catalog,
             )),
             selected_corps: Arc::new(session.selected_corps.clone()),
+            battles_version: session.battles_version,
+            battles: Arc::new(battles),
+            alerts: Arc::new(alerts),
+            wars: Arc::new(collect_wars(world)),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
             checksum_short: world.compute_checksum_short_hex(),
@@ -113,6 +135,20 @@ pub(crate) fn build_snapshot(
         cache.selected_corps = Arc::new(session.selected_corps.clone());
         cache.corps_version = session.corps_version;
     }
+    if cache.battles_version != session.battles_version {
+        let (battles, alerts) = build_battle_and_alert_views(
+            &world.combat,
+            &world.corps,
+            &world.locations.supply_bp,
+            &world.locations.fort_level,
+            map,
+            catalog,
+        );
+        cache.battles = Arc::new(battles);
+        cache.alerts = Arc::new(alerts);
+        cache.wars = Arc::new(collect_wars(world));
+        cache.battles_version = session.battles_version;
+    }
     if cache.console_version != console.version() {
         cache.console_lines = Arc::new(console.to_vec());
         cache.console_version = console.version();
@@ -121,6 +157,24 @@ pub(crate) fn build_snapshot(
     let selected_location_view = session
         .selected_location
         .and_then(|loc| build_selected_location_view(world, map, catalog, loc));
+
+    let combat_forecast =
+        if !session.selected_corps.is_empty() && session.hovered_location.is_some() {
+            build_combat_forecast(
+                &world.corps,
+                &world.wars,
+                &world.locations.controller,
+                &world.locations.supply_bp,
+                &world.locations.fort_level,
+                &world.locations.impassable,
+                &session.selected_corps,
+                session.hovered_location,
+                map,
+                catalog,
+            )
+        } else {
+            None
+        };
 
     FrameSnapshot {
         snapshot_version: session.snapshot_version,
@@ -151,6 +205,11 @@ pub(crate) fn build_snapshot(
         corps_version: session.corps_version,
         corps: Arc::clone(&cache.corps),
         selected_corps: Arc::clone(&cache.selected_corps),
+        battles_version: session.battles_version,
+        battles: Arc::clone(&cache.battles),
+        alerts: Arc::clone(&cache.alerts),
+        combat_forecast,
+        wars: Arc::clone(&cache.wars),
         ping_nonce: session.ping_nonce,
         console_lines: Arc::clone(&cache.console_lines),
     }

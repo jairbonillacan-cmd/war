@@ -1,8 +1,8 @@
 //! Pure-Rust Jomini-style F1 debug console parser (float-free, zero presentation dependencies).
 
-use kuro_types::{RuntimeControl, RuntimeMessage, SimCommand};
+use kuro_types::{LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand};
 
-pub const HELP_TEXT: &str = "F1 Commands: help | observe | reload_data | dump_checksum | toggle_debug_ids | speed <0..5> | pause | ping [n] | give_resources <money> <mat> | fire_event <id> | pick <u> <v>";
+pub const HELP_TEXT: &str = "F1 Commands: help | observe | reload_data | dump_checksum | toggle_debug_ids | speed <0..5> | pause | ping [n] | give_resources <money> <mat> | fire_event <id> | war <a> <b> | fort <loc> <0..3> | pick <u> <v>";
 
 /// Parsed result of a single debug console command line.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -237,6 +237,37 @@ pub fn parse_debug_command(line: &str) -> DebugCommandAction {
             DebugCommandAction::Enqueue {
                 message: RuntimeMessage::Sim(SimCommand::FireEvent { event_id }),
                 reply,
+            }
+        }
+        "war" => {
+            if parts.len() != 3 {
+                return DebugCommandAction::Reply("Usage: war <nation_a> <nation_b>".to_string());
+            }
+            let (Some(a), Some(b)) = (parse_strict_u8(parts[1]), parse_strict_u8(parts[2])) else {
+                return DebugCommandAction::Reply("Usage: war <nation_a> <nation_b>".to_string());
+            };
+            DebugCommandAction::Enqueue {
+                message: RuntimeMessage::Sim(SimCommand::DeclareWar {
+                    attacker: NationId(u16::from(a)),
+                    defender: NationId(u16::from(b)),
+                }),
+                reply: format!("-> DeclareWar({a} vs {b}) queued"),
+            }
+        }
+        "fort" => {
+            if parts.len() != 3 {
+                return DebugCommandAction::Reply("Usage: fort <loc_id> <0..3>".to_string());
+            }
+            let (Some(loc), Some(lvl)) = (parse_strict_u64(parts[1]), parse_strict_u8(parts[2]))
+            else {
+                return DebugCommandAction::Reply("Usage: fort <loc_id> <0..3>".to_string());
+            };
+            DebugCommandAction::Enqueue {
+                message: RuntimeMessage::Sim(SimCommand::SetFortLevel {
+                    location: LocationId(loc as u32),
+                    level: lvl.min(3),
+                }),
+                reply: format!("-> SetFortLevel(loc={loc}, lv={})", lvl.min(3)),
             }
         }
         "pick" => {

@@ -9,6 +9,9 @@
 //! - Internal subsystems operate exclusively through zero-cost Split Borrow Table Views.
 
 mod checksum;
+pub mod combat;
+pub mod combat_eval;
+mod combat_step;
 mod commands;
 pub mod corps;
 pub mod economy;
@@ -21,6 +24,15 @@ pub mod modifiers;
 pub mod session;
 pub mod tables;
 
+pub use combat::{
+    is_at_war, occupy_location, register_war, step_combat_and_capture, ActiveBattle,
+    ActiveCombatTable, CapitalCaptureTimer, CombatView, StoredAlert, CAPITAL_CAPTURE_DAYS,
+    ENCIRCLEMENT_CAPTURE_PCT,
+};
+pub use combat_eval::{
+    build_battle_and_alert_views, build_combat_forecast, evaluate_combat_modifiers,
+    terrain_defense_bp_for, CombatEvaluation,
+};
 pub use commands::{apply_sim_command, SimCommandOutcome};
 pub use corps::{
     build_corps_views, halt_corps, order_move_corps, step_corps_movement, CorpsMovementView,
@@ -56,6 +68,10 @@ pub struct StepMetrics {
     pub active_states_processed: usize,
     pub active_locations_processed: usize,
     pub active_corps_processed: usize,
+    pub active_battles_processed: usize,
+    pub lut_dirty: bool,
+    pub corps_dirty: bool,
+    pub battles_dirty: bool,
 }
 
 /// Central deterministic world state (pure Hot/Warm SoA tables — no UI, session, or static catalogs).
@@ -68,6 +84,10 @@ pub struct WorldState {
     pub states: StateTable,
     pub nations: NationTable,
     pub corps: CorpsTable,
+    pub wars: Vec<(kuro_types::NationId, kuro_types::NationId)>,
+    pub combat: ActiveCombatTable,
+    /// Consolidated flat stockpile `[nation][family][tier_bucket]` (`ADR-005` zero-bloat).
+    pub weapon_stockpile: Vec<[[i32; 3]; 3]>,
     pub nation_mods: NationModifiers,
     pub state_mods: StateModifiers,
     #[serde(skip)]
@@ -213,7 +233,72 @@ impl WorldState {
             active_states_processed,
             active_locations_processed,
             active_corps_processed,
+            active_battles_processed: 0,
+            lut_dirty: false,
+            corps_dirty: active_corps_processed > 0,
+            battles_dirty: false,
         }
+    }
+
+    /// Full deterministic daily step including active combat, encirclements, and EU5 Auto-Capture (`T-14`).
+    /// Peaceful worlds (`wars.is_empty()` and no active battles/timers/alerts) skip combat with ZERO work.
+    pub fn step_day_with_context(
+        &mut self,
+        map: &kuro_map::MapStaticData,
+        catalog: &kuro_data::DataCatalog,
+    ) -> StepMetrics {
+        let has_warfare = !self.wars.is_empty()
+            || !self.combat.battles.is_empty()
+            || !self.combat.capital_timers.is_empty()
+            || !self.combat.alerts.is_empty();
+        let mut init_dirty = false;
+        if has_warfare {
+            let mut cv = CombatView {
+                wars: &self.wars,
+                loc_owner: &self.locations.owner,
+                loc_controller: &mut self.locations.controller,
+                loc_state: &self.locations.state_id,
+                loc_supply_bp: &self.locations.supply_bp,
+                loc_fort_level: &self.locations.fort_level,
+                loc_impassable: &self.locations.impassable,
+                loc_active_flags: &mut self.locations.active_flags,
+                active_locations: &mut self.locations.active_locations,
+                state_owner: &self.states.owner,
+                state_capital: &self.states.capital,
+                corps: &mut self.corps,
+                combat: &mut self.combat,
+                weapon_stockpile: &mut self.weapon_stockpile,
+            };
+            init_dirty = combat::initiate_hostile_engagements(&mut cv);
+        }
+
+        let mut m = self.step_day();
+
+        if has_warfare {
+            let mut cv = CombatView {
+                wars: &self.wars,
+                loc_owner: &self.locations.owner,
+                loc_controller: &mut self.locations.controller,
+                loc_state: &self.locations.state_id,
+                loc_supply_bp: &self.locations.supply_bp,
+                loc_fort_level: &self.locations.fort_level,
+                loc_impassable: &self.locations.impassable,
+                loc_active_flags: &mut self.locations.active_flags,
+                active_locations: &mut self.locations.active_locations,
+                state_owner: &self.states.owner,
+                state_capital: &self.states.capital,
+                corps: &mut self.corps,
+                combat: &mut self.combat,
+                weapon_stockpile: &mut self.weapon_stockpile,
+            };
+            let (battles, lut_d, corps_d, battles_d) =
+                step_combat_and_capture(&mut cv, map, catalog);
+            m.active_battles_processed = battles;
+            m.lut_dirty |= lut_d;
+            m.corps_dirty |= corps_d || init_dirty;
+            m.battles_dirty |= battles_d || init_dirty;
+        }
+        m
     }
 }
 
@@ -228,6 +313,8 @@ use kuro_types::NationId;
 mod proptests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_combat;
 #[cfg(test)]
 mod tests_corps;
 #[cfg(test)]
