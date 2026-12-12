@@ -33,6 +33,10 @@ pub use tables::{
     ACTIVE_OCCUPATION, ACTIVE_SUPPLY, MAX_BP,
 };
 
+use crate::economy::{step_daily_active_control_into, step_monthly_nation_economy_with_scratch};
+use crate::logistics::step_logistics_with_scratch;
+use crate::modifiers::flush_dirty_modifiers_with_scratch;
+use crate::tables::TickScratch;
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
 use kuro_types::{LocationId, NationId, SimDate, StateId};
@@ -60,6 +64,8 @@ pub struct WorldState {
     pub nations: NationTable,
     pub nation_mods: NationModifiers,
     pub state_mods: StateModifiers,
+    #[serde(skip)]
+    scratch: TickScratch,
 }
 
 impl WorldState {
@@ -277,6 +283,7 @@ impl WorldState {
             nations,
             nation_mods: NationModifiers::new_dirty(n_count),
             state_mods: StateModifiers::new_dirty(state_count),
+            scratch: TickScratch::default(),
         }
     }
 
@@ -326,20 +333,26 @@ impl WorldState {
             state_mods_dirty: &mut self.state_mods.dirty,
             nation_stability_bp: &self.nations.stability_bp,
         };
-        let (active_states_processed, changed_states) = step_daily_active_control(&mut ctrl_view);
+        let (active_states_processed, any_state_changed) = step_daily_active_control_into(
+            &mut ctrl_view,
+            &mut self.scratch.state_changed,
+            &mut self.scratch.control_updates,
+        );
 
-        if !changed_states.is_empty() {
-            let mut state_changed = vec![false; self.states.len()];
-            for st in changed_states {
-                if let Some(slot) = state_changed.get_mut(st.0 as usize) {
-                    *slot = true;
+        if any_state_changed {
+            let state_changed = &self.scratch.state_changed;
+            let locs = &mut self.locations;
+            for i in 0..locs.owner.len() {
+                if (locs.active_flags[i] & ACTIVE_SUPPLY) != 0 || locs.impassable[i] {
+                    continue;
                 }
-            }
-            for i in 0..self.locations.len() {
-                let s = self.locations.state_id[i].0 as usize;
+                let s = locs.state_id[i].0 as usize;
                 if state_changed.get(s).copied().unwrap_or(false) {
-                    self.locations
-                        .wake_location(LocationId(i as u32), ACTIVE_SUPPLY);
+                    let was_sleeping = locs.active_flags[i] == 0;
+                    locs.active_flags[i] |= ACTIVE_SUPPLY;
+                    if was_sleeping {
+                        locs.active_locations.push(LocationId(i as u32));
+                    }
                 }
             }
         }
@@ -356,7 +369,11 @@ impl WorldState {
             nation_mods: &mut self.nation_mods,
             state_mods: &mut self.state_mods,
         };
-        let modifiers_recomputed = flush_dirty_modifiers(&mut mod_view);
+        let modifiers_recomputed = flush_dirty_modifiers_with_scratch(
+            &mut mod_view,
+            &mut self.scratch.dirty_states,
+            &mut self.scratch.mod_results,
+        );
 
         if self.date.is_first_of_month() {
             let mut econ_view = EconomyView {
@@ -377,7 +394,10 @@ impl WorldState {
                 nation_manpower: &mut self.nations.manpower,
                 nation_political_power: &mut self.nations.political_power,
             };
-            step_monthly_nation_economy(&mut econ_view);
+            step_monthly_nation_economy_with_scratch(
+                &mut econ_view,
+                &mut self.scratch.monthly_deltas,
+            );
         }
 
         let mut logi_view = LogisticsView {
@@ -391,7 +411,8 @@ impl WorldState {
             active_locations: &mut self.locations.active_locations,
             state_control_bp: &self.states.control_bp,
         };
-        let active_locations_processed = step_logistics(&mut logi_view);
+        let active_locations_processed =
+            step_logistics_with_scratch(&mut logi_view, &mut self.scratch.logistics_updates);
 
         StepMetrics {
             modifiers_recomputed,

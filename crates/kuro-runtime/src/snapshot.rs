@@ -6,12 +6,15 @@ use kuro_core::{
 };
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{FrameSnapshot, MapLabelView};
+use kuro_types::{FrameSnapshot, MapLabelView, SimDate};
+use std::fmt::Write;
 use std::sync::Arc;
 
 /// Worker-local cache eliminating per-snapshot LUT allocations, label rebuilds,
-/// console clones, and BLAKE3 hashing unless their version counters changed.
+/// console clones, date formatting, and BLAKE3 hashing unless their version counters changed.
 pub(crate) struct SnapshotCache {
+    date: SimDate,
+    date_text: String,
     lut_version: u64,
     map_lut: Arc<Vec<u8>>,
     labels_version: u64,
@@ -19,6 +22,12 @@ pub(crate) struct SnapshotCache {
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
+}
+
+fn format_date_exact(date: SimDate) -> String {
+    let mut s = String::with_capacity(10);
+    let _ = write!(&mut s, "{date}");
+    s
 }
 
 impl SnapshotCache {
@@ -30,6 +39,8 @@ impl SnapshotCache {
         console: &ConsoleLog,
     ) -> Self {
         Self {
+            date: world.date,
+            date_text: format_date_exact(world.date),
             lut_version: session.lut_version,
             map_lut: Arc::new(build_color_lut_rgba8(
                 world,
@@ -61,6 +72,11 @@ pub(crate) fn build_snapshot(
     console: &ConsoleLog,
     cache: &mut SnapshotCache,
 ) -> FrameSnapshot {
+    if cache.date != world.date {
+        cache.date = world.date;
+        cache.date_text.clear();
+        let _ = write!(&mut cache.date_text, "{}", world.date);
+    }
     if cache.lut_version != session.lut_version {
         cache.map_lut = Arc::new(build_color_lut_rgba8(
             world,
@@ -89,7 +105,7 @@ pub(crate) fn build_snapshot(
         snapshot_version: session.snapshot_version,
         location_count: map.total_location_count() as u32,
         date: world.date,
-        date_text: world.date.to_string(),
+        date_text: cache.date_text.clone(),
         tick_count: world.tick_count,
         paused: session.paused,
         speed: session.speed,

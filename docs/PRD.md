@@ -114,7 +114,7 @@ flowchart LR
 - Player-facing strings live in `data/localization/es/` and `data/localization/en/`.
 
 ### `FR-07` — Pure Read-Only 2-Tier Utility AI (`ADR-008`, `ADR-013`)
-- `kuro-ai` strictly receives `&WorldState` (never `&mut WorldState`) and emits validated `KuroCommand`s.
+- `kuro-ai` strictly receives `&WorldState` (never `&mut WorldState`) and emits validated `SimCommand`s.
 - Dave Mark math (`utility.rs`, ~120 LOC in `Fx64`): normalized considerations with `0` veto, 4 response curves, compensation factor, and **`+12%` Momentum** anti-strobing.
 - *Monthly Strategist* (buildings, weapons, tech, war/peace) + *Daily Tactician* (border defense, opportunistic attacks, capital protection).
 

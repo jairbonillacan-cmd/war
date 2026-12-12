@@ -35,6 +35,8 @@ func _ready() -> void:
 	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.tooltip_text = UiStore.tr_key("ui_close")
 	close_btn.pressed.connect(func(): UiStore.select_location(-1))
+	for lbl in [loc_name_label, state_name_label, owner_label, terrain_label, debug_ids_label]:
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	UiStore.selected_location_updated.connect(_on_selected_location_updated)
 	UiStore.language_changed.connect(_on_language_changed)
 	UiStore.debug_ids_toggled.connect(func(_enabled: bool): _render(_last_info))
@@ -67,7 +69,9 @@ func _render(info: Dictionary) -> void:
 
 	visible = true
 	var is_foreign: bool = bool(info.get("is_foreign", false))
-	_set_label_text(loc_name_label, UiStore.tr_key(str(info.get("location_key", ""))))
+	var loc_name := UiStore.tr_key(str(info.get("location_key", "")))
+	_set_label_text(loc_name_label, loc_name)
+	loc_name_label.tooltip_text = loc_name
 
 	owner_swatch.color = Color(
 		float(info.get("owner_color_r", 128)) / 255.0,
@@ -166,11 +170,19 @@ func _render(info: Dictionary) -> void:
 				int(info.get("owner_nation", -1)),
 				int(info.get("terrain_id", -1)),
 			])
-	call_deferred("_fit_bottom_anchor")
+	# Synchronous width-first bottom-anchor fit eliminates 1-frame flash & autowrap collapse (G-B11).
+	_fit_bottom_anchor()
 
 func _fit_bottom_anchor() -> void:
 	if not visible:
 		return
-	var min_h := get_combined_minimum_size().y
+	var target_w := 360.0
+	offset_left = 16.0
+	offset_right = 16.0 + target_w
+	size.x = target_w
+	var min_sz := get_combined_minimum_size()
+	target_w = maxf(target_w, min_sz.x)
+	offset_right = 16.0 + target_w
 	offset_bottom = -42.0
-	offset_top = -42.0 - min_h
+	offset_top = -42.0 - min_sz.y
+	size = Vector2(target_w, min_sz.y)

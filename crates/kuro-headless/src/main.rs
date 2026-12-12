@@ -293,9 +293,17 @@ fn bench_step_day_sleeping() {
 fn bench_lut() {
     const SAMPLES: usize = 200;
     const ITERS: usize = 100;
-    let map = MapStaticData::load_mexico_compiled()
-        .map(|(_, m)| m)
-        .unwrap_or_else(|_| MapStaticData::synthetic_mexico_placeholder());
+    let (_, map) = match MapStaticData::load_mexico_compiled() {
+        Ok(loaded) => loaded,
+        Err(err) => {
+            eprintln!("LUT BENCH FAILURE: failed to load compiled Mexico map: {err}");
+            std::process::exit(4);
+        }
+    };
+    if map.world_overlay.is_none() {
+        eprintln!("LUT BENCH FAILURE: world_overlay missing (expected 280-entry unified LUT)");
+        std::process::exit(4);
+    }
     let catalog = DataCatalog::load_default();
     let world = WorldState::new_from_scenario(&map, &catalog);
     let mut samples_ns = Vec::with_capacity(SAMPLES);
@@ -318,7 +326,7 @@ fn bench_lut() {
     samples_ns.sort_unstable();
     println!(
         "Kuro Bench | module=lut | locs={} | p50_ns={} | p99_ns={} | checksum={}",
-        map.location_count,
+        map.total_location_count(),
         samples_ns[SAMPLES / 2],
         samples_ns[(SAMPLES * 99) / 100],
         world.compute_checksum_short_hex()
@@ -386,56 +394,4 @@ fn bench_pathfind_world() {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn s(items: &[&str]) -> Vec<String> {
-        items.iter().map(|v| (*v).to_string()).collect()
-    }
-
-    #[test]
-    fn cli_rejects_invalid_days_unknown_world_size_and_unknown_flags() {
-        assert!(parse_cli(&s(&["bin", "--days", "abc"])).is_err());
-        assert!(parse_cli(&s(&["bin", "--days"])).is_err());
-        assert!(parse_cli(&s(&["bin", "--world-size", "typo"])).is_err());
-        assert!(parse_cli(&s(&["bin", "--world-size"])).is_err());
-        assert!(parse_cli(&s(&["bin", "--bench-module", "bogus"])).is_err());
-        assert!(parse_cli(&s(&["bin", "--bogus-flag"])).is_err());
-    }
-
-    #[test]
-    fn cli_parses_valid_world_sizes_and_bench_targets() {
-        let c1 = parse_cli(&s(&[
-            "bin",
-            "--world-size",
-            "mexico",
-            "--days",
-            "30",
-            "--active",
-        ]));
-        assert_eq!(
-            c1,
-            Ok(CliConfig {
-                days: 30,
-                world_size: WorldSize::Mexico,
-                active_front: true,
-                bench_module: None,
-            })
-        );
-        for target in VALID_BENCHES {
-            let parsed = parse_cli(&s(&["bin", "--bench-module", target]));
-            assert!(parsed.is_ok(), "valid bench target '{target}' rejected");
-        }
-    }
-
-    #[test]
-    fn reseed_active_window_keeps_world_awake_and_valid() {
-        let map = MapStaticData::synthetic_mexico_placeholder();
-        let mut world = WorldState::new_phase0_demo(&map);
-        reseed_active_window(&mut world);
-        let m = world.step_day();
-        assert!(m.active_states_processed > 0);
-        assert!(m.active_locations_processed > 0);
-        assert_eq!(world.verify_invariants(), Ok(()));
-    }
-}
+mod tests;

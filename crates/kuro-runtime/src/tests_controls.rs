@@ -172,3 +172,62 @@ fn r15_exec_debug_command_reports_enqueue_failure_and_toggles_debug_ids() {
         "R-15: exec_debug_command ignored enqueue()==false and returned '{reply}'"
     );
 }
+
+#[test]
+fn r2_05_focus_and_hover_bounds_checked_and_foreign_clears_state() {
+    let mut rt = SimRuntime::start_phase0();
+
+    // 1. Out-of-bounds selected_location (280) must normalize to None (no split-brain).
+    assert!(rt.enqueue_control(RuntimeControl::SetUiFocus {
+        tab: UiTab::Country,
+        selected_location: Some(LocationId(280)),
+        selected_state: Some(kuro_types::StateId(99)),
+    }));
+    let snap = wait_until(&rt, Duration::from_millis(200), |s| {
+        s.active_tab == UiTab::Country
+    });
+    assert!(snap.is_some(), "SetUiFocus tab change not observed");
+    if let Some(s) = snap {
+        assert_eq!(s.selected_location, None);
+        assert_eq!(s.selected_location_view, None);
+        assert_eq!(s.selected_state, None);
+    }
+
+    // 2. Out-of-bounds hover must NOT bump lut_version or snapshot_version when hover is None.
+    let before = rt.load_snapshot();
+    for bad_id in 280u32..285 {
+        assert!(rt.enqueue_control(RuntimeControl::SetHoverLocation {
+            location: Some(LocationId(bad_id)),
+        }));
+    }
+    thread::sleep(Duration::from_millis(40));
+    let after = rt.load_snapshot();
+    assert_eq!(after.hovered_location, None);
+    assert_eq!(
+        after.lut_version, before.lut_version,
+        "R2-05: OOB hover bumped lut_version"
+    );
+    assert_eq!(
+        after.snapshot_version, before.snapshot_version,
+        "R2-05: OOB hover bumped snapshot_version"
+    );
+
+    // 3. Foreign selected_location (USA = 269) + explicit StateId(2) must clear selected_state = None.
+    assert!(rt.enqueue_control(RuntimeControl::SetUiFocus {
+        tab: UiTab::Country,
+        selected_location: Some(LocationId(269)),
+        selected_state: Some(kuro_types::StateId(2)),
+    }));
+    let usa_snap = wait_until(&rt, Duration::from_millis(200), |s| {
+        s.selected_location == Some(LocationId(269))
+    });
+    assert!(usa_snap.is_some(), "Foreign selection not observed");
+    if let Some(s) = usa_snap {
+        assert!(s.selected_location_view.is_some());
+        assert_eq!(
+            s.selected_state, None,
+            "R2-05: foreign location must clear selected_state"
+        );
+    }
+    rt.shutdown();
+}

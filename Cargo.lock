@@ -410,6 +410,7 @@ dependencies = [
  "godot",
  "kuro-runtime",
  "kuro-types",
+ "proptest",
  "serde_json",
 ]
 

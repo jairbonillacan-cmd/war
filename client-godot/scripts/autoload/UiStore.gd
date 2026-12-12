@@ -152,12 +152,14 @@ func select_location(loc_id: int) -> void:
 		bridge.call("select_location", loc_id)
 
 func pick_location_at_uv(u: float, v: float) -> int:
-	if bridge == null:
+	if bridge == null or not is_finite(u) or not is_finite(v):
 		return -1
 	return bridge.call("pick_location_at_uv", u, v)
 
 func pick_location_at_lon_lat(lon_deg: float, lat_deg: float) -> int:
-	if bridge == null:
+	if bridge == null or not is_finite(lon_deg) or not is_finite(lat_deg):
+		return -1
+	if absf(lat_deg) > 90.0:
 		return -1
 	if bridge.has_method("pick_location_at_lon_lat"):
 		return int(bridge.call("pick_location_at_lon_lat", lon_deg, lat_deg))

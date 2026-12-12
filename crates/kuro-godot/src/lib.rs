@@ -186,31 +186,13 @@ impl KuroBridge {
     /// O(1) lock-free location picking via `kuro-runtime` (OpenVic pattern).
     #[func]
     fn pick_location_at_uv(&self, u: f32, v: f32) -> i32 {
-        if !(0.0..=1.0).contains(&u) || !(0.0..=1.0).contains(&v) {
-            return -1;
-        }
-        let u_bp = (u * 10_000.0).round().clamp(0.0, 10_000.0) as u32;
-        let v_bp = (v * 10_000.0).round().clamp(0.0, 10_000.0) as u32;
-        match self.core.pick_location_bp(u_bp, v_bp) {
-            Some(loc) => loc.0 as i32,
-            None => -1,
-        }
+        self.core.pick_location_at_uv(u, v)
     }
 
     /// O(1) lock-free unified geographic picking (`0..83` Mexico, `84..279` foreign nation, `-1` ocean).
     #[func]
     fn pick_location_at_lon_lat(&self, lon_deg: f64, lat_deg: f64) -> i64 {
-        if !lon_deg.is_finite() || !lat_deg.is_finite() {
-            return -1;
-        }
-        let wrapped_lon = (lon_deg + 180.0).rem_euclid(360.0) - 180.0;
-        let clamped_lat = lat_deg.clamp(-90.0, 90.0);
-        let lon_x100 = (wrapped_lon * 100.0).round() as i32;
-        let lat_x100 = (clamped_lat * 100.0).round() as i32;
-        match self.core.pick_location_at_lon_lat_x100(lon_x100, lat_x100) {
-            Some(loc) => i64::from(loc.0),
-            None => -1,
-        }
+        self.core.pick_location_at_lon_lat(lon_deg, lat_deg)
     }
 
     /// Enqueues a JSON-serialized `RuntimeMessage` (`SimCommand` or `RuntimeControl`).

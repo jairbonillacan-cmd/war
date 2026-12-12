@@ -1,9 +1,10 @@
 extends SceneTree
 
-## Headless Stage A + Phase 2 smoke & regression suite in Godot 4.7 (G-01..G-13, R-08, R-11):
-## Verifies KuroBridge 280-location ABI, lon/lat picking across Mexico + 6 world nations + ocean,
-## all-zoom MapRenderer picking (flat / transition / 3D sphere), 3-tier cached labels (rebuilds == 1),
-## Foreign Country vs Mexico Inspector UI, 1:1 MMB drag pan & zoom-to-cursor, console sync, and HUD hygiene.
+## Headless Stage A + Stage B smoke & regression suite in Godot 4.7 (G-01..G-13, G-B1..G-B12):
+## Verifies KuroBridge 280-location ABI, lon/lat picking, MapRenderer all-zoom picking,
+## 3-tier cached labels & horizon culling, Foreign vs Mexico Inspector, camera controls, and HUD hygiene.
+
+const GlobeSmoke = preload("res://scripts/tests/phase0_smoke_globe.gd")
 
 func _initialize() -> void:
 	_run_suite.call_deferred()
@@ -92,12 +93,16 @@ func _run_suite() -> void:
 		_fail(5, "Legacy pick_location_at_uv fallback check failed", ui_store)
 		return
 
-	# 2. R-11 & G-09: Mexico map_ids parity + shader contracts.
+	# 2. R-11, G-09 & Stage B shader / projection contracts.
 	var err := _verify_map_ids_parity(str(info.get("map_dir", "")), map_w, map_h, mex_count)
 	if not err.is_empty():
 		_fail(5, err, ui_store)
 		return
-	err = _verify_shader_contracts()
+	err = GlobeSmoke.verify_shader_contracts()
+	if not err.is_empty():
+		_fail(5, err, ui_store)
+		return
+	err = GlobeSmoke.verify_antipode_and_projection()
 	if not err.is_empty():
 		_fail(5, err, ui_store)
 		return
@@ -146,16 +151,25 @@ func _run_suite() -> void:
 	if not bool(map_renderer.call("is_heightmap_16bit")) or not bool(map_renderer.call("is_world_layer_loaded")):
 		_fail(12, "MapRenderer missing 16-bit Mexico heightmap or World layer", ui_store)
 		return
-	err = _verify_all_zoom_picking(map_renderer, bridge)
+	err = GlobeSmoke.verify_all_zoom_picking(map_renderer, bridge)
 	if not err.is_empty():
 		_fail(12, err, ui_store)
 		return
-	err = _verify_3tier_labels(map_renderer, cam, ui_store)
+	err = GlobeSmoke.verify_3tier_labels(map_renderer, cam, ui_store)
 	if not err.is_empty():
 		_fail(13, err, ui_store)
 		return
 
-	# 5c. Mexico vs Foreign Country Inspector UI + ProgressBar StyleBoxes (G-05).
+	# G-B10: stationary frames must trigger 0 redundant label transform updates.
+	cam.call("set_view_geo_immediate", -102.0, 23.5, 9.5)
+	var upd_before: int = int(map_renderer.call("get_label_transform_update_count"))
+	await _pump_frames(5)
+	var upd_after: int = int(map_renderer.call("get_label_transform_update_count"))
+	if upd_after != upd_before:
+		_fail(14, "G-B10 label_transform dirty gate failed: %d -> %d across 5 idle frames" % [upd_before, upd_after], ui_store)
+		return
+
+	# 5c. Mexico vs Foreign Country Inspector UI + ProgressBar StyleBoxes + COD long-name width (G-05, G-B11).
 	ui_store.call("select_location", 6)
 	_poll_bridge(bridge, 15)
 	await _pump_frames(2)
@@ -176,9 +190,13 @@ func _run_suite() -> void:
 	if ctrl_row.visible or sup_row.visible or (inspector.get_node("%StatusBadge") as Label).text != "USA":
 		_fail(15, "Foreign Inspector failed to hide Mexico bars or display USA badge", ui_store)
 		return
+	err = GlobeSmoke.verify_bridge_guards_and_inspector(ui_store, bridge, inspector)
+	if not err.is_empty():
+		_fail(15, err, ui_store)
+		return
 
-	# 5d. G-04 & G-10: 1:1 MMB drag pan, RMB non-pan, zoom-to-cursor lock.
-	err = _verify_camera_controls(cam)
+	# 5d. G-04, G-10 & G-B2: 1:1 MMB drag, antimeridian wrap, polar-crossing non-teleport, space-limb re-entry.
+	err = GlobeSmoke.verify_camera_controls(cam)
 	if not err.is_empty():
 		_fail(16, err, ui_store)
 		return
@@ -269,122 +287,12 @@ func _run_suite() -> void:
 		_fail(11, "Invalid post-simulation state: %s" % str(top1), ui_store)
 		return
 
-	print("PASS: Godot 4.7 Stage A Globe+Mexico Suite OK | locs=%d (84+196) | labels=%d/%d/%d (rebuilds=1) | l10n=%d | h16=true | flat+mid+sphere pick OK | G-03..G-13 OK | ticks=%d | chk=%s" % [
+	print("PASS: Godot 4.7 Stage B Globe+Mexico Suite OK | locs=%d (84+196) | labels=%d/%d/%d (rebuilds=1) | l10n=%d | h16=true | G-B1..G-B12 OK | ticks=%d | chk=%s" % [
 		loc_count, int(map_renderer.call("get_label_tier_count", 0)), int(map_renderer.call("get_label_tier_count", 1)),
 		int(map_renderer.call("get_label_tier_count", 2)), en_dict.size(), ticks, str(top1.get("checksum")),
 	])
 	bridge.call("shutdown_sim")
 	quit(0)
-
-func _verify_all_zoom_picking(map_renderer: Node, bridge: Node) -> String:
-	map_renderer.call("set_camera_view", -102.0, 23.5, 6.0, 0.0)
-	for rc in [["loc_cdmx", -99.15, 19.30, 6], ["loc_veracruz", -96.13, 19.17, 17], ["loc_sierra_occidental_n", -107.70, 27.60, 80], ["loc_sierra_sur", -100.35, 17.55, 83]]:
-		var target: Vector3 = map_renderer.call("geo_to_surface_point", float(rc[1]), float(rc[2]), true)
-		var origin := target + Vector3(0.0, 4.0, 3.0)
-		var geo: Vector2 = map_renderer.call("pick_world_ray_to_lon_lat", origin, (target - origin).normalized())
-		if is_nan(geo.x) or int(bridge.call("pick_location_at_lon_lat", geo.x, geo.y)) != int(rc[3]):
-			return "Flat ray pick mismatch for %s (geo=%s)" % [rc[0], str(geo)]
-
-	map_renderer.call("set_camera_view", -99.0, 25.0, 19.5, 0.5)
-	for mc in [[-99.15, 19.30], [-98.32, 39.08], [-90.67, 15.16]]:
-		var target: Vector3 = map_renderer.call("geo_to_surface_point", float(mc[0]), float(mc[1]), false)
-		var origin := Vector3(0.0, 19.5, 4.0)
-		var geo: Vector2 = map_renderer.call("pick_world_ray_to_lon_lat", origin, (target - origin).normalized())
-		if is_nan(geo.x) or absf(geo.x - float(mc[0])) > 0.05 or absf(geo.y - float(mc[1])) > 0.05:
-			return "Mid-transition Newton pick error for (%.2f, %.2f): got %s" % [mc[0], mc[1], str(geo)]
-
-	map_renderer.call("set_camera_view", -75.0, 15.0, 40.0, 1.0)
-	for sc in [[-98.32, 39.08, 269], [-49.01, -12.35, 108]]:
-		var target: Vector3 = map_renderer.call("geo_to_surface_point", float(sc[0]), float(sc[1]), false)
-		var origin := Vector3(0.0, 40.0, 0.0)
-		var geo: Vector2 = map_renderer.call("pick_world_ray_to_lon_lat", origin, (target - origin).normalized())
-		if is_nan(geo.x) or int(bridge.call("pick_location_at_lon_lat", geo.x, geo.y)) != int(sc[2]):
-			return "3D Sphere ray pick mismatch for id=%d (geo=%s)" % [sc[2], str(geo)]
-	var miss: Vector2 = map_renderer.call("pick_world_ray_to_lon_lat", Vector3(0.0, 40.0, 0.0), Vector3(0.8, -0.2, 0.0).normalized())
-	return "Expected NAN on space ray, got %s" % str(miss) if not is_nan(miss.x) else ""
-
-func _verify_3tier_labels(map_renderer: Node, cam: Node, ui_store: Node) -> String:
-	var t0: int = int(map_renderer.call("get_label_tier_count", 0))
-	var t1: int = int(map_renderer.call("get_label_tier_count", 1))
-	var t2: int = int(map_renderer.call("get_label_tier_count", 2))
-	if t0 < 10 or t1 != 8 or t2 != 32:
-		return "Unexpected 3-tier label counts: %d/%d/%d" % [t0, t1, t2]
-
-	var labels_root: Node3D = map_renderer.get_node("CachedMapLabels")
-	var tiers: PackedInt32Array = map_renderer.get("_label_tiers")
-	cam.call("set_view_geo_immediate", -95.0, 22.0, 40.0)
-	var v_g := _count_visible_by_tier(labels_root, tiers)
-	if v_g[0] < 1 or v_g[1] != 0 or v_g[2] != 0:
-		return "Globe tier visibility invalid at alt=40: %s" % str(v_g)
-	cam.call("set_view_geo_immediate", -102.0, 23.5, 9.2)
-	var v_r := _count_visible_by_tier(labels_root, tiers)
-	if v_r[0] != 0 or v_r[1] != 8 or v_r[2] != 0:
-		return "Regional tier visibility invalid at alt=9.2: %s" % str(v_r)
-	cam.call("set_view_geo_immediate", -99.2, 19.5, 2.2)
-	var v_d := _count_visible_by_tier(labels_root, tiers)
-	if v_d[0] != 0 or v_d[1] != 0 or v_d[2] < 10:
-		return "Deep close-up tier visibility invalid at alt=2.2: %s" % str(v_d)
-
-	ui_store.call("set_language", "es")
-	var has_es := false
-	for child in labels_root.get_children():
-		if (child as Label3D).text == "ALTIPLANO CENTRAL":
-			has_es = true
-	ui_store.call("set_language", "en")
-	if not has_es or int(map_renderer.call("get_label_rebuild_count")) != 1:
-		return "In-place EN/ES label update failed (has_es=%s, rebuilds=%d)" % [str(has_es), int(map_renderer.call("get_label_rebuild_count"))]
-	return ""
-
-func _count_visible_by_tier(labels_root: Node3D, tiers: PackedInt32Array) -> Array[int]:
-	var counts: Array[int] = [0, 0, 0]
-	var children := labels_root.get_children()
-	for i in range(mini(children.size(), tiers.size())):
-		if (children[i] as Label3D).visible:
-			counts[clampi(tiers[i], 0, 2)] += 1
-	return counts
-
-func _verify_camera_controls(cam: Node) -> String:
-	cam.call("set_view_geo_immediate", -102.0, 23.5, 10.0)
-	var anchor: Vector2 = cam.call("_pick_screen_to_lon_lat", Vector2(640.0, 360.0))
-	var second: Vector2 = cam.call("_pick_screen_to_lon_lat", Vector2(740.0, 360.0))
-	var mmb := InputEventMouseButton.new()
-	mmb.button_index = MOUSE_BUTTON_MIDDLE
-	mmb.pressed = true
-	mmb.position = Vector2(640.0, 360.0)
-	cam.call("_unhandled_input", mmb)
-	for _m in range(10):
-		var mm := InputEventMouseMotion.new()
-		mm.position = Vector2(740.0, 360.0)
-		cam.call("_unhandled_input", mm)
-	mmb.pressed = false
-	mmb.position = Vector2(740.0, 360.0)
-	cam.call("_unhandled_input", mmb)
-	var actual_dlon: float = float(cam.call("get_focus_lon_deg")) - (-102.0)
-	if absf(actual_dlon - (anchor.x - second.x)) > 0.08:
-		return "MMB 1:1 pan accumulation bug: actual=%.4f expected=%.4f" % [actual_dlon, anchor.x - second.x]
-
-	var lon_before: float = float(cam.call("get_focus_lon_deg"))
-	var rmb := InputEventMouseButton.new()
-	rmb.button_index = MOUSE_BUTTON_RIGHT
-	rmb.pressed = true
-	rmb.position = Vector2(640.0, 360.0)
-	cam.call("_unhandled_input", rmb)
-	if bool(cam.get("_is_panning")) or not is_equal_approx(float(cam.call("get_focus_lon_deg")), lon_before):
-		return "Right-click must NOT start panning (reserved for Phase 3 orders)"
-
-	for start_alt in [10.0, 20.0]:
-		cam.call("set_view_geo_immediate", -102.0, 23.5, start_alt)
-		var pt := Vector2(820.0, 260.0)
-		var z_before: Vector2 = cam.call("_pick_screen_to_lon_lat_at", pt, cam.get("_target_lon_deg"), cam.get("_target_lat_deg"), cam.get("_target_altitude"))
-		var wh := InputEventMouseButton.new()
-		wh.button_index = MOUSE_BUTTON_WHEEL_UP
-		wh.pressed = true
-		wh.position = pt
-		cam.call("_unhandled_input", wh)
-		var z_after: Vector2 = cam.call("_pick_screen_to_lon_lat_at", pt, cam.get("_target_lon_deg"), cam.get("_target_lat_deg"), cam.get("_target_altitude"))
-		if is_nan(z_before.x) or is_nan(z_after.x) or absf(z_before.x - z_after.x) > 0.15 or absf(z_before.y - z_after.y) > 0.15:
-			return "Zoom-to-cursor drift at alt=%.1f: before=%s after=%s" % [start_alt, str(z_before), str(z_after)]
-	return ""
 
 func _pump_frames(count: int) -> void:
 	for _i in range(count):
@@ -415,13 +323,4 @@ func _verify_map_ids_parity(map_dir: String, w: int, h: int, mex_count: int) -> 
 				return "Mexico map_ids parity mismatch at pixel %d (png=%d bin=%d)" % [i, png_id, bin_id]
 		elif bin_id != 65535:
 			return "Ocean alpha in map_ids.png disagrees with map_ids.r16ui (%d)" % bin_id
-	return ""
-
-func _verify_shader_contracts() -> String:
-	var src := FileAccess.get_file_as_string("res://shaders/map_surface.gdshader")
-	if src.is_empty():
-		return "Could not read res://shaders/map_surface.gdshader"
-	for needle in ["lut_tex : source_color", "secondary_sample.a > 0.5", "loc_id >= location_count", "world_ids_tex", "globe_factor"]:
-		if not src.contains(needle):
-			return "map_surface.gdshader missing required contract '%s'" % needle
 	return ""

@@ -1,4 +1,4 @@
-#![deny(clippy::unwrap_used, clippy::expect_used)]
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
 //! Atomic versioned binary `.kurosave` persistence (`postcard + zstd`, ADR-010 — Phase 4: `T-22`).
 

@@ -164,3 +164,33 @@ impl StateModifiers {
         self.dirty.fill(true);
     }
 }
+
+/// Bitmask flags packed into `LogisticsUpdate::flags`.
+pub(crate) const UPD_CONVERGED: u8 = 1 << 0;
+pub(crate) const UPD_OCCUPIED: u8 = 1 << 1;
+pub(crate) const UPD_IMPASSABLE: u8 = 1 << 2;
+
+/// Compact 8-byte gather-compute output for parallel daily logistics updates.
+#[derive(Copy, Clone, Debug, Default)]
+pub(crate) struct LogisticsUpdate {
+    pub(crate) idx: u32,
+    pub(crate) next_supply: u16,
+    pub(crate) flags: u8,
+}
+
+/// Non-persistent reusable scratch buffers eliminating per-tick heap allocations in `WorldState::step_day`.
+#[derive(Debug, Default)]
+pub(crate) struct TickScratch {
+    pub(crate) state_changed: Vec<bool>,
+    pub(crate) control_updates: Vec<(usize, u16)>,
+    pub(crate) dirty_states: Vec<usize>,
+    pub(crate) mod_results: Vec<(usize, u16, i64, i64, i64)>,
+    pub(crate) monthly_deltas: Vec<(usize, i64, i64, i64, i64)>,
+    pub(crate) logistics_updates: Vec<LogisticsUpdate>,
+}
+
+impl Clone for TickScratch {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}

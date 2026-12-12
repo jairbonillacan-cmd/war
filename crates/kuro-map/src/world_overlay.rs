@@ -1,14 +1,14 @@
 //! Simple Global World Overlay loader (`data/maps/world_mvp/`) for the 3D Globe <-> Flat Map.
 //!
 //! Reads `world_meta.ron` + lossless `4096x2048` RGBA8 `world_ids.png` (`R = id & 0xFF`,
-//! `G = (id >> 8) & 0xFF`, `A = 0` or `0xFFFF` for ocean / Mexico inset interior) in pure
-//! integer Rust with zero floating-point arithmetic.
+//! `G = (id >> 8) & 0xFF`, `A = 0` for ocean / Mexico inset interior, `A = 255` for foreign land)
+//! in pure integer Rust with zero floating-point arithmetic.
 
+use crate::world_png::{decode_world_ids_png, MAX_WORLD_PIXELS};
 use crate::{MapLoadError, NO_LOCATION_ID};
-use png::{BitDepth, ColorType, Decoder};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::fs;
-use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 /// Geographic bounds of the high-detail Mexico inset inside the global equirectangular raster.
@@ -189,9 +189,15 @@ fn validate_world_meta(
     if meta.width == 0 || meta.height == 0 {
         return Err(invalid(path, "world overlay dimensions must be non-zero"));
     }
-    let _ = (meta.width as usize)
+    let pixel_count = (meta.width as usize)
         .checked_mul(meta.height as usize)
         .ok_or_else(|| invalid(path, "world overlay dimensions overflow pixel count"))?;
+    if pixel_count > MAX_WORLD_PIXELS {
+        return Err(invalid(
+            path,
+            format!("world overlay pixel count {pixel_count} exceeds max {MAX_WORLD_PIXELS}"),
+        ));
+    }
 
     let b = meta.mexico_inset;
     if b.lon_min_x100 >= b.lon_max_x100
@@ -225,6 +231,9 @@ fn validate_world_meta(
         ));
     }
 
+    let mut seen_iso: BTreeSet<&str> = BTreeSet::new();
+    let mut seen_keys: BTreeSet<&str> = BTreeSet::new();
+
     for (idx, c) in meta.countries.iter().enumerate() {
         let exp = usize::from(b.base_count) + idx;
         if usize::from(c.id) != exp {
@@ -233,203 +242,38 @@ fn validate_world_meta(
                 format!("country '{}' id {} != sequential {exp}", c.iso_a3, c.id),
             ));
         }
-        if c.terrain_id > 6 {
-            return Err(invalid(
-                path,
-                format!("country '{}' terrain_id {} > 6", c.iso_a3, c.terrain_id),
-            ));
-        }
-        if c.iso_a3.is_empty() || c.key.is_empty() || c.continent_key.is_empty() {
+        if c.iso_a3.trim().is_empty()
+            || c.key.trim().is_empty()
+            || c.continent_key.trim().is_empty()
+        {
             return Err(invalid(path, format!("country id {} has empty key", c.id)));
         }
-    }
-    Ok(())
-}
-
-/// 256 consecutive ocean / Mexico-interior RGBA8 pixels (`[255, 255, 0, 0]` repeated 256 times).
-const OCEAN_256PX_RGBA: [u8; 1024] = {
-    let mut buf = [0u8; 1024];
-    let mut i = 0;
-    while i < 1024 {
-        buf[i] = 255;
-        buf[i + 1] = 255;
-        i += 4;
-    }
-    buf
-};
-
-const OCEAN_256PX_U16: [u16; 256] = [NO_LOCATION_ID; 256];
-
-#[inline]
-fn is_uniform_rgba(slice: &[u8]) -> bool {
-    let mut step = slice.len() / 2;
-    while step >= 4 {
-        if slice[..step] != slice[step..step * 2] {
-            return false;
-        }
-        step /= 2;
-    }
-    true
-}
-
-fn decode_pow2_span(
-    ids_path: &str,
-    slice: &[u8],
-    x0: usize,
-    y: u32,
-    valid_range: (u16, usize),
-    raster: &mut Vec<u16>,
-) -> Result<(), MapLoadError> {
-    let px_count = slice.len() / 4;
-    if slice == &OCEAN_256PX_RGBA[..slice.len()] {
-        raster.extend_from_slice(&OCEAN_256PX_U16[..px_count]);
-        return Ok(());
-    }
-    if px_count >= 16 && is_uniform_rgba(slice) {
-        let raw_id = decode_rgba_pixel(
-            ids_path,
-            (x0, y),
-            [slice[0], slice[1], slice[2], slice[3]],
-            valid_range,
-        )?;
-        let fill_buf = [raw_id; 256];
-        raster.extend_from_slice(&fill_buf[..px_count]);
-        return Ok(());
-    }
-    if px_count > 16 {
-        let quarter = slice.len() / 4;
-        for q in 0..4 {
-            let sub = &slice[q * quarter..(q + 1) * quarter];
-            decode_pow2_span(
-                ids_path,
-                sub,
-                x0 + q * (px_count / 4),
-                y,
-                valid_range,
-                raster,
-            )?;
-        }
-        return Ok(());
-    }
-    for (k, &px) in slice.as_chunks::<4>().0.iter().enumerate() {
-        raster.push(decode_rgba_pixel(ids_path, (x0 + k, y), px, valid_range)?);
-    }
-    Ok(())
-}
-
-#[inline]
-fn decode_rgba_pixel(
-    ids_path: &str,
-    xy: (usize, u32),
-    px: [u8; 4],
-    valid_range: (u16, usize),
-) -> Result<u16, MapLoadError> {
-    let raw_id = if px[3] == 0 {
-        NO_LOCATION_ID
-    } else {
-        u16::from_le_bytes([px[0], px[1]])
-    };
-    if raw_id != NO_LOCATION_ID && (raw_id < valid_range.0 || usize::from(raw_id) >= valid_range.1)
-    {
-        return Err(invalid(
-            ids_path,
-            format!(
-                "world raster pixel ({}, {}) has out-of-bounds id {raw_id} (expected {}..{} or {NO_LOCATION_ID})",
-                xy.0, xy.1, valid_range.0, valid_range.1
-            ),
-        ));
-    }
-    Ok(raw_id)
-}
-
-fn decode_world_ids_png(
-    ids_path: &str,
-    png_bytes: &[u8],
-    expected_width: u32,
-    expected_height: u32,
-    base_count: u16,
-    country_count: usize,
-) -> Result<Vec<u16>, MapLoadError> {
-    let decoder = Decoder::new(Cursor::new(png_bytes));
-    let mut reader = decoder
-        .read_info()
-        .map_err(|err| invalid(ids_path, format!("PNG header decode failed: {err}")))?;
-
-    let info = reader.info();
-    if info.width != expected_width || info.height != expected_height {
-        return Err(invalid(
-            ids_path,
-            format!(
-                "PNG dimensions {}x{} do not match world_meta.ron {}x{}",
-                info.width, info.height, expected_width, expected_height
-            ),
-        ));
-    }
-    if info.color_type != ColorType::Rgba || info.bit_depth != BitDepth::Eight {
-        return Err(invalid(
-            ids_path,
-            format!(
-                "expected RGBA8 PNG, got {:?} {:?}",
-                info.color_type, info.bit_depth
-            ),
-        ));
-    }
-    if info.interlaced {
-        return Err(invalid(
-            ids_path,
-            "interlaced PNG is not supported for world_ids.png",
-        ));
-    }
-
-    let width = expected_width as usize;
-    let pixel_count = width * (expected_height as usize);
-    let expected_row_bytes = width * 4;
-    let valid_range = (base_count, usize::from(base_count) + country_count);
-    let mut raster = Vec::with_capacity(pixel_count);
-
-    for y in 0..expected_height {
-        let Some(row) = reader
-            .next_row()
-            .map_err(|err| invalid(ids_path, format!("PNG decode failed at row {y}: {err}")))?
-        else {
+        if !seen_iso.insert(c.iso_a3.as_str()) {
             return Err(invalid(
-                ids_path,
-                format!("PNG ended prematurely at row {y} of {expected_height}"),
+                path,
+                format!("duplicate country iso_a3 '{}'", c.iso_a3),
             ));
-        };
-        let data = row.data();
-        if data.len() != expected_row_bytes {
+        }
+        if !seen_keys.insert(c.key.as_str()) {
+            return Err(invalid(path, format!("duplicate country key '{}'", c.key)));
+        }
+        if c.area_px == 0 {
             return Err(invalid(
-                ids_path,
+                path,
+                format!("country '{}' has area_px == 0", c.iso_a3),
+            ));
+        }
+        if !(-18_000..=18_000).contains(&c.centroid_lon_x100)
+            || !(-9_000..=9_000).contains(&c.centroid_lat_x100)
+        {
+            return Err(invalid(
+                path,
                 format!(
-                    "PNG row {y} byte length {} != expected {expected_row_bytes}",
-                    data.len()
+                    "country '{}' centroid ({}, {}) out of geographic bounds",
+                    c.iso_a3, c.centroid_lon_x100, c.centroid_lat_x100
                 ),
             ));
         }
-
-        let (chunks256, rem) = data.as_chunks::<1024>();
-        for (c256_idx, chunk256) in chunks256.iter().enumerate() {
-            decode_pow2_span(
-                ids_path,
-                chunk256,
-                c256_idx * 256,
-                y,
-                valid_range,
-                &mut raster,
-            )?;
-        }
-
-        let rem_x0 = chunks256.len() * 256;
-        for (k, &px) in rem.as_chunks::<4>().0.iter().enumerate() {
-            raster.push(decode_rgba_pixel(
-                ids_path,
-                (rem_x0 + k, y),
-                px,
-                valid_range,
-            )?);
-        }
     }
-
-    Ok(raster)
+    Ok(())
 }

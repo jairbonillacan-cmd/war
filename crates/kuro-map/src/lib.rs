@@ -18,7 +18,10 @@ mod tests_pathfind;
 mod tests_pathfind_edge;
 #[cfg(test)]
 mod tests_world_overlay;
+#[cfg(test)]
+mod tests_world_png;
 pub mod world_overlay;
+pub(crate) mod world_png;
 
 pub use graph::{MapGraphCsr, BIT_IMPASSABLE, BIT_RAIL, BIT_RIVER, BIT_STRAIT};
 pub use loader::{find_mexico_map_dir, MapLoadError};
@@ -211,19 +214,22 @@ impl MapStaticData {
     }
 
     /// Unified O(1) geographic picker in fixed-point hundredths of a degree (`lon_x100`, `lat_x100`).
-    /// Wraps longitude across the `±180°` antimeridian, checks the high-detail Mexico inset first,
-    /// and falls back to the `4096x2048` global world raster.
+    /// Wraps longitude across the `±180°` antimeridian, checks the high-detail Mexico inset first
+    /// (falling back to `MexicoInsetBounds::default()` even without `world_overlay`), and then
+    /// falls back to the `4096x2048` global world raster when present.
     #[inline]
     pub fn pick_location_at_lon_lat_x100(
         &self,
         lon_x100: i32,
         lat_x100: i32,
     ) -> Option<LocationId> {
-        let overlay = self.world_overlay.as_ref()?;
         let lon = (i64::from(lon_x100) + 18_000).rem_euclid(36_000) - 18_000;
         let lat = i64::from(lat_x100.clamp(-9_000, 9_000));
 
-        let b = overlay.mexico_inset;
+        let b = self
+            .world_overlay
+            .as_ref()
+            .map_or_else(MexicoInsetBounds::default, |ov| ov.mexico_inset);
         if self.width > 0
             && self.height > 0
             && lon >= i64::from(b.lon_min_x100)
@@ -247,6 +253,7 @@ impl MapStaticData {
             }
         }
 
+        let overlay = self.world_overlay.as_ref()?;
         if overlay.width == 0 || overlay.height == 0 {
             return None;
         }

@@ -89,34 +89,54 @@ def build_heightmap(state_raster: np.ndarray, loc_raster: np.ndarray, cfg: dict)
 
 
 def build_borders_sdf(loc_raster: np.ndarray, state_raster: np.ndarray) -> np.ndarray:
-    """Computes crisp 3-channel Euclidean SDF (`R=loc, G=state, B=coastline`)."""
+    """Computes single-crossing dual-corner 3-channel SDF (`R=loc, G=state, B=signed coast`).
+
+    Each output texel `(y, x)` sits at inter-pixel corner `(x + 1, y + 1)` of `loc_raster`
+    (sampled at `uv - 0.5 / tex_size` with linear filtering), eliminating 2-texel zero floors.
+    `R` and `G` encode strictly interior land-to-land borders so exterior frontiers never double-draw.
+    """
     h, w = loc_raster.shape
     land = state_raster != 255
 
-    loc_border = np.zeros((h, w), dtype=bool)
-    loc_border[:, :-1] |= loc_raster[:, :-1] != loc_raster[:, 1:]
-    loc_border[:, 1:] |= loc_raster[:, :-1] != loc_raster[:, 1:]
-    loc_border[:-1, :] |= loc_raster[:-1, :] != loc_raster[1:, :]
-    loc_border[1:, :] |= loc_raster[:-1, :] != loc_raster[1:, :]
+    # Pad bottom/right by repeating edge row/col (ocean border) for 2x2 corner neighborhoods.
+    l00 = loc_raster
+    l10 = np.concatenate([loc_raster[:, 1:], loc_raster[:, -1:]], axis=1)
+    l01 = np.concatenate([loc_raster[1:, :], loc_raster[-1:, :]], axis=0)
+    l11 = np.concatenate([l01[:, 1:], l01[:, -1:]], axis=1)
 
-    state_border = np.zeros((h, w), dtype=bool)
-    state_border[:, :-1] |= state_raster[:, :-1] != state_raster[:, 1:]
-    state_border[:, 1:] |= state_raster[:, :-1] != state_raster[:, 1:]
-    state_border[:-1, :] |= state_raster[:-1, :] != state_raster[1:, :]
-    state_border[1:, :] |= state_raster[:-1, :] != state_raster[1:, :]
+    s00 = state_raster
+    s10 = np.concatenate([state_raster[:, 1:], state_raster[:, -1:]], axis=1)
+    s01 = np.concatenate([state_raster[1:, :], state_raster[-1:, :]], axis=0)
+    s11 = np.concatenate([s01[:, 1:], s01[:, -1:]], axis=1)
 
-    coast_border = np.zeros((h, w), dtype=bool)
-    coast_border[:, :-1] |= land[:, :-1] != land[:, 1:]
-    coast_border[:, 1:] |= land[:, :-1] != land[:, 1:]
-    coast_border[:-1, :] |= land[:-1, :] != land[1:, :]
-    coast_border[1:, :] |= land[:-1, :] != land[1:, :]
+    m00 = land
+    m10 = np.concatenate([land[:, 1:], land[:, -1:]], axis=1)
+    m01 = np.concatenate([land[1:, :], land[-1:, :]], axis=0)
+    m11 = np.concatenate([m01[:, 1:], m01[:, -1:]], axis=1)
+
+    # Single-crossing land-to-land location & state corner edges (zero 2-texel flat trenches).
+    loc_border = (
+        ((l00 != l10) & m00 & m10)
+        | ((l01 != l11) & m01 & m11)
+        | ((l00 != l01) & m00 & m01)
+        | ((l10 != l11) & m10 & m11)
+    )
+    state_border = (
+        ((s00 != s10) & m00 & m10)
+        | ((s01 != s11) & m01 & m11)
+        | ((s00 != s01) & m00 & m01)
+        | ((s10 != s11) & m10 & m11)
+    )
+
+    all_land = m00 & m10 & m01 & m11
+    all_ocean = (~m00) & (~m10) & (~m01) & (~m11)
 
     d_loc = distance_transform_edt(~loc_border)
     d_state = distance_transform_edt(~state_border)
-    d_coast_in = distance_transform_edt(land)
-    d_coast_out = distance_transform_edt(~land)
-    # Signed coast distance: 128 at shore, >128 inland, <128 ocean
-    signed_coast = np.where(land, d_coast_in, -d_coast_out)
+    d_coast_in = distance_transform_edt(all_land)
+    d_coast_out = distance_transform_edt(all_ocean)
+    # Exact signed coast distance: 0 (128) right at coastline corners, >128 inland, <128 ocean.
+    signed_coast = d_coast_in - d_coast_out
 
     r_ch = np.clip(np.round((d_loc / 16.0) * 255.0), 0, 255).astype(np.uint8)
     g_ch = np.clip(np.round((d_state / 18.0) * 255.0), 0, 255).astype(np.uint8)

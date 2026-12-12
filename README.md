@@ -23,7 +23,7 @@
 
 ---
 
-## Quick Start (Phase 0 Active — Rust + Godot 4.7)
+## Quick Start (Phase 2 Complete — Rust + Godot 4.7)
 
 ```powershell
 # 1. Build the thin GDExtension DLL and copy it into client-godot/bin/
@@ -43,7 +43,7 @@ Godot_v4.7.2-stable_win64.exe --path client-godot
 
 | Seam | Crate Boundary | `v0.1` Base | Future Swap Without Rewriting Core |
 | :--- | :--- | :--- | :--- |
-| **Presentation** | `kuro-runtime` (`RuntimeMessage` / `FrameSnapshot`) | Godot 4.7 (`kuro-godot` ~150 LOC) | Godot 5, Bevy, or custom `wgpu` |
+| **Presentation** | `kuro-runtime` (`RuntimeMessage` / `FrameSnapshot`) | Godot 4.7 (thin `kuro-godot` `gdext` adapter) | Godot 5, Bevy, or custom `wgpu` |
 | **AI Engine** | `kuro-ai`: `(&WorldState) -> Vec<SimCommand>` | 2-tier Dave Mark Utility AI | 3-tier Theater/Influence AI or custom bots |
 | **Spatial / Map** | `kuro-map`: CSR graph & O(1) picking | A\* + ~80 Mexico locations | HPA\* / Contraction Hierarchies + 15k World |
 | **Persistence** | `kuro-save`: `.kurosave` versioned container | Atomic `postcard + zstd` (< 40 ms) | Versioned migrators + Timelapse |
@@ -55,5 +55,5 @@ Godot_v4.7.2-stable_win64.exe --path client-godot
 
 - **Phase 0 (`T-01`..`T-04`):** Complete and verified (`kuro-types` ABI, decoupled `kuro-runtime`, thin `kuro-godot` adapter, read-only `kuro-ai`, Split Borrow Views, DAG/HashMap gates, Godot 4.7 HUD + `F1` console).
 - **Phase 1 (`T-05`..`T-08`):** Complete and verified (full `Fx64` + `DeterministicRng`, `MapGraphCsr` + ALT A\* `< 0.04 ms` on 15k nodes, Hot/Warm SoA tables + lazy dirty modifiers + sleep states + `rayon` Gather-Compute-Scatter, validated `.ron` loaders, and multi-core `RAYON_NUM_THREADS=1==2==4==8` determinism gate).
-- **Phase 2 (`T-09`..`T-12`) — Visual Milestone #1:** Complete and verified (real 32-state / 84-location Mexico GIS compiler with 4 Sierra Madre impassables, hybrid 3D ↔ 2D `map_surface.gdshader` + 2-texture LUT + 3-channel SDF, `strategic_camera.gd` + 2-step 3D peak raymarch picking, 3 map modes, cached 8-bloc `Label3D` map labels, `location_inspector.tscn`, and `EN / ES` localization toggle with 162 parity-checked keys).
+- **Phase 2 (`T-09`..`T-12`) — Visual Milestone #1:** Complete and verified (3D Globe ↔ Flat Map with `196` Natural Earth sovereign nations + real `32`-state / `84`-location Mexico GIS inset including `4` Sierra Madre impassables, unified `280 × 3` RGBA8 `Color LUT` + dual SDF borders + fragment hillshade, `strategic_camera.gd` + unified geographic picking, 3 map modes, cached 3-tier `Label3D` map labels (`66` total: `26` world nations, `8` Mexican blocs, `32` Mexican states), unified Mexico/Foreign `location_inspector.tscn`, and `EN / ES` localization toggle with `371` parity-checked keys).
 - **Next Up — Phase 3 (`T-13`..`T-17`):** Land warfare (`CorpsTable`, combat engine + hover Combat Forecast, encirclements, EU5 State Capital auto-capture), supply corridors, 3-axis Weapon Designer, and Military Production Lines.

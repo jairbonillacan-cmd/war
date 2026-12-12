@@ -45,11 +45,11 @@ flowchart LR
   - **Scope:** `client-godot/project.godot` (Forward+, `canvas_items`), `kuro.gdextension`, `themes/kuro_tactical.tres`, and unidirectional `UiStore.gd`.
   - **Polish Gate:** Godot 4.7 imports cleanly (`exit 0`) and loads `kuro_godot.dll`. *(Verified; `MiMalloc` excluded from Windows `cdylib`).*
 - [x] **`T-03` — Decoupled `kuro-runtime` (`SimWorkerThread` + `ArcSwap`) and Thin `KuroBridge`** *(2–3d)*
-  - **Scope:** Pure-Rust `kuro-runtime` owning `SimWorkerThread`, bounded SPSC `KuroCommand` channel, `ArcSwap<FrameSnapshot>`, and lock-free `Arc<MapStaticData>` picking (`pick_location_bp`), exposed via thin ~200 LOC `KuroBridge` with zero `kuro-core` imports.
+  - **Scope:** Pure-Rust `kuro-runtime` owning `SimWorkerThread`, bounded SPSC `RuntimeMessage` (`SimCommand` / `RuntimeControl`) channel, `ArcSwap<FrameSnapshot>`, and lock-free `Arc<MapStaticData>` picking (`pick_location_bp` / `pick_location_at_lon_lat_x100`), exposed via thin `KuroBridge` adapter with zero `kuro-core` imports.
   - **Polish Gate:** `0%` CPU when paused, `< 5 ms` ping latency, O(1) picking without blocking the worker. *(Verified by Rust tests + `phase0_smoke.gd`).*
 - [x] **`T-04` — Live HUD + Jomini-Style `F1` Debug Console + `--bench-module`** *(1–2d)*
   - **Scope:** `main.tscn`, `hud_root.tscn` (Date, Space pause, Speed 1–5, FPS, Tick µs, Checksum), `debug_console.tscn` (`help`, `observe`, `reload_data`, `dump_checksum`, `pick`, etc.), and `kuro-headless --bench-module`.
-  - **Polish Gate:** 10-frame Godot 4.7 `main.tscn` boot with `0` GDScript errors and Golden Checksum `f4fa76b329e9f5b5`. *(Verified).*
+  - **Polish Gate:** 10-frame Godot 4.7 `main.tscn` boot with `0` GDScript errors and Golden Checksum `98e40dd32ebafd9f`. *(Verified).*
 
 ---
 
@@ -127,7 +127,7 @@ flowchart LR
   - **Scope:** `.ron` → integer Bytecode trigger compiler, cooldowns, `ScheduleEvent` chains, Pacing Director, `event_modal.tscn`, `F1 fire_event` hook, and **18 curated Mexican events** ([PRD `FR-06`](PRD.md)) with `es` and `en` localization tables.
   - **Polish Gate:** All 18 events trigger cleanly (and on demand via `F1 fire_event`), displaying clear option effects before clicking.
 - [ ] **`T-21` — Pure Read-Only 2-Tier Utility AI (`kuro-ai`, Dave Mark Pattern)** *(4d)*
-  - **Scope:** `utility.rs` (~120 LOC in `Fx64`: veto `0`, 4 response curves, compensation factor, `+12%` Momentum) emitting strictly validated `KuroCommand`s from `&WorldState` for Monthly Strategist + Daily Tactician ([ADR-008](adr/ADR-008-read-only-utility-ai-and-solo-dev-workflow.md)).
+  - **Scope:** `utility.rs` (~120 LOC in `Fx64`: veto `0`, 4 response curves, compensation factor, `+12%` Momentum) emitting strictly validated `SimCommand`s from `&WorldState` for Monthly Strategist + Daily Tactician ([ADR-008](adr/ADR-008-read-only-utility-ai-and-solo-dev-workflow.md)).
   - **Polish Gate:** 20-year headless run in *Fragmented Mexico* produces real wars, upgrades, and peace treaties with zero strobing and zero crashes.
 - [ ] **`T-22` — Atomic `.kurosave` Persistence, 150-Year Stress Test, and `v0.1` Release Polish** *(3–4d)*
   - **Scope:** `kuro-save` (`KURO` header + preview JSON + `postcard + zstd` atomic write `< 40 ms` + annual autosave, [ADR-010](adr/ADR-010-versioned-binary-saves-and-timelapse.md)), Main Menu (*New Game / Load*), save/load round-trip determinism test, 150-year stress test (`1900 → 2050+`), and git tag `v0.1.0-mvp-mexico`.

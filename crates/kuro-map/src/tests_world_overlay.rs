@@ -195,7 +195,7 @@ fn world_overlay_validation_rejects_corrupt_meta_and_png_inputs() {
         84, 0, 0, 255, // id 84
         85, 0, 0, 255, // id 85
         255, 255, 0, 0, // ocean (A=0)
-        255, 255, 0, 255, // explicit NO_LOCATION_ID
+        255, 255, 0, 0, // ocean (A=0)
     ];
     let valid_png = encode_test_png(2, 2, &valid_rgba, png::ColorType::Rgba);
 
@@ -224,11 +224,107 @@ fn world_overlay_validation_rejects_corrupt_meta_and_png_inputs() {
         Err(MapLoadError::Invalid { ref message, .. }) if message.contains("base_count")
     ));
 
-    // Invalid terrain_id > 6.
-    let bad_terrain = minimal_world_meta(2, 2, 84, 7);
+    // Custom catalog terrain_id (e.g. 7 for polar ice) is data-driven and accepted (R2-08).
+    let custom_terrain = minimal_world_meta(2, 2, 84, 7);
+    assert!(
+        WorldOverlayData::from_meta_and_png_bytes(None, "m", "i", &custom_terrain, &valid_png, 84)
+            .is_ok(),
+        "R2-08: custom terrain_id must not be hardcoded to <= 6"
+    );
+
+    // Zero dimensions must be caught in validate_world_meta (not only decode_world_ids_png).
+    let zero_w = minimal_world_meta(0, 2, 84, 1);
     assert!(matches!(
-        WorldOverlayData::from_meta_and_png_bytes(None, "m", "i", &bad_terrain, &valid_png, 84),
-        Err(MapLoadError::Invalid { ref message, .. }) if message.contains("terrain_id")
+        WorldOverlayData::from_meta_and_png_bytes(None, "m", "i", &zero_w, &valid_png, 84),
+        Err(MapLoadError::Invalid { ref message, .. }) if message.contains("world overlay dimensions must be non-zero")
+    ));
+    let zero_h = minimal_world_meta(2, 0, 84, 1);
+    assert!(matches!(
+        WorldOverlayData::from_meta_and_png_bytes(None, "m", "i", &zero_h, &valid_png, 84),
+        Err(MapLoadError::Invalid { ref message, .. }) if message.contains("world overlay dimensions must be non-zero")
+    ));
+    // Exact boundary mexico_inset (-18000..=18000, -9000..=9000) and total_end == NO_LOCATION_ID are valid.
+    let full_inset = valid_meta
+        .replace("lon_min_x100: -11850", "lon_min_x100: -18000")
+        .replace("lon_max_x100: -8650", "lon_max_x100: 18000")
+        .replace("lat_min_x100: 1400", "lat_min_x100: -9000")
+        .replace("lat_max_x100: 3300", "lat_max_x100: 9000");
+    assert!(
+        WorldOverlayData::from_meta_and_png_bytes(None, "m", "i", &full_inset, &valid_png, 84)
+            .is_ok()
+    );
+    let max_base = NO_LOCATION_ID - 2;
+    let [lo0, hi0] = max_base.to_le_bytes();
+    let [lo1, hi1] = (max_base + 1).to_le_bytes();
+    let max_id_png = encode_test_png(
+        2,
+        2,
+        &[
+            lo0, hi0, 0, 255, lo1, hi1, 0, 255, 255, 255, 0, 0, 255, 255, 0, 0,
+        ],
+        png::ColorType::Rgba,
+    );
+    let max_total_meta = minimal_world_meta(2, 2, max_base, 1);
+    assert!(WorldOverlayData::from_meta_and_png_bytes(
+        None,
+        "m",
+        "i",
+        &max_total_meta,
+        &max_id_png,
+        u32::from(max_base)
+    )
+    .is_ok());
+    for bad_inset in [
+        valid_meta.replace("lon_min_x100: -11850", "lon_min_x100: -8650"),
+        valid_meta.replace("lat_min_x100: 1400", "lat_min_x100: 3300"),
+        valid_meta.replace("lon_min_x100: -11850", "lon_min_x100: -18001"),
+        valid_meta.replace("lon_max_x100: -8650", "lon_max_x100: 18001"),
+        valid_meta.replace("lat_min_x100: 1400", "lat_min_x100: -9001"),
+        valid_meta.replace("lat_max_x100: 3300", "lat_max_x100: 9001"),
+    ] {
+        assert!(matches!(
+            WorldOverlayData::from_meta_and_png_bytes(None, "m", "i", &bad_inset, &valid_png, 84),
+            Err(MapLoadError::Invalid { ref message, .. }) if message.contains("mexico_inset")
+        ));
+    }
+    let empty_countries = valid_meta.replace(
+        r#"        (id: 84, iso_a3: "AAA", key: "country_aaa", continent_key: "continent_europe", centroid_lon_x100: 0, centroid_lat_x100: 0, color_rgb: (120, 130, 140), terrain_id: 1, area_px: 2),
+        (id: 85, iso_a3: "BBB", key: "country_bbb", continent_key: "continent_asia", centroid_lon_x100: 9000, centroid_lat_x100: 3000, color_rgb: (150, 110, 100), terrain_id: 2, area_px: 1),"#,
+        "",
+    );
+    assert!(matches!(
+        WorldOverlayData::from_meta_and_png_bytes(
+            None,
+            "m",
+            "i",
+            &empty_countries,
+            &valid_png,
+            84
+        ),
+        Err(MapLoadError::Invalid { ref message, .. }) if message.contains(">= 1 country")
+    ));
+    let overflow_total = minimal_world_meta(2, 2, NO_LOCATION_ID - 1, 1);
+    assert!(matches!(
+        WorldOverlayData::from_meta_and_png_bytes(
+            None,
+            "m",
+            "i",
+            &overflow_total,
+            &valid_png,
+            u32::from(NO_LOCATION_ID - 1)
+        ),
+        Err(MapLoadError::Invalid { ref message, .. }) if message.contains("total count")
+    ));
+    assert!(matches!(
+        WorldOverlayData::from_meta_and_png_bytes(
+            None,
+            "m",
+            "i",
+            "not_valid_ron((",
+            &valid_png,
+            84
+        ),
+        Err(MapLoadError::RonParse { .. })
     ));
 
     // Non-sequential country ID.
@@ -238,12 +334,25 @@ fn world_overlay_validation_rejects_corrupt_meta_and_png_inputs() {
         Err(MapLoadError::Invalid { ref message, .. }) if message.contains("sequential")
     ));
 
-    // Wrong PNG dimensions.
-    let wrong_dim_png = encode_test_png(1, 1, &[84, 0, 0, 255], png::ColorType::Rgba);
-    assert!(matches!(
-        WorldOverlayData::from_meta_and_png_bytes(None, "m", "i", &valid_meta, &wrong_dim_png, 84),
-        Err(MapLoadError::Invalid { ref message, .. }) if message.contains("dimensions")
-    ));
+    // Wrong PNG dimensions (both mismatch, width-only mismatch, height-only mismatch).
+    for (w, h, bytes) in [
+        (1u32, 1u32, vec![84, 0, 0, 255]),
+        (1, 2, vec![84, 0, 0, 255, 85, 0, 0, 255]),
+        (2, 1, vec![84, 0, 0, 255, 85, 0, 0, 255]),
+    ] {
+        let wrong_dim_png = encode_test_png(w, h, &bytes, png::ColorType::Rgba);
+        assert!(matches!(
+            WorldOverlayData::from_meta_and_png_bytes(
+                None,
+                "m",
+                "i",
+                &valid_meta,
+                &wrong_dim_png,
+                84
+            ),
+            Err(MapLoadError::Invalid { ref message, .. }) if message.contains("dimensions")
+        ));
+    }
 
     // Wrong PNG color type (RGB instead of RGBA).
     let rgb_png = encode_test_png(2, 2, &[0; 12], png::ColorType::Rgb);

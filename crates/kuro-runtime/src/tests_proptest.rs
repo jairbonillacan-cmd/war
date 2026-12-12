@@ -11,7 +11,7 @@ use kuro_map::MapStaticData;
 use kuro_types::{LocationId, RuntimeControl, RuntimeMessage, SimCommand, StateId, UiTab};
 use proptest::prelude::*;
 use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 #[derive(Clone, Debug)]
 enum WorkerOp {
@@ -33,7 +33,7 @@ fn arb_ui_tab() -> impl Strategy<Value = UiTab> {
 fn arb_opt_loc() -> impl Strategy<Value = Option<LocationId>> {
     prop_oneof![
         Just(None),
-        (0u32..120).prop_map(|id| Some(LocationId(id))),
+        (0u32..300).prop_map(|id| Some(LocationId(id))),
         Just(Some(LocationId(u32::MAX))),
     ]
 }
@@ -141,6 +141,39 @@ fn apply_op(worker: &mut SimWorker, op: &WorkerOp) {
     }
 }
 
+fn compiled_mexico_world_cached() -> Arc<MapStaticData> {
+    static MAP: OnceLock<Arc<MapStaticData>> = OnceLock::new();
+    Arc::clone(
+        MAP.get_or_init(|| match MapStaticData::load_mexico_compiled() {
+            Ok((_dir, m)) => Arc::new(m),
+            Err(err) => panic!("failed to load compiled Mexico+World for runtime proptest: {err}"),
+        }),
+    )
+}
+
+fn assert_focus_invariants(snap: &kuro_types::FrameSnapshot, map: &MapStaticData) {
+    let total = map.total_location_count();
+    assert_eq!(snap.map_lut.len(), total * 3 * 4);
+    assert_eq!(
+        snap.selected_location.is_some(),
+        snap.selected_location_view.is_some(),
+        "R2-05: selected_location ({:?}) and selected_location_view presence diverged",
+        snap.selected_location
+    );
+    if let Some(loc) = snap.selected_location {
+        assert!((loc.0 as usize) < total);
+        if loc.0 >= map.location_count {
+            assert_eq!(snap.selected_state, None);
+        }
+    }
+    if let Some(hov) = snap.hovered_location {
+        assert!((hov.0 as usize) < total);
+    }
+    if let Some(st) = snap.selected_state {
+        assert!((st.0 as usize) < (map.state_count as usize));
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(48))]
 
@@ -164,7 +197,7 @@ proptest! {
             prop_assert_eq!(w1.world.locations.len(), map.location_count as usize);
             prop_assert_eq!(w1.world.states.len(), map.state_count as usize);
             let snap = w1.snapshot_slot.load_full();
-            prop_assert_eq!(snap.map_lut.len(), (map.location_count as usize) * 3 * 4);
+            assert_focus_invariants(&snap, &map);
         }
 
         let chk1 = w1.world.compute_checksum();
@@ -176,6 +209,30 @@ proptest! {
             chk_sim,
             "RuntimeControl messages perturbed deterministic WorldState checksum"
         );
+    }
+
+    #[test]
+    fn worker_with_world_overlay_preserves_focus_and_view_invariants(
+        ops in prop::collection::vec(arb_worker_op(), 0..=48)
+    ) {
+        let map = compiled_mexico_world_cached();
+        prop_assert!(map.world_overlay.is_some());
+        prop_assert_eq!(map.total_location_count(), 280);
+        let catalog = Arc::new(DataCatalog::load_default());
+        let mut w1 = make_test_worker(Arc::clone(&map), Arc::clone(&catalog));
+        let mut w_sim_only = make_test_worker(Arc::clone(&map), Arc::clone(&catalog));
+
+        for op in &ops {
+            apply_op(&mut w1, op);
+            if !matches!(op, WorkerOp::Control(_)) {
+                apply_op(&mut w_sim_only, op);
+            }
+            prop_assert!(w1.world.verify_invariants().is_ok());
+            let snap = w1.snapshot_slot.load_full();
+            assert_focus_invariants(&snap, &map);
+        }
+
+        prop_assert_eq!(w1.world.compute_checksum(), w_sim_only.world.compute_checksum());
     }
 }
 

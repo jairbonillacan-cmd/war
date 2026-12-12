@@ -92,44 +92,48 @@ def wrapped_edt(mask: np.ndarray, pad: int = SDF_WRAP_PAD) -> np.ndarray:
 
 
 def build_world_borders_sdf(full_ids: np.ndarray) -> np.ndarray:
-    """Computes horizontally-wrapped 4096x2048 RGB8 border & coastline SDF.
+    """Computes horizontally-wrapped single-crossing dual-corner 4096x2048 RGB8 border & coast SDF.
 
+    Each output texel `(y, x)` sits at inter-pixel corner `(x + 1, y + 1)` with exact ±180° wrap
+    (sampled at `world_uv - 0.5 / tex_size` with linear filtering), eliminating 2-texel zero floors:
     - R: Euclidean distance to land-to-land international borders (0 at border, 255 at >=14 px).
-    - G: Euclidean distance from coastline into land AND water (0 at coast, 255 at >=24 px).
-    - B: Interior coastal/continent gradient (0 at ocean/coast, 255 at >=36 px inland).
+    - G: Unsigned Euclidean distance from coastline (0 at coast, 255 at >=24 px).
+    - B: Signed coastline distance (128 at exact coast, >128 inland up to +32px, <128 ocean down to -32px).
     """
-    h, w = full_ids.shape
     land = full_ids != NO_LOCATION_ID
 
-    # Horizontal neighbors with periodic ±180° wrap
-    right_ids = np.roll(full_ids, -1, axis=1)
-    right_land = np.roll(land, -1, axis=1)
+    l00 = full_ids
+    l10 = np.roll(full_ids, -1, axis=1)
+    l01 = np.concatenate([full_ids[1:, :], full_ids[-1:, :]], axis=0)
+    l11 = np.roll(l01, -1, axis=1)
 
-    intl_h = land & right_land & (full_ids != right_ids)
-    intl_border = np.zeros((h, w), dtype=bool)
-    intl_border |= intl_h
-    intl_border |= np.roll(intl_h, 1, axis=1)
+    m00 = land
+    m10 = np.roll(land, -1, axis=1)
+    m01 = np.concatenate([land[1:, :], land[-1:, :]], axis=0)
+    m11 = np.roll(m01, -1, axis=1)
 
-    intl_v = land[:-1, :] & land[1:, :] & (full_ids[:-1, :] != full_ids[1:, :])
-    intl_border[:-1, :] |= intl_v
-    intl_border[1:, :] |= intl_v
+    # Single-crossing land-to-land international border corners (zero 2-texel flat trench).
+    intl_border = (
+        ((l00 != l10) & m00 & m10)
+        | ((l01 != l11) & m01 & m11)
+        | ((l00 != l01) & m00 & m01)
+        | ((l10 != l11) & m10 & m11)
+    )
 
-    coast_h = land != right_land
-    coast_edge = np.zeros((h, w), dtype=bool)
-    coast_edge |= coast_h
-    coast_edge |= np.roll(coast_h, 1, axis=1)
-
-    coast_v = land[:-1, :] != land[1:, :]
-    coast_edge[:-1, :] |= coast_v
-    coast_edge[1:, :] |= coast_v
+    all_land = m00 & m10 & m01 & m11
+    all_ocean = (~m00) & (~m10) & (~m01) & (~m11)
 
     d_intl = wrapped_edt(~intl_border)
-    d_coast = wrapped_edt(~coast_edge)
-    d_inland = np.where(land, np.maximum(0.0, wrapped_edt(land) - 1.0), 0.0)
+    d_in = wrapped_edt(all_land)
+    d_out = wrapped_edt(all_ocean)
+    signed_coast = d_in - d_out
+    d_coast = np.abs(signed_coast)
 
     r_ch = np.clip(np.round((d_intl / 14.0) * 255.0), 0, 255).astype(np.uint8)
     g_ch = np.clip(np.round((d_coast / 24.0) * 255.0), 0, 255).astype(np.uint8)
-    b_ch = np.clip(np.round((d_inland / 36.0) * 255.0), 0, 255).astype(np.uint8)
+    b_ch = np.clip(np.round(128.0 + (signed_coast / 32.0) * 127.0), 0, 255).astype(
+        np.uint8
+    )
     return np.stack([r_ch, g_ch, b_ch], axis=-1)
 
 

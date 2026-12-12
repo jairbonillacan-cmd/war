@@ -44,7 +44,7 @@ flowchart BT
     RT --> MAP
     RT --> DATA
     RT --> CORE
-    GODOT["kuro-godot\n(Thin ~150 LOC Adapter)"] --> TYPES
+    GODOT["kuro-godot\n(Thin gdext Adapter)"] --> TYPES
     GODOT --> RT
     HEAD["kuro-headless\n(Benchmarks + Golden Checksum CLI)"] --> TYPES
     HEAD --> MAP
@@ -57,7 +57,7 @@ flowchart BT
 - **`kuro-godot` MUST NEVER depend on `kuro-core`, `kuro-map`, `kuro-ai`, `kuro-data`, `kuro-script`, or `kuro-save` directly.** It communicates exclusively through `kuro-runtime` + `kuro-types` (enforced automatically by `tools/verify.ps1`).
 - **`kuro-ai` MUST NEVER receive `&mut WorldState`.** It reads `&WorldState` and emits ONLY validated `SimCommand`s (type-impossible to emit `RuntimeControl`s like `Shutdown` or `SetSpeed`).
 - **Simulation crate compiler guardrails:**
-  - `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]` in `kuro-types`, `kuro-map`, `kuro-core`, `kuro-ai`, `kuro-script`, `kuro-runtime`.
+  - `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]` in `kuro-types`, `kuro-map`, `kuro-data`, `kuro-core`, `kuro-ai`, `kuro-script`, `kuro-save`, `kuro-runtime`.
   - No `std::collections::HashMap` in simulation crates (use flat `Vec<T>` indexed by dense ID or `BTreeMap`).
   - Never put `#[global_allocator] static GLOBAL: MiMalloc` inside reloadable `cdylib` `kuro-godot` (Windows `FreeLibrary` crash `0xC0000005`; use `MiMalloc` only in standalone executables like `kuro-headless`).
 - **Zero-Cost Internal Modularity in `kuro-core`:** Pass narrow Split Borrow View structs (`CombatView<'a>`, `LogisticsView<'a>`, `EconomyTickView<'a>`, `ModifierCacheView<'a>`) to subsystem functions instead of `&mut WorldState`.

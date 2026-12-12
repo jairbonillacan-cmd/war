@@ -124,20 +124,27 @@ impl SimWorker {
                 selected_location,
                 selected_state,
             } => {
-                let resolved_state = selected_state.or_else(|| {
-                    selected_location
-                        .and_then(|loc| self.map_static.loc_state.get(loc.0 as usize).copied())
-                });
+                let total_locs = self.map_static.total_location_count();
+                let mex_locs = self.map_static.location_count as usize;
+                let state_count = self.map_static.state_count as usize;
+                let normalized_loc = selected_location.filter(|loc| (loc.0 as usize) < total_locs);
+                let resolved_state = match normalized_loc {
+                    Some(loc) if (loc.0 as usize) < mex_locs => selected_state
+                        .filter(|st| (st.0 as usize) < state_count)
+                        .or_else(|| self.map_static.loc_state.get(loc.0 as usize).copied()),
+                    Some(_) => None,
+                    None => selected_state.filter(|st| (st.0 as usize) < state_count),
+                };
                 let prev = (
                     self.session.active_tab,
                     self.session.selected_location,
                     self.session.selected_state,
                 );
-                let next = (tab, selected_location, resolved_state);
+                let next = (tab, normalized_loc, resolved_state);
                 if prev != next {
-                    let sel_changed = self.session.selected_location != selected_location;
+                    let sel_changed = self.session.selected_location != normalized_loc;
                     self.session.active_tab = tab;
-                    self.session.selected_location = selected_location;
+                    self.session.selected_location = normalized_loc;
                     self.session.selected_state = resolved_state;
                     if sel_changed {
                         self.session.lut_version = self.session.lut_version.saturating_add(1);
@@ -148,8 +155,10 @@ impl SimWorker {
                 }
             }
             RuntimeControl::SetHoverLocation { location } => {
-                if self.session.hovered_location != location {
-                    self.session.hovered_location = location;
+                let total_locs = self.map_static.total_location_count();
+                let normalized = location.filter(|loc| (loc.0 as usize) < total_locs);
+                if self.session.hovered_location != normalized {
+                    self.session.hovered_location = normalized;
                     self.session.lut_version = self.session.lut_version.saturating_add(1);
                     ApplyOutcome::mutated()
                 } else {

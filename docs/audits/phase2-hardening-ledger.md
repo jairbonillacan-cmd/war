@@ -1,42 +1,55 @@
 # Total Horizon — Phase 2 Hardening, Globe Overhaul & UI Polish Ledger
 
-Persistent defect, mutation-testing, performance, and visual-verification ledger (`AGENTS.md` / Lauren Tan `@poteto` Mode).
+Persistent defect, mutation-testing, performance, allocation, stress, and visual-verification ledger (`AGENTS.md` / Lauren Tan `@poteto` Mode).
 
 ---
 
-## Stage A + Foundational Hardening Summary (`77c2027` -> Stage A Checkpoint)
+## Stage A + Stage B Executive Summary (`77c2027` -> Stage B Checkpoint)
 
-- **Architecture Overhaul (Stage A):** Replaced the cropped flat Mexico rectangle with a **Focus-Centered Tangent-Plane 3D Globe <-> Flat Map + Simple World (`196` Natural Earth 50m sovereign nations, `4096×2048`) + High-Detail Mexico Inset (`32` states / `84` tactical locations, `1024×664` + 16-bit `heightmap.r16`)**.
-  - Unified `280 × 3` RGBA8 `Color LUT` (`84` Mexico tactical + `196` foreign simple countries), `O(1)` `pick_location_at_lon_lat` (`±180°` wrapping, Mexico-first fallthrough, zero Rio Grande / Guatemala ocean slivers), 3-tier cached `Label3D`s (`26` Tier-0 Globe / `8` Tier-1 Blocs / `32` Tier-2 Mexican States, `label_rebuilds == 1` across `EN <-> ES`), subtle *Imperator: Rome*-style relief (`height_scale = 0.14` + 4-tap fragment directional hillshade), and deep tactical close-up zoom (`MIN_ALTITUDE = 0.75`).
-  - Localization expanded with 100% EN/ES key parity (`162 -> 371` keys).
-- **Verification Gate (`tools/verify.ps1`):** `ALL CHECKS PASSED in 5.34s` (`84` Rust unit/proptest tests, `0` clippy/DAG/HashMap/HashSet/`Box<dyn>`/`MiMalloc`/`#![deny]`/LOC warnings, `1 == 2 == 4 == 8` thread determinism on `mvp`/`mexico`/`world`, Golden Checksum `98e40dd32ebafd9f`, Godot 4.7 Stage A smoke + `main.tscn` boot).
-- **Real Vulkan Forward+ Capture (`AMD Radeon RX 9060 XT`, `--gpu-validation`):** 7/7 `1920x1080` shots captured with `0` SPIR-V/shader/script errors (`lut_us=15`, `label_rebuilds=1`, `h16=true`, `FPS 124–193`).
+- **Stage A — 3D Globe <-> Flat Map + Simple World + High-Detail Mexico Inset (`2a5b6ec`):**
+  - Focus-centered tangent-plane 3D Earth morphing smoothly to flat Mexico (`196` Natural Earth 50m sovereign nations at `4096×2048` + `84` Mexican tactical locations at `1024×664` + 16-bit `heightmap.r16`), unified `280 × 3` RGBA8 `Color LUT`, `O(1)` `pick_location_at_lon_lat` (`±180°` wrapping, Mexico-inset-first fallthrough, zero border ocean slivers), 3-tier cached `Label3D`s (`26` Globe / `8` Blocs / `32` States, `label_rebuilds == 1`), crisp fragment-level *Imperator: Rome* directional hillshade, deep tactical close-up (`MIN_ALTITUDE = 0.75`), and `371` parity-checked EN/ES localization keys.
+- **Stage B — 3-Round Adversarial Hardening, Allocation Profiling & Extreme Stress (COMPLETE — `0` open P0/P1):**
+  - **Round 1 (Fresh-Context Audits `#31` & `#32`):** Found & closed **23 confirmed defects** (`15 P1`, `8 P2`: `R2-01..R2-11` and `G-B1..G-B12` including `A-01..A-03`).
+  - **Round 2 (CPU & Allocation Optimization `#41`):** Achieved **`0` heap allocations/tick** in active 15,000-location `step_day` (`-177.4 KB/tick`, `-100%`), **`-99.96%`** Speed-5 steady runtime allocations, **`-61.7%`** `lut` latency (`591 ns`), **`-30.7%`** 10-yr golden runtime (`38 ns/day`, bit-identical `98e40dd32ebafd9f`), and **`-14.4%`** 15k A* `p99` (`52.3 µs`).
+  - **Round 3 (Fresh-Context Red-Team `#43` + Extreme Stress):** `red-team-r3` verdict **`PASS (0 P0/P1)`** across all 41 modified/new files and 7 Vulkan Forward+ `1920x1080` PNGs (`119–121 FPS`, `lut_us=9`, `label_rebuilds=1`); both minor `P2` items + dead-code subtractions applied cleanly. 150-year active Mexico stress (`54,787` days -> `2050-01-01`, `11.44 ms`, 2-run bit-identical `8386bda5ea536740`) and 4,000-message command flood (`9 ms`, `0 ms` shutdown) PASS.
 
 ---
 
-## Foundational Defect Ledger (Pre-Stage A Audit -> Verified Fixes)
+## Defect Ledger (Step 0 + Stage A + Stage B Rounds 1–3)
+
+### Step 0 Foundational Audit (`77c2027` -> `2a5b6ec`)
 
 | ID | Round | Sev | File:Line | Evidence / Repro | Root-Cause Fix | Durable Constraint | Status |
 | :--- | :---: | :---: | :--- | :--- | :--- | :--- | :---: |
-| **R-01** | S0/R1 | P0 | `crates/kuro-map/src/pathfind.rs:180` | `r01_astar_matches_exact_dijkstra_on_all_compiled_mexico_playable_pairs` found **4,032/6,400 suboptimal ordered pairs** (+640 worst excess) from inadmissible pixel-Manhattan heuristic | Pure ALT heuristic `max_k \|d(L_k,u) - d(L_k,g)\|` + farthest-point landmark seeding | All-pairs Mexico Dijkstra test + random-graph `proptest` (`0` suboptimal) | CLOSED |
-| **R-02 / G-01** | S0/R1 | P0 | `crates/kuro-core/src/lut.rs:45`, `map_surface.gdshader:65` | Round 1 Vulkan PNGs `04`/`05` showed fake diagonal stripes across all Terrain/Supply/impassable tiles | Row 1 `A=255` iff `Political && !impassable && controller != owner` else `A=0`; shader gates on `secondary.a > 0.5` | `tests_lut::lut_row1_alpha_*` + shader contract assertion + Stage A Vulkan PNGs `06`/`07` | CLOSED |
-| **G-02** | S0/R1 | P0 | `client-godot/shaders/map_surface.gdshader:8` | Round 1 Vulkan PNGs `01`–`05` showed washed-out pastel map vs rich UI `OwnerSwatch` | Added `: source_color` on `lut_tex` & color uniforms; Row 2 same-state byte `160 -> 255` | Shader source check + `lut_row2_masks_are_exact_0_or_255` + Stage A Vulkan PNGs | CLOSED |
-| **G-03** | S0/R1 | P0 | `client-godot/scripts/map/map_renderer.gd:114,218` | Double Y-offset floated `Label3D` ~1.1m above terrain causing parallax drift & top-bar clipping | `_labels_root.position.y = 0.0`; per-label tangent-frame surface placement + 3-tier fade | Smoke assertion on `CachedMapLabels.position.y == 0.0` + tier visibility checks | CLOSED |
-| **G-04** | S0/R1 | P0 | `client-godot/scripts/map/strategic_camera.gd:44,111` | Lagged `_current_pos` raycast during MMB drag caused positive-feedback rubber-banding | 1:1 immediate MMB focus update, `1 - exp(-k*dt)` smoothing, state reset on console/focus loss | 10-event MMB drag displacement test in `phase0_smoke.gd` | CLOSED |
-| **G-05** | S0/R1 | P0 | `client-godot/themes/kuro_tactical.tres`, `location_inspector.tscn` | Round 1 PNGs showed empty 3px grey lines for Control/Supply `ProgressBar`s | Styled `StyleBoxFlat` bg/fill (`min_height=14`) + color-coded Control/Supply bars | Smoke check on bar min height & distinct fill/bg StyleBoxes | CLOSED |
-| **R-03** | S0/R1 | P1 | `crates/kuro-runtime/src/lib.rs:166` | `r03_shutdown_does_not_deadlock_when_command_channel_is_full` hung >500ms on full channel | `Option<Sender>` dropped before `join()` + `Arc<AtomicBool>` shutdown flag | `r03_shutdown_does_not_deadlock_*` unit test | CLOSED |
-| **R-04** | S0/R1 | P1 | `crates/kuro-data/src/lib.rs`, `kuro-runtime/src/worker.rs` | `ReloadData` silently wiped live catalog to empty fallback on RON error; `../../data` missing under `cargo test` | `try_load_reloaded` preserves prior catalog + logs file/line; atomic `load_mexico_compiled`; deleted dead fallbacks | `r04_*` error-preservation tests | CLOSED |
-| **R-05** | S0/R1 | P1 | `crates/kuro-map/src/pathfind.rs:99` | Fabricated `can_enter(goal, 0)` broke `BIT_RAIL`-only movement predicates | Removed early shortcut; check predicate on actual incoming edge flags | `r05_rail_only_predicate_*` on grid & 44 compiled Mexico rail edges | CLOSED |
-| **R-06** | S0/R1 | P1 | `crates/kuro-map/src/loader.rs:103` | `load_compiled_dir` accepted zero dims, dup IDs, OOB FKs/rasters, and leaked impassable edge costs | Full validation in `from_meta_and_ids` + impassable edge auto-flag & `min_edge_cost` exclusion | `tests_loader_validation` (100% mutant kill rate on `loader.rs`) | CLOSED |
-| **R-07** | S0/R1 | P1 | `crates/kuro-core/src/lib.rs:364` | `compute_checksum()` omitted `states.owner`, tax/conscription, factories, forts, infra, sleep queues | Extracted `checksum.rs` hashing all 28 persistent columns + table lengths | `checksum_detects_every_persistent_world_field_mutation` | CLOSED |
-| **R-08** | S0/R1 | P1 | `crates/kuro-godot/src/lib.rs:45,227` | Torn cross-getter `ArcSwap` reads under Speed 5; `select_location` wiped `active_tab` | `BridgeCore` latches one `Arc<FrameSnapshot>` per `poll_snapshot_version()` & preserves `active_tab` | `r08_getters_stay_consistent_*` unit test + `phase0_smoke.gd` latches | CLOSED |
-| **R-09** | S0/R1 | P1 | `crates/kuro-runtime/src/worker.rs:302` | `step_one_day` never bumped `lut_version` when Supply changed | Bump `lut_version` on active location supply change in `MapMode::Supply` | `r09_step_one_day_bumps_lut_version_*` | CLOSED |
-| **R-10** | S0/R1 | P1 | `crates/kuro-headless/src/main.rs:123` | Benchmarks measured asleep worlds (91–100% idle); `lut` bench hit dead function | Periodic active-window reseeding (`active_locs_avg=44` / `8,100`), live `lut::build_color_lut_rgba8` | `reseed_active_window_keeps_world_awake_and_valid` + `verify.ps1` gates | CLOSED |
-| **R-11** | S0/R1 | P1 | `tools/map-compiler/compile_mexico.py`, `map_renderer.gd` | `heightmap.r16` unused; Godot loaded truncated 8-bit PNG; no `map_ids` parity check | Godot loads 16-bit `heightmap.r16` (`h16=true`); compiler + smoke assert 679,936-px `map_ids` parity | `verify_map_ids_parity()` + `phase0_smoke.gd` | CLOSED |
-| **R-12** | S0/R1 | P1 | `tools/map-compiler/compile_mexico.py` | 5/6 terrain costs disagreed with `terrains.ron`; 3/43 rail corridors silently dropped | Reads `terrains.ron` directly; 44 adjacent rail corridors (single connected trunk); fails loudly on non-adjacent | Compiler negative test raises `ValueError` | CLOSED |
-| **R-13** | S0/R1 | P1 | `tools/verify.ps1` | Allowed `HashSet`, omitted `kuro-data`/`MiMalloc`/`Box<dyn>`/`#![deny]`/LOC `<450`, silent skips | Added full DAG allowlist, forbidden scans, LOC `<450`, strict bench regex, strict Godot error scan | `tools/verify.ps1` Gate `[2/7]` & `[7/7]` | CLOSED |
-| **G-06..G-13** | S0/R1 | P1/P2 | `client-godot/**` | `label_rebuilds=5`, RMB pan conflict, console `X` camera lock, HUD button focus trap, 720p TopBar overflow, hover redraw churn | In-place label updates (`rebuilds=1`), MMB-only pan, `visibility_changed` + Esc console unlock, `FOCUS_NONE` + 720p fit + localized telemetry + hover-gated redraws | Full `phase0_smoke.gd` hardening suite | CLOSED |
-| **R-14..R-19** | S0/R1 | P2 | `kuro-core`, `kuro-data`, `kuro-runtime`, `kuro-headless`, `seeds.ron` | `SetPaused` wiped speed; `debug_console` coerced bad args; `lib.rs` 455 LOC; 232 unused strings in `seeds.ron` | Preserved speed on pause, strict console parser + `toggle_debug_ids`, `lib.rs` 410 LOC, strict RON validation + CLI errors, cleaned `seeds.ron` | `tests_controls`, `tests_hardening`, `kuro-data::validate`, `kuro-headless::tests` | CLOSED |
+| **R-01** | S0/R1 | P0 | `crates/kuro-map/src/pathfind.rs:180` | **4,032/6,400 suboptimal ordered pairs** (+640 excess) on compiled Mexico | Pure ALT `max_k \|d(L_k,u)-d(L_k,g)\|` + farthest-point landmarks | All-pairs Mexico Dijkstra test + random-graph `proptest` | CLOSED |
+| **R-02 / G-01** | S0/R1 | P0 | `kuro-core/src/lut.rs:45`, `map_surface.gdshader:65` | Fake diagonal occupation stripes on Terrain/Supply/impassables | Row 1 `A=255` iff `Political && !impassable && controller!=owner`; shader checks `a>0.5` | `tests_lut::lut_row1_alpha_*` + shader contract + Vulkan PNGs | CLOSED |
+| **G-02** | S0/R1 | P0 | `client-godot/shaders/map_surface.gdshader:8` | Washed-out pastel map vs sRGB UI swatch | `: source_color` on `lut_tex` & uniforms; Row 2 same-state `160->255` | Shader check + `lut_row2_masks_are_exact_0_or_255` | CLOSED |
+| **G-03** | S0/R1 | P0 | `client-godot/scripts/map/map_renderer.gd:114` | Double Y-offset parallax drift on `Label3D` | `_labels_root.position.y = 0.0`; tangent surface placement | Smoke check on `CachedMapLabels.position.y == 0.0` | CLOSED |
+| **G-04** | S0/R1 | P0 | `client-godot/scripts/map/strategic_camera.gd:44` | Lagged `_current_pos` raycast rubber-banding on MMB drag | 1:1 immediate MMB update + `1-exp(-k*dt)` smoothing | 10-event MMB displacement smoke test | CLOSED |
+| **G-05** | S0/R1 | P0 | `client-godot/themes/kuro_tactical.tres` | Inspector `ProgressBar`s collapsed to 3px grey lines | Styled `StyleBoxFlat` bg/fill (`min_height=14`) + color coding | Smoke assertion on bar height & StyleBoxes | CLOSED |
+| **R-03..R-19, G-06..G-13** | S0/R1 | P1/P2 | `crates/**`, `client-godot/**`, `tools/**` | Shutdown deadlock, silent RON fallback, `can_enter(goal,0)`, loader gaps, incomplete checksum, torn FFI snapshots, stale Supply LUT, asleep bench, 8-bit heightmap, rail/cost drift, `verify.ps1` holes, label rebuilds=5, RMB pan, console lock, focus trap, 720p overflow | Full root-cause fixes across Rust, Godot, Python compiler, and `tools/verify.ps1` | 78+ unit/proptest/smoke tests + DAG/LOC/determinism gates | CLOSED |
+
+### Stage B Round 1–3 Globe + World Inset Audit (`2a5b6ec` -> Stage B Checkpoint)
+
+| ID | Round | Sev | File:Line | Evidence / Repro | Root-Cause Fix | Durable Constraint | Status |
+| :--- | :---: | :---: | :--- | :--- | :--- | :--- | :---: |
+| **R2-01** | SB/R1 | P1 | `crates/kuro-map/src/world_png.rs` | `decode_world_ids_png` returned before EOF/`reader.finish()`, skipping Adler-32/IDAT CRC/`IEND` validation | Poll `next_row()?.is_none()` + `reader.finish()?` | Negative tests for truncated `IEND`/CRC, bad Adler-32, interlaced PNG | CLOSED |
+| **R2-02** | SB/R1 | P1 | `crates/kuro-map/src/world_png.rs` | Unbounded PNG IHDR allowed multi-TB OOM allocation before row 0 | `MAX_WORLD_PIXELS`, `checked_mul(4)`, `png::Limits` (`16 MiB`) | Oversized `100_000×100_000` IHDR test returns `Err(Invalid)` | CLOSED |
+| **R2-03** | SB/R1 | P1 | `crates/kuro-map/src/{world_overlay.rs, world_png.rs}` | Missing duplicate `iso_a3`/`key`, `area_px>0`, centroid range checks; non-binary alpha desynced GPU `a>0.5` | `BTreeSet` uniqueness, bounds checks, strict `{0, 255}` alpha & reject opaque `0xFFFF` | Negative unit tests in `tests_world_overlay.rs` & `tests_world_png.rs` | CLOSED |
+| **R2-04** | SB/R1 | P1 | `crates/kuro-map/src/lib.rs:222` | `pick_location_at_lon_lat_x100` returned `None` for Mexico when `world_overlay == None` | Probe Mexico inset with `MexicoInsetBounds::default()` before unpacking overlay | Unit + `proptest` picking all 6 Mexican cities without overlay | CLOSED |
+| **R2-05** | SB/R1 | P1 | `crates/kuro-runtime/src/worker.rs:122` | Unbounded `SetUiFocus`/`SetHoverLocation` allowed split-brain `Some(280)` + `view==None` | Filter by `total_location_count()` & `state_count`; clear `selected_state` for foreign | `tests_controls.rs` + `tests_proptest.rs` with `WorldOverlayData` | CLOSED |
+| **R2-06** | SB/R1 | P1 | `crates/kuro-godot/src/bridge_core.rs` | `pick_location_at_lon_lat` clamped `|lat|>90°` onto Antarctica instead of `-1` | Extracted `lon_lat_deg_to_x100`/`uv_to_bp` rejecting non-finite & `|lat|>90°` | `bridge_core` unit + `proptest` + Godot `NaN`/`Inf`/`±90.5` check | CLOSED |
+| **R2-07 / G-B5 (A-02)** | SB/R1 | P1/P2 | `kuro-core/src/map_views.rs`, `map_renderer.gd` | Shot `04`: `ESTADO DE MÉXICO` overlapped `CIUDAD DE MÉXICO`; GTO/QRO touched | Anchored Tier-2 on `state_centroid` + Central Valley nudge + scaled Tier-2 font/`pixel_size=0.00110` | `r2_07_tier2_*` pairwise clearance test + Vulkan Shot `04` verified | CLOSED |
+| **R2-08** | SB/R1 | P2 | `kuro-core/src/{lut.rs, map_views.rs}` | Antarctica had `supply_bp=10000` and Sierra Madre hachures spiraling into South Pole | Query `catalog.terrains[i].impassable`, zero supply/control, clear foreign polar hachure alpha | `r2_08_foreign_impassable_*` test | CLOSED |
+| **R2-09** | SB/R1 | P1 | `tools/verify.ps1`, `kuro-headless`, `kuro-save` | Stale DLL untested; `bench_lut` hid missing overlay; no golden assert in `[5/7]`; `kuro-save` omitted | Stale DLL mtime check, strict `bench_lut` (`locs=280`), golden assert, `kuro-save` in `$simCrates` | Enforced in `tools/verify.ps1` | CLOSED |
+| **R2-10 / R2-11** | SB/R1 | P2 | `crates/**`, `README.md`, `AGENTS.md`, `docs/{PLAN,PRD}.md` | Stage A proptest/span coverage gaps; stale doc metrics | Added `world_png` 260-px span + `lon/lat` proptests + all-196 l10n test; synced docs | `cargo test --workspace` + doc sync | CLOSED |
+| **G-B1** | SB/R1 | P1 | `map_surface.gdshader:74`, `globe_projection.gd:37` | Antipode at `g=0.5` produced `normalize(vec3(0)) == NaN` | Guard `length(n_raw) > 1e-4 ? normalize(n_raw) : n_sphere`; separate `cl` vs `cl_flat` | Antipode `g=0.5` test + shader contract in `phase0_smoke_globe.gd` | CLOSED |
+| **G-B2** | SB/R1 | P1 | `strategic_camera.gd:218` | Polar-crossing drag/zoom caused 180° Earth teleport; limb re-entry snapped to stale anchor | Clear `_pan_has_anchor` in space fallback; damp/reject `|dlon|>90°` near poles | Polar-drag & space-limb re-entry tests in `phase0_smoke_globe.gd` | CLOSED |
+| **G-B3 (A-03)** | SB/R1 | P1 | `map_renderer.gd:351,394` | Shot `01`: `ARGENTINA`/Europe labels protruded past limb into space; polar labels inverted | Dynamic `view_dot = n_base.dot(to_cam)` (`>= 0.30` cull, `0.30..0.52` fade) + `x_axis.x > 0` | Horizon cull & polar orientation checks in `phase0_smoke_globe.gd` | CLOSED |
+| **G-B4 (A-01)** | SB/R1 | P1 | `map_surface.gdshader:315`, `map_renderer.gd:374` | Shot `05`: selected USA washed out to flat grey & `UNITED STATES` faded to 7% alpha | Hue-preserving `col*1.13+0.02` interior + gold `select_rim`; Tier-0 fade `10.5..14.5` | Shader contract + `alt=15` USA label alpha check + Shot `05` verified | CLOSED |
+| **G-B6..G-B9** | SB/R1 | P1 | `map_surface.gdshader`, `globe_projection.gd`, `{map,world}_fields.py` | 2-texel SDF trenches, un-AA'd foreign coasts, 4.4× weak Mexico hillshade, heavy impassable ticks, coarse mesh swimming, stale `pick_transition_ray` residual | Single-crossing dual-corner EDT, foreign coastal AA, matched `±2` texel 16-bit hillshade, refined hachures, `HEIGHT_SCALE=0.0` pixel-exact picking, post-loop residual + back-face reject | Compiler EDT test + `alt=0.75`/back-face tests + Vulkan Shots `03`–`06` | CLOSED |
+| **G-B10..G-B12** | SB/R1 | P2 | `capture_visual_audit.gd`, `strategic_camera.gd`, `location_inspector.gd`, `phase0_smoke_globe.gd` | `FPS: 9` from inline `save_png()`, idle uniform churn, 1-frame Inspector flash, long country overflow | RAM-buffered captures (`119–143 FPS`), dirty-gated camera/labels, synchronous `_fit_bottom_anchor` + ellipsis (`COD <= 380px`), `phase0_smoke_globe.gd` | Full Stage B smoke suite (`G-B1..G-B12 OK`) | CLOSED |
+| **R3-01 / R3-02** | SB/R3 | P2 | `map_surface.gdshader:47`, `phase0_smoke_globe.gd:117`, `globe_projection.gd:30`, `strategic_camera.gd:74` | Fresh-context `red-team-r3`: 2 dead shader varyings (`v_sphere_normal`, `v_globe_facing`), soft `idx >= 0` guards in smoke, 2 unused helper shims | Deleted dead varyings & unused shims; made missing Tier-0/Tier-2 smoke keys fail explicitly | `tools/verify.ps1` PASS (`0` P0/P1) | CLOSED |
 
 ---
 
@@ -45,31 +58,50 @@ Persistent defect, mutation-testing, performance, and visual-verification ledger
 | Target File | Total | Caught | Missed (Non-Equiv) | Equiv | Unviable | Kill Rate |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `crates/kuro-types/src/fx64.rs` | 71 | 52 | **0** | 4 | 15 | **100.0%** |
-| `crates/kuro-core/src/lut.rs` | 102 | 102 | **0** | 0 | 0 | **100.0%** |
+| `crates/kuro-core/src/lut.rs` (Step 0) | 102 | 102 | **0** | 0 | 0 | **100.0%** |
 | `crates/kuro-map/src/loader.rs` | 57 | 50 | **0** | 0 | 7 | **100.0%** |
 | `crates/kuro-map/src/pathfind.rs` | 38 | 35 | **0** | 1 | 2 | **100.0%** |
 | `crates/kuro-runtime/src/debug_console.rs` | 54 | 52 | **0** | 0 | 2 | **100.0%** |
+| `crates/kuro-map/src/{world_overlay,world_png}.rs` (SB/R1) | 136 | 125 | 3 | — | 8 | **97.7%** |
 
 ---
 
-## Stage A Visual Audit Follow-Ups (Queued for Stage B Round 1)
+## Stage B Round 2–3 Performance, Heap Allocation & Extreme Stress Proof
 
-| ID | Stage | Sev | File:Line | Evidence | Planned Fix | Status |
-| :--- | :---: | :---: | :--- | :--- | :--- | :---: |
-| **A-01** | Stage A | P1 | `client-godot/shaders/map_surface.gdshader` | Shot `05_foreign_country_usa_en.png`: selecting USA washes its fill to flat silver-grey & hides fading label | Subtle `+12%` brightness lift + crisp golden rim instead of heavy white-grey mix | OPEN |
-| **A-02** | Stage A | P2 | `crates/kuro-core/src/map_views.rs`, `map_renderer.gd` | Shot `04_mexico_deep_closeup_cdmx.png`: `ESTADO DE MÉXICO` and `CIUDAD DE MÉXICO` overlap slightly at `alt=2.2` | Offset Edomex Tier-2 label centroid west toward Toluca & scale Tier-2 font gently | OPEN |
-| **A-03** | Stage A | P2 | `client-godot/scripts/map/map_renderer.gd` | Shot `01_globe_3d_overview_en.png`: `BRAZIL`/`ARGENTINA` clip tightly against sphere limb | Raise Tier-0 back-hemisphere fade threshold (`smoothstep(0.34, 0.52, n_sphere.y)`) | OPEN |
+### Release Latency Before vs. After (`kuro-headless --release`)
+
+| Benchmark / Metric | Baseline (`p50` / `p99`) | Post-Opt (`p50` / `p99`) | Delta | Checksum / Result |
+| :--- | :---: | :---: | :---: | :--- |
+| `step_day` (`80` locs, `44` active avg) | `900 ns` / `1,400 ns` | **`700 ns` / `1,100 ns`** | **-22.2% / -21.4%** | `8e24562594c3ebe2` (bit-identical) |
+| `step_day_world` (`15k` locs, `8,100` active, rayon) | `157,200 ns` / `292,400 ns` | **`141,200 ns` / `216,900 ns`** | **-10.2% / -25.8%** | `b06a4d1e859a0732` (bit-identical) |
+| `lut` (`280` unified world+Mexico entities) | `1,543 ns` / `1,995 ns` | **`591 ns` / `761 ns`** | **-61.7% / -61.9%** | `0ec453789751279f` (bit-identical) |
+| `pathfind` (`15k` nodes, `195`-hop ALT) | `20,400 ns` / `61,100 ns` | **`18,700 ns` / `52,300 ns`** | **-8.3% / -14.4%** | `path_len=195, cost=17565` (exact) |
+| `golden_mvp_3650` (10-yr run) | `202 µs` (`55 ns/day`) | **`140 µs` (`38 ns/day`)** | **-30.7%** | `98e40dd32ebafd9f` (GOLDEN identical) |
+| `load_mexico_compiled` (`84` + `196` `4096×2048` PNG) | `18.52 ms` | **`18.53 ms`** (`min 18.40 ms`) | Parity (`< 80 ms` gate) | `280` unified entities |
+| Godot LUT GPU Upload & Live Vulkan FPS | `15 µs` / `9–193 FPS` | **`9 µs` / `119–121 FPS`** | **-40% upload, stable FPS** | `0` validation/shader errors |
+
+### Deterministic Heap Allocation Profile (`--release` Counting Allocator Tests)
+
+| Workload | Before (allocs / bytes) | After (allocs / bytes) | Delta |
+| :--- | :---: | :---: | :---: |
+| `peaceful_step_day_mvp` | `0` / `0 B` | **`0` / `0 B`** | Locked `0` |
+| `peaceful_monthly_mvp` (1st of month) | `1` / `1,280 B` | **`0` / `0 B`** | **-100%** |
+| `post_monthly_mod_flush` (2nd of month) | `5` / `1,760 B` | **`0` / `0 B`** | **-100%** |
+| `active_step_day_mvp80` (`16` st, `44` locs, `40` mods) | `12` / `2,816 B` | **`0` / `0 B`** | **-100%** |
+| `active_step_day_world15k` (`300` st, `8.1k` locs, rayon) | `22` / `177,424 B` | **`0` / `0 B`** | **-100% (`-177.4 KB/tick`)** |
+| `build_color_lut_rgba8` (`280` entities) | `1` / `3,360 B` | **`1` / `3,360 B`** | Exact single alloc |
+| `pathfind_world15k_hit` (warmed ws, `195` nodes) | `7` / `2,032 B` | **`1` / `780 B`** | **-85.7% allocs** |
+| `pathfind_*_unreachable` | `0` / `0 B` | **`0` / `0 B`** | Locked `0` |
+| `runtime_speed5_steady` (`126,322` ticks, `3` snaps) | `21,060` / `10.67 MB` | **`9` / `1,278 B`** | **-99.96% allocs / -99.99% B** |
+
+### Extreme Stress Gates (`crates/kuro-core/tests/stress_150yr.rs`, `kuro-runtime/tests/stress_command_flood.rs`)
+
+- **150-Year Active Compiled Mexico (`1900-01-01 -> 2050-01-01`, `54,787` days):** `11.44 ms` (`210 ns/day`), periodic annual control/supply + 5-year occupation flips, `verify_invariants()` PASS every 10 years + final, `0` overflows, 2-run bit-identical BLAKE3 **`8386bda5ea536740`**.
+- **4,000-Message Command Flood (`SimRuntime`):** `4,000` interleaved `SetMapMode`/`SetUiFocus` (Mexico+Foreign+OOB)/`SetHoverLocation`/`GiveResources`/`TogglePause`/`Speed5`/`DumpChecksum` messages drained in `9 ms`, `0` deadlocks/panics, `0 ms` clean `shutdown()`.
+- **Multi-Core Determinism (`RAYON_NUM_THREADS=1 == 2 == 4 == 8`):** `mvp=571a77fdfcdccd0f`, `mexico=bbf08cde37e8c9ed`, `world=faba8994043e30c2` (all bit-identical).
 
 ---
 
-## Stage B Performance & Stress Baselines (Pre-Optimization Snapshot)
+## Stage C — Commercial Obsidian Brass UI & 2-Round Visual Critique
 
-| Benchmark (`--release`) | Baseline `p50` | Baseline `p99` | Post-Opt `p50` | Post-Opt `p99` | Golden Checksum |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `step_day` (`80` locs, `44` active avg) | `900 ns` (`0.0009 ms`) | `4,100 ns` (`0.0041 ms`) | _TBD (Stage B R2)_ | _TBD (Stage B R2)_ | `8e24562594c3ebe2` |
-| `step_day_world` (`15k` locs, `8,100` active avg) | `142,200 ns` (`0.1422 ms`) | `288,400 ns` (`0.2884 ms`) | _TBD (Stage B R2)_ | _TBD (Stage B R2)_ | `b06a4d1e859a0732` |
-| `lut` (`280` unified entities) | `1,497 ns` (`0.0015 ms`) | `1,623 ns` (`0.0016 ms`) | _TBD (Stage B R2)_ | _TBD (Stage B R2)_ | `0ec453789751279f` |
-| `pathfind` (`15k` nodes, `195`-hop ALT) | `19,300 ns` (`0.0193 ms`) | `61,200 ns` (`0.0612 ms`) | _TBD (Stage B R2)_ | _TBD (Stage B R2)_ | — |
-| `load_mexico_compiled` (`84` + `196` `4096×2048` PNG) | `~20 ms` (`--release`) | `~50 ms` (`--debug`) | _TBD (Stage B R2)_ | _TBD (Stage B R2)_ | — |
-| Godot LUT GPU upload | `15 µs` | `15 µs` | _TBD (Stage B R2)_ | _TBD (Stage B R2)_ | — |
-| 10-year Golden Checksum (`new_phase0_demo`) | `56 ns/day` | — | _TBD (Stage B R2)_ | — | `98e40dd32ebafd9f` |
+_In progress — pending Stage C asset generation, `StyleBoxTexture` theme wiring, and 1080p/1440p Vulkan critic loop._

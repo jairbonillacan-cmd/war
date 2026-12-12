@@ -99,6 +99,14 @@ fn compiled_mexico_cached() -> &'static MapStaticData {
     )
 }
 
+fn compiled_mexico_with_world_cached() -> &'static MapStaticData {
+    static MEXICO_WORLD: OnceLock<MapStaticData> = OnceLock::new();
+    MEXICO_WORLD.get_or_init(|| match MapStaticData::load_mexico_compiled() {
+        Ok((_dir, m)) => m,
+        Err(err) => panic!("failed to load compiled Mexico+World for proptest: {err}"),
+    })
+}
+
 fn make_raster_map(width: u32, height: u32, loc_count: u16, ids: Vec<u16>) -> MapStaticData {
     let lc = usize::from(loc_count.max(1));
     MapStaticData {
@@ -242,6 +250,49 @@ proptest! {
         } else if let Some(LocationId(id)) = res {
             prop_assert!(id < mexico.location_count);
             prop_assert_ne!(id, u32::from(NO_LOCATION_ID));
+        }
+    }
+
+    #[test]
+    fn prop_pick_location_at_lon_lat_x100_wraps_cleanly_with_and_without_world_overlay(
+        lon in prop_oneof![
+            -18_000i32..=18_000,
+            -11_850i32..=-8_650,
+            -72_000i32..=72_000,
+            Just(i32::MIN),
+            Just(i32::MAX),
+            Just(-18_000),
+            Just(18_000),
+        ],
+        lat in prop_oneof![
+            -9_000i32..=9_000,
+            1_400i32..=3_300,
+            Just(i32::MIN),
+            Just(i32::MAX),
+            Just(-9_000),
+            Just(9_000),
+        ],
+    ) {
+        let mex_only = compiled_mexico_cached();
+        let full = compiled_mexico_with_world_cached();
+
+        let p_mex = mex_only.pick_location_at_lon_lat_x100(lon, lat);
+        let p_full = full.pick_location_at_lon_lat_x100(lon, lat);
+
+        if let Some(LocationId(id)) = p_mex {
+            prop_assert!(id < mex_only.location_count);
+            prop_assert_ne!(id, u32::from(NO_LOCATION_ID));
+            // Any Mexico hit without world_overlay must produce the exact same Mexico ID with world_overlay.
+            prop_assert_eq!(p_full, Some(LocationId(id)));
+        }
+        if let Some(LocationId(id)) = p_full {
+            prop_assert!((id as usize) < full.total_location_count());
+            prop_assert_ne!(id, u32::from(NO_LOCATION_ID));
+        }
+        // 360-degree periodicity holds for both maps whenever lon + 36_000 does not overflow i32.
+        if let Some(wrapped_lon) = lon.checked_add(36_000) {
+            prop_assert_eq!(p_mex, mex_only.pick_location_at_lon_lat_x100(wrapped_lon, lat));
+            prop_assert_eq!(p_full, full.pick_location_at_lon_lat_x100(wrapped_lon, lat));
         }
     }
 }

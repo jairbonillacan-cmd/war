@@ -3,14 +3,14 @@
 pub use crate::map_views::{build_map_labels, build_selected_location_view};
 
 use crate::WorldState;
-use kuro_data::DataCatalog;
-use kuro_map::MapStaticData;
+use kuro_data::{DataCatalog, ScenarioFactionDef};
+use kuro_map::{MapStaticData, BIT_IMPASSABLE};
 use kuro_types::{LocationId, MapMode, NationId, TerrainId};
 
 /// Neutral muted slate used for foreign nations in Map Mode 3 (Supply) so Mexico's active supply pops.
 const FOREIGN_SUPPLY_SLATE_RGB: [u8; 3] = [66, 78, 94];
 
-/// Muted polar ice tint used for Antarctica (`terrain_id == 6`) in Map Mode 2 (Terrain).
+/// Muted polar ice tint used for foreign impassable polar nations (e.g. Antarctica) in Map Mode 2 (Terrain).
 const ANTARCTICA_TERRAIN_ICE_RGB: [u8; 3] = [204, 214, 224];
 
 /// Builds the unified 3-row RGBA8 `Color LUT` (`total_n x 3`) following Imperator/Intel indirection (ADR-004):
@@ -34,25 +34,45 @@ pub fn build_color_lut_rgba8(
         .as_ref()
         .map_or(&[][..], |ov| ov.countries.as_slice());
     let total_n = mex_n.saturating_add(countries.len());
-    let mut lut = vec![0u8; total_n * 3 * 4];
+    let row_bytes = total_n * 4;
+    let mut lut = vec![0u8; row_bytes * 3];
+    let (row0, rest) = lut.split_at_mut(row_bytes);
+    let (row1, row2) = rest.split_at_mut(row_bytes);
+    let r0_px = row0.as_chunks_mut::<4>().0;
+    let r1_px = row1.as_chunks_mut::<4>().0;
+    let r2_px = row2.as_chunks_mut::<4>().0;
+
     let selected_state =
         selected_loc.and_then(|loc| world.locations.state_id.get(loc.0 as usize).copied());
+    let factions: &[ScenarioFactionDef] = catalog
+        .scenarios
+        .first()
+        .map_or(&[][..], |s| s.factions.as_slice());
+    let node_flags = map.graph.node_flags.as_slice();
+    let loc_owner = world.locations.owner.as_slice();
+    let loc_controller = world.locations.controller.as_slice();
+    let loc_state = world.locations.state_id.as_slice();
+    let loc_supply = world.locations.supply_bp.as_slice();
+    let loc_terrain = map.loc_terrain.as_slice();
 
     for i in 0..mex_n {
         let loc_id = LocationId(i as u32);
-        let impassable = map.graph.is_node_impassable(loc_id);
-        let owner = world.locations.owner[i];
-        let controller = world.locations.controller[i];
-        let terrain = map.loc_terrain.get(i).copied().unwrap_or(TerrainId(0));
+        let impassable = node_flags
+            .get(i)
+            .is_some_and(|&flags| (flags & BIT_IMPASSABLE) != 0);
+        let owner = loc_owner[i];
+        let controller = loc_controller[i];
 
         let mut primary_rgb = match map_mode {
-            MapMode::Political => faction_color_rgb(catalog, owner),
-            MapMode::Terrain => terrain_color_rgb(terrain),
+            MapMode::Political => faction_color_from_slice(factions, owner),
+            MapMode::Terrain => {
+                terrain_color_rgb(loc_terrain.get(i).copied().unwrap_or(TerrainId(0)))
+            }
             MapMode::Supply => {
                 if impassable {
                     [72, 76, 86]
                 } else {
-                    supply_color_rgb(world.locations.supply_bp[i])
+                    supply_color_rgb(loc_supply[i])
                 }
             }
         };
@@ -68,103 +88,147 @@ pub fn build_color_lut_rgba8(
 
         let show_occupation = map_mode == MapMode::Political && !impassable && controller != owner;
         let ctrl_rgb = if show_occupation {
-            faction_color_rgb(catalog, controller)
+            faction_color_from_slice(factions, controller)
         } else {
             primary_rgb
         };
 
+        r0_px[i] = [primary_rgb[0], primary_rgb[1], primary_rgb[2], 255];
+        r1_px[i] = [
+            ctrl_rgb[0],
+            ctrl_rgb[1],
+            ctrl_rgb[2],
+            if show_occupation { 255 } else { 0 },
+        ];
+
         let is_selected = selected_loc == Some(loc_id);
         let is_hovered = hovered_loc == Some(loc_id);
-        let same_state = selected_state.is_some()
-            && !is_selected
-            && world.locations.state_id.get(i).copied() == selected_state;
-
-        write_lut_column(
-            &mut lut,
-            total_n,
-            i,
-            primary_rgb,
-            ctrl_rgb,
-            show_occupation,
-            is_selected,
-            is_hovered,
-            same_state,
-            impassable,
-        );
+        let same_state =
+            selected_state.is_some() && !is_selected && Some(loc_state[i]) == selected_state;
+        if is_selected || is_hovered || same_state || impassable {
+            r2_px[i] = [
+                if is_selected { 255 } else { 0 },
+                if is_hovered { 255 } else { 0 },
+                if same_state { 255 } else { 0 },
+                if impassable { 255 } else { 0 },
+            ];
+        }
     }
 
-    for (c_idx, country) in countries.iter().enumerate() {
-        let col = mex_n + c_idx;
-        let loc_id = LocationId(u32::from(country.id));
-        let is_impassable = country.terrain_id == 6;
+    if !countries.is_empty() {
+        let foreign_r0 = &mut r0_px[mex_n..total_n];
+        let foreign_r1 = &mut r1_px[mex_n..total_n];
+        let foreign_r2 = &mut r2_px[mex_n..total_n];
 
-        let primary_rgb = match map_mode {
-            MapMode::Political => country.color_rgb,
-            MapMode::Terrain => {
-                if is_impassable {
-                    ANTARCTICA_TERRAIN_ICE_RGB
-                } else {
-                    terrain_color_rgb(TerrainId(country.terrain_id))
+        match map_mode {
+            MapMode::Political => {
+                for (c_idx, country) in countries.iter().enumerate() {
+                    let rgb = country.color_rgb;
+                    foreign_r0[c_idx] = [rgb[0], rgb[1], rgb[2], 255];
+                    foreign_r1[c_idx] = [rgb[0], rgb[1], rgb[2], 0];
                 }
             }
-            MapMode::Supply => FOREIGN_SUPPLY_SLATE_RGB,
-        };
+            MapMode::Terrain => {
+                let impassable_mask = build_impassable_terrain_bitset(catalog);
+                for (c_idx, country) in countries.iter().enumerate() {
+                    let tid = country.terrain_id;
+                    let is_impassable =
+                        (impassable_mask[(tid >> 6) as usize] & (1u64 << (tid & 63))) != 0;
+                    let rgb = if is_impassable {
+                        ANTARCTICA_TERRAIN_ICE_RGB
+                    } else {
+                        terrain_color_rgb(TerrainId(tid))
+                    };
+                    foreign_r0[c_idx] = [rgb[0], rgb[1], rgb[2], 255];
+                    foreign_r1[c_idx] = [rgb[0], rgb[1], rgb[2], 0];
+                }
+            }
+            MapMode::Supply => {
+                let r0_val = [
+                    FOREIGN_SUPPLY_SLATE_RGB[0],
+                    FOREIGN_SUPPLY_SLATE_RGB[1],
+                    FOREIGN_SUPPLY_SLATE_RGB[2],
+                    255,
+                ];
+                let r1_val = [
+                    FOREIGN_SUPPLY_SLATE_RGB[0],
+                    FOREIGN_SUPPLY_SLATE_RGB[1],
+                    FOREIGN_SUPPLY_SLATE_RGB[2],
+                    0,
+                ];
+                foreign_r0.fill(r0_val);
+                foreign_r1.fill(r1_val);
+            }
+        }
 
-        write_lut_column(
-            &mut lut,
-            total_n,
-            col,
-            primary_rgb,
-            primary_rgb,
-            false,
-            selected_loc == Some(loc_id),
-            hovered_loc == Some(loc_id),
-            false,
-            is_impassable,
-        );
+        // Keep Row 2 A = 0 for foreign polar ice so Sierra Madre ridge hachures do not spiral into the South Pole.
+        if let Some(sel) = selected_loc {
+            if let Some(c_idx) = foreign_col_index(countries, mex_n, sel) {
+                foreign_r2[c_idx][0] = 255;
+            }
+        }
+        if let Some(hov) = hovered_loc {
+            if let Some(c_idx) = foreign_col_index(countries, mex_n, hov) {
+                foreign_r2[c_idx][1] = 255;
+            }
+        }
     }
 
     lut
 }
 
-#[allow(clippy::too_many_arguments)]
 #[inline]
-fn write_lut_column(
-    lut: &mut [u8],
-    total_n: usize,
-    col: usize,
-    row0_rgb: [u8; 3],
-    row1_rgb: [u8; 3],
-    row1_occupied: bool,
-    is_selected: bool,
-    is_hovered: bool,
-    same_state: bool,
-    impassable: bool,
-) {
-    let p0 = col * 4;
-    lut[p0] = row0_rgb[0];
-    lut[p0 + 1] = row0_rgb[1];
-    lut[p0 + 2] = row0_rgb[2];
-    lut[p0 + 3] = 255;
-
-    let p1 = (total_n + col) * 4;
-    lut[p1] = row1_rgb[0];
-    lut[p1 + 1] = row1_rgb[1];
-    lut[p1 + 2] = row1_rgb[2];
-    lut[p1 + 3] = if row1_occupied { 255 } else { 0 };
-
-    let p2 = (2 * total_n + col) * 4;
-    lut[p2] = if is_selected { 255 } else { 0 };
-    lut[p2 + 1] = if is_hovered { 255 } else { 0 };
-    lut[p2 + 2] = if same_state { 255 } else { 0 };
-    lut[p2 + 3] = if impassable { 255 } else { 0 };
+fn foreign_col_index(
+    countries: &[kuro_map::WorldCountryMeta],
+    mex_n: usize,
+    loc: LocationId,
+) -> Option<usize> {
+    let raw = loc.0 as usize;
+    if let Some(rel) = raw.checked_sub(mex_n) {
+        if let Some(c) = countries.get(rel) {
+            if u32::from(c.id) == loc.0 {
+                return Some(rel);
+            }
+        }
+    }
+    countries.iter().position(|c| u32::from(c.id) == loc.0)
 }
 
-pub fn faction_color_rgb(catalog: &DataCatalog, nation: NationId) -> [u8; 3] {
-    if let Some(scen) = catalog.scenarios.first() {
-        if let Some(f) = scen.factions.iter().find(|f| f.nation_id == nation) {
-            return f.color_rgb;
+#[inline]
+fn build_impassable_terrain_bitset(catalog: &DataCatalog) -> [u64; 4] {
+    let mut mask = [0u64; 4];
+    for t in &catalog.terrains {
+        if t.impassable {
+            let id = t.id.0;
+            mask[(id >> 6) as usize] |= 1u64 << (id & 63);
         }
+    }
+    mask
+}
+
+#[inline]
+fn find_faction(catalog: &DataCatalog, nation: NationId) -> Option<&ScenarioFactionDef> {
+    let factions = catalog.scenarios.first()?.factions.as_slice();
+    find_faction_in_slice(factions, nation)
+}
+
+#[inline]
+fn find_faction_in_slice(
+    factions: &[ScenarioFactionDef],
+    nation: NationId,
+) -> Option<&ScenarioFactionDef> {
+    if let Some(f) = factions.get(nation.0 as usize) {
+        if f.nation_id == nation {
+            return Some(f);
+        }
+    }
+    factions.iter().find(|f| f.nation_id == nation)
+}
+
+#[inline]
+fn faction_color_from_slice(factions: &[ScenarioFactionDef], nation: NationId) -> [u8; 3] {
+    if let Some(f) = find_faction_in_slice(factions, nation) {
+        return f.color_rgb;
     }
     match nation.0 % 8 {
         0 => [186, 74, 62],  // Northeast
@@ -178,20 +242,24 @@ pub fn faction_color_rgb(catalog: &DataCatalog, nation: NationId) -> [u8; 3] {
     }
 }
 
+pub fn faction_color_rgb(catalog: &DataCatalog, nation: NationId) -> [u8; 3] {
+    let factions = catalog
+        .scenarios
+        .first()
+        .map_or(&[][..], |s| s.factions.as_slice());
+    faction_color_from_slice(factions, nation)
+}
+
 pub(crate) fn faction_key(catalog: &DataCatalog, nation: NationId) -> String {
-    if let Some(scen) = catalog.scenarios.first() {
-        if let Some(f) = scen.factions.iter().find(|f| f.nation_id == nation) {
-            return f.key.clone();
-        }
+    if let Some(f) = find_faction(catalog, nation) {
+        return f.key.clone();
     }
     format!("bloc_{}", nation.0)
 }
 
 pub(crate) fn faction_trait_key(catalog: &DataCatalog, nation: NationId) -> String {
-    if let Some(scen) = catalog.scenarios.first() {
-        if let Some(f) = scen.factions.iter().find(|f| f.nation_id == nation) {
-            return f.trait_key.clone();
-        }
+    if let Some(f) = find_faction(catalog, nation) {
+        return f.trait_key.clone();
     }
     format!("trait_{}", nation.0)
 }

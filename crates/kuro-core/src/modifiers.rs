@@ -25,17 +25,26 @@ pub struct ModifierCacheView<'a> {
 /// Recomputes only dirty `NationModifiers` and `StateModifiers`.
 /// Returns total entries recomputed (`0` on clean ticks).
 pub fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) -> usize {
+    let mut dirty_states = Vec::new();
+    let mut results = Vec::new();
+    flush_dirty_modifiers_with_scratch(view, &mut dirty_states, &mut results)
+}
+
+/// Scratch-backed lazy modifier cache flush (zero per-tick heap allocations once warmed).
+pub(crate) fn flush_dirty_modifiers_with_scratch(
+    view: &mut ModifierCacheView<'_>,
+    dirty_states: &mut Vec<usize>,
+    results: &mut Vec<(usize, u16, i64, i64, i64)>,
+) -> usize {
     let mut recomputed: usize = 0;
     let nation_count = view.nation_mods.dirty.len();
     let any_nation_dirty = view.nation_mods.dirty.iter().any(|&d| d);
 
     if any_nation_dirty {
-        let mut dirty_nations = vec![false; nation_count];
         for n in 0..nation_count {
             if !view.nation_mods.dirty[n] {
                 continue;
             }
-            dirty_nations[n] = true;
             recomputed += 1;
 
             // Stability in [0, 10_000] scales tax/industry efficiency cleanly in [7_500, 12_500] bp.
@@ -53,32 +62,23 @@ pub fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) -> usize {
             view.nation_mods.tax_efficiency_bp[n] = tax_eff.to_bp() as u16;
             view.nation_mods.industry_efficiency_bp[n] = ind_eff.to_bp() as u16;
             view.nation_mods.manpower_recovery_bp[n] = mp_eff.to_bp() as u16;
-            view.nation_mods.dirty[n] = false;
         }
 
-        // Propagate dirty nation modifiers down to owned states.
+        // Propagate dirty nation modifiers down to owned states before clearing nation dirty bits.
         for (s, owner) in view.state_owner.iter().enumerate() {
             let n = owner.0 as usize;
-            if n < dirty_nations.len() && dirty_nations[n] {
+            if n < nation_count && view.nation_mods.dirty[n] {
                 view.state_mods.dirty[s] = true;
             }
         }
+        view.nation_mods.dirty.fill(false);
     }
 
-    if !view.state_mods.dirty.iter().any(|&d| d) {
+    let dirty_count = view.state_mods.dirty.iter().filter(|&&d| d).count();
+    if dirty_count == 0 {
         return recomputed;
     }
-
-    // Gather dirty state indices in strictly ascending deterministic order.
-    let dirty_states: Vec<usize> = view
-        .state_mods
-        .dirty
-        .iter()
-        .enumerate()
-        .filter_map(|(idx, &is_dirty)| if is_dirty { Some(idx) } else { None })
-        .collect();
-
-    recomputed += dirty_states.len();
+    recomputed += dirty_count;
 
     let state_owner = view.state_owner;
     let state_population = view.state_population;
@@ -128,14 +128,38 @@ pub fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) -> usize {
         )
     };
 
-    // Gather-Compute-Scatter: parallel compute only above PAR_THRESHOLD, deterministic ordered scatter.
-    let results: Vec<(usize, u16, i64, i64, i64)> = if dirty_states.len() >= PAR_THRESHOLD {
-        dirty_states.par_iter().map(|&s| compute_state(s)).collect()
-    } else {
-        dirty_states.iter().map(|&s| compute_state(s)).collect()
-    };
+    // Fast zero-allocation sequential path below PAR_THRESHOLD.
+    if dirty_count < PAR_THRESHOLD {
+        for s in 0..view.state_mods.dirty.len() {
+            if !view.state_mods.dirty[s] {
+                continue;
+            }
+            let (_, eff_bp, tax, material, manpower) = compute_state(s);
+            view.state_mods.effective_output_bp[s] = eff_bp;
+            view.state_mods.monthly_tax_income[s] = tax;
+            view.state_mods.monthly_material_output[s] = material;
+            view.state_mods.monthly_manpower_gain[s] = manpower;
+            view.state_mods.dirty[s] = false;
+        }
+        return recomputed;
+    }
 
-    for (s, eff_bp, tax, material, manpower) in results {
+    // Gather-Compute-Scatter above PAR_THRESHOLD reusing caller scratch buffers.
+    dirty_states.clear();
+    dirty_states.extend(
+        view.state_mods
+            .dirty
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, &is_dirty)| is_dirty.then_some(idx)),
+    );
+
+    dirty_states
+        .par_iter()
+        .map(|&s| compute_state(s))
+        .collect_into_vec(results);
+
+    for &(s, eff_bp, tax, material, manpower) in results.iter() {
         view.state_mods.effective_output_bp[s] = eff_bp;
         view.state_mods.monthly_tax_income[s] = tax;
         view.state_mods.monthly_material_output[s] = material;

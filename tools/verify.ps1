@@ -23,7 +23,7 @@ try {
     $meta = $metaJson | ConvertFrom-Json
 
     $violations = New-Object System.Collections.Generic.List[string]
-    $simCrates = @("kuro-types", "kuro-map", "kuro-data", "kuro-core", "kuro-ai", "kuro-script", "kuro-runtime")
+    $simCrates = @("kuro-types", "kuro-map", "kuro-data", "kuro-core", "kuro-ai", "kuro-script", "kuro-save", "kuro-runtime")
     $dagAllowlist = @{
         "kuro-types"    = @()
         "kuro-map"      = @("kuro-types")
@@ -137,8 +137,13 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $RepoRoot "target" }
     $headlessRelease = Join-Path $targetDir "release\kuro-headless.exe"
-    & $headlessRelease --world-size mvp --days 3650
+    $mvpOut = & $headlessRelease --world-size mvp --days 3650
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Write-Host "  $mvpOut"
+    if ($mvpOut -notmatch 'checksum=98e40dd32ebafd9f') {
+        Write-Error "GOLDEN CHECKSUM MISMATCH for mvp 3650d (expected checksum=98e40dd32ebafd9f): $mvpOut"
+        exit 1
+    }
     & $headlessRelease --world-size mexico --days 365 --active
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -194,6 +199,10 @@ try {
             exit 1
         }
         $p99 = [int64]$Matches[1]
+        if ($spec.Module -eq "lut" -and $bOut -notmatch 'locs=280') {
+            Write-Error "LUT BENCH GATE FAILED: expected unified 280-entry world overlay LUT (locs=280): $bOut"
+            exit 1
+        }
         if ($p99 -gt $spec.MaxP99Ns) {
             Write-Error "PERF GATE FAILED for $($spec.Module): p99_ns=$p99 exceeds limit $($spec.MaxP99Ns) ns"
             exit 1
@@ -214,6 +223,15 @@ try {
         }
         if (-not (Test-Path $dllPath)) {
             Write-Error "GDExtension DLL missing at '$dllPath' (run tools/dev-build.ps1 first)"
+            exit 1
+        }
+        $dllMtime = (Get-Item $dllPath).LastWriteTimeUtc
+        $rustSources = @(Get-Item (Join-Path $RepoRoot "Cargo.toml")) +
+            @(Get-ChildItem -Path (Join-Path $RepoRoot "crates") -Recurse -File | Where-Object { $_.Extension -eq ".rs" -or $_.Name -eq "Cargo.toml" })
+        $newestSrc = $rustSources | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+        if ($newestSrc -and $dllMtime -lt $newestSrc.LastWriteTimeUtc) {
+            $relSrc = $newestSrc.FullName.Replace($RepoRoot + '\', '')
+            Write-Error "Stale GDExtension DLL '$dllPath' ($dllMtime) is older than '$relSrc' ($($newestSrc.LastWriteTimeUtc)) — run tools/dev-build.ps1 first"
             exit 1
         }
 

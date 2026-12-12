@@ -1,20 +1,30 @@
 extends Node3D
 
-## Stage A Focus-Centered Tangent-Plane 3D Globe <-> Flat Map Renderer (ADR-004).
-## Owns the 256x128 displaced Earth mesh, dual-resolution World (4096x2048) + Mexico (1024x664)
-## textures, unified 280-entry Color LUT, all-zoom picking bridge, and 3-tier Label3D cache.
+## Stage B Hardened Focus-Centered Tangent-Plane 3D Globe <-> Flat Map Renderer (ADR-004).
+## Owns the 256x128 Earth mesh, dual-resolution World (4096x2048) + Mexico (1024x664) textures,
+## unified 280-entry Color LUT, all-zoom picking bridge, and dirty-gated 3-tier Label3D cache.
 
 const GlobeProj = preload("res://scripts/map/globe_projection.gd")
 
 const GLOBE_RADIUS: float = GlobeProj.GLOBE_RADIUS
-const HEIGHT_SCALE: float = 0.14
+const HEIGHT_SCALE: float = 0.0
 const LABEL_SURFACE_CLEARANCE: float = 0.08
-const EARTH_CUSTOM_AABB: AABB = AABB(Vector3(-30.0, -45.0, -30.0), Vector3(60.0, 50.0, 60.0))
+const EARTH_CUSTOM_AABB: AABB = AABB(Vector3(-65.0, -45.0, -60.0), Vector3(130.0, 50.0, 120.0))
+
+# State-area Tier-2 font sizing so compact central Mexican states never collide or overflow (G-B5).
+const TIER2_STATE_FONT_SIZES: Dictionary = {
+	"state_cdmx": 21, "state_tlaxcala": 21, "state_morelos": 22, "state_aguascalientes": 22,
+	"state_colima": 23, "state_queretaro": 23, "state_edomex": 24, "state_guanajuato": 25,
+	"state_hidalgo": 25, "state_nayarit": 26, "state_tabasco": 26,
+	"state_chihuahua": 34, "state_sonora": 34, "state_coahuila": 33, "state_durango": 32,
+	"state_oaxaca": 32, "state_jalisco": 32, "state_veracruz": 31, "state_chiapas": 31,
+	"state_guerrero": 31, "state_tamaulipas": 31, "state_michoacan": 30, "state_nuevo_leon": 30,
+	"state_slp": 30, "state_zacatecas": 30, "state_bc": 30, "state_bcs": 30, "state_sinaloa": 30,
+}
 
 var _mesh_instance: MeshInstance3D = null
 var _shader_mat: ShaderMaterial = null
 var _labels_root: Node3D = null
-
 var _height_floats: PackedFloat32Array = PackedFloat32Array()
 var _height_w: int = 0
 var _height_h: int = 0
@@ -30,11 +40,14 @@ var _focus_lon_deg: float = -102.0
 var _focus_lat_deg: float = 23.5
 var _altitude: float = 9.5
 var _globe_factor: float = 0.0
+var _cam_pos: Vector3 = Vector3(0.0, 9.5, 3.0)
+var _view_initialized: bool = false
 
 var _lut_image: Image = null
 var _lut_tex: ImageTexture = null
 var _last_lut_upload_us: int = 0
 var _label_rebuild_count: int = 0
+var _label_transform_update_count: int = 0
 var _last_labels_version: int = -1
 
 var _label_nodes: Array[Label3D] = []
@@ -46,18 +59,16 @@ var _label_base_heights: PackedFloat32Array = PackedFloat32Array()
 
 func _ready() -> void:
 	_read_map_bounds()
+	_cam_pos = GlobeProj.camera_pose_for_altitude(_altitude).origin
 	_build_map_mesh()
 	_labels_root = Node3D.new()
 	_labels_root.name = "CachedMapLabels"
-	_labels_root.position = Vector3.ZERO
 	add_child(_labels_root)
-
 	_load_static_map_textures()
 
 	UiStore.lut_updated.connect(_on_lut_updated)
 	UiStore.labels_updated.connect(_on_labels_updated)
 	UiStore.language_changed.connect(_on_language_changed)
-
 	if not UiStore.map_lut_cache.is_empty():
 		var count: int = int(UiStore.top_bar_cache.get("location_count", UiStore.map_lut_cache.size() / 12))
 		_on_lut_updated(UiStore.map_lut_cache, count, UiStore.last_lut_version)
@@ -79,16 +90,14 @@ func _build_map_mesh() -> void:
 
 	_shader_mat = ShaderMaterial.new()
 	_shader_mat.shader = load("res://shaders/map_surface.gdshader")
-	_shader_mat.set_shader_parameter("globe_radius", GLOBE_RADIUS)
-	_shader_mat.set_shader_parameter("height_scale", HEIGHT_SCALE)
-	_shader_mat.set_shader_parameter("focus_lon_deg", _focus_lon_deg)
-	_shader_mat.set_shader_parameter("focus_lat_deg", _focus_lat_deg)
-	_shader_mat.set_shader_parameter("globe_factor", _globe_factor)
-	_shader_mat.set_shader_parameter("mexico_lon_min", _mex_lon_min)
-	_shader_mat.set_shader_parameter("mexico_lon_max", _mex_lon_max)
-	_shader_mat.set_shader_parameter("mexico_lat_min", _mex_lat_min)
-	_shader_mat.set_shader_parameter("mexico_lat_max", _mex_lat_max)
-	_shader_mat.set_shader_parameter("has_world_layer", false)
+	for kv in [
+		["globe_radius", GLOBE_RADIUS], ["height_scale", HEIGHT_SCALE],
+		["focus_lon_deg", _focus_lon_deg], ["focus_lat_deg", _focus_lat_deg],
+		["globe_factor", _globe_factor], ["has_world_layer", false],
+		["mexico_lon_min", _mex_lon_min], ["mexico_lon_max", _mex_lon_max],
+		["mexico_lat_min", _mex_lat_min], ["mexico_lat_max", _mex_lat_max],
+	]:
+		_shader_mat.set_shader_parameter(kv[0], kv[1])
 
 	_mesh_instance = MeshInstance3D.new()
 	_mesh_instance.name = "EarthMapMesh"
@@ -98,8 +107,7 @@ func _build_map_mesh() -> void:
 	add_child(_mesh_instance)
 
 func _resolve_dir(reported_key: String, sentinel_file: String, rel_subpath: String) -> String:
-	var info := UiStore.get_map_info()
-	var reported := str(info.get(reported_key, ""))
+	var reported := str(UiStore.get_map_info().get(reported_key, ""))
 	if not reported.is_empty() and FileAccess.file_exists(reported.path_join(sentinel_file)):
 		return reported
 	var proj_root := ProjectSettings.globalize_path("res://")
@@ -108,7 +116,7 @@ func _resolve_dir(reported_key: String, sentinel_file: String, rel_subpath: Stri
 			return cand
 	return ""
 
-## Loads 16-bit heightmap.r16 (preferred, ADR-004 / R-11) or falls back to heightmap.png.
+## Loads 16-bit heightmap.r16 (preferred, ADR-004 / R-11) for zero-banding fragment hillshade.
 func load_heightmap_from_dir(map_dir: String, expected_w: int = 1024, expected_h: int = 664) -> Image:
 	var r16_path := map_dir.path_join("heightmap.r16")
 	if FileAccess.file_exists(r16_path) and expected_w > 0 and expected_h > 0:
@@ -182,11 +190,22 @@ func _on_lut_updated(lut_bytes: PackedByteArray, location_count: int, _lut_versi
 		_lut_tex.update(_lut_image)
 	_last_lut_upload_us = Time.get_ticks_usec() - t0
 
-func set_camera_view(focus_lon_deg: float, focus_lat_deg: float, altitude: float, globe_factor: float) -> void:
-	_focus_lon_deg = GlobeProj.wrap_lon_deg(focus_lon_deg)
-	_focus_lat_deg = clampf(focus_lat_deg, -85.0, 85.0)
+func set_camera_view(focus_lon_deg: float, focus_lat_deg: float, altitude: float, globe_factor: float, cam_pos: Vector3 = Vector3(NAN, NAN, NAN)) -> void:
+	var next_lon := GlobeProj.wrap_lon_deg(focus_lon_deg)
+	var next_lat := clampf(focus_lat_deg, -85.0, 85.0)
+	var next_gf := clampf(globe_factor, 0.0, 1.0)
+	var next_cam := GlobeProj.camera_pose_for_altitude(altitude).origin if is_nan(cam_pos.x) else cam_pos
+	if _view_initialized and absf(GlobeProj.wrap_lon_deg(next_lon - _focus_lon_deg)) <= 1e-5 \
+			and absf(next_lat - _focus_lat_deg) <= 1e-5 and absf(altitude - _altitude) <= 1e-5 \
+			and absf(next_gf - _globe_factor) <= 1e-5 and next_cam.distance_squared_to(_cam_pos) <= 1e-10:
+		return
+
+	_view_initialized = true
+	_focus_lon_deg = next_lon
+	_focus_lat_deg = next_lat
 	_altitude = altitude
-	_globe_factor = clampf(globe_factor, 0.0, 1.0)
+	_globe_factor = next_gf
+	_cam_pos = next_cam
 	if _shader_mat != null:
 		_shader_mat.set_shader_parameter("focus_lon_deg", _focus_lon_deg)
 		_shader_mat.set_shader_parameter("focus_lat_deg", _focus_lat_deg)
@@ -196,11 +215,11 @@ func set_camera_view(focus_lon_deg: float, focus_lat_deg: float, altitude: float
 func set_zoom_progress(progress: float) -> void:
 	set_camera_view(_focus_lon_deg, _focus_lat_deg, lerpf(4.0, 38.0, clampf(progress, 0.0, 1.0)), progress)
 
-func get_last_lut_upload_us() -> int:
-	return _last_lut_upload_us
-
-func get_label_rebuild_count() -> int:
-	return _label_rebuild_count
+func get_last_lut_upload_us() -> int: return _last_lut_upload_us
+func get_label_rebuild_count() -> int: return _label_rebuild_count
+func get_label_transform_update_count() -> int: return _label_transform_update_count
+func is_heightmap_16bit() -> bool: return _heightmap_is_16bit
+func is_world_layer_loaded() -> bool: return _world_layer_loaded
 
 func get_label_tier_count(tier: int) -> int:
 	var count := 0
@@ -208,12 +227,6 @@ func get_label_tier_count(tier: int) -> int:
 		if t == tier:
 			count += 1
 	return count
-
-func is_heightmap_16bit() -> bool:
-	return _heightmap_is_16bit
-
-func is_world_layer_loaded() -> bool:
-	return _world_layer_loaded
 
 func lon_lat_to_mexico_uv(lon_deg: float, lat_deg: float) -> Vector2:
 	var lon_w := GlobeProj.wrap_lon_deg(lon_deg)
@@ -226,9 +239,7 @@ func mexico_uv_to_lon_lat(u: float, v: float) -> Vector2:
 	return Vector2(lerpf(_mex_lon_min, _mex_lon_max, u), lerpf(_mex_lat_max, _mex_lat_min, v))
 
 func sample_height_norm_at_uv(u: float, v: float) -> float:
-	if _height_floats.is_empty() or _height_w <= 1 or _height_h <= 1:
-		return 0.0
-	if u < 0.0 or u > 1.0 or v < 0.0 or v > 1.0:
+	if _height_floats.is_empty() or _height_w <= 1 or _height_h <= 1 or u < 0.0 or u > 1.0 or v < 0.0 or v > 1.0:
 		return 0.0
 	var fx := clampf(u * float(_height_w) - 0.5, 0.0, float(_height_w - 1))
 	var fy := clampf(v * float(_height_h) - 0.5, 0.0, float(_height_h - 1))
@@ -236,38 +247,26 @@ func sample_height_norm_at_uv(u: float, v: float) -> float:
 	var y0 := int(floor(fy))
 	var x1 := mini(x0 + 1, _height_w - 1)
 	var y1 := mini(y0 + 1, _height_h - 1)
-	var tx := fx - float(x0)
-	var ty := fy - float(y0)
 	var row0 := y0 * _height_w
 	var row1 := y1 * _height_w
-	var h0 := _height_floats[row0 + x0] + (_height_floats[row0 + x1] - _height_floats[row0 + x0]) * tx
-	var h1 := _height_floats[row1 + x0] + (_height_floats[row1 + x1] - _height_floats[row1 + x0]) * tx
-	return h0 + (h1 - h0) * ty
+	var h0 := lerpf(_height_floats[row0 + x0], _height_floats[row0 + x1], fx - float(x0))
+	var h1 := lerpf(_height_floats[row1 + x0], _height_floats[row1 + x1], fx - float(x0))
+	return lerpf(h0, h1, fy - float(y0))
 
 func sample_height_norm_at_lon_lat(lon_deg: float, lat_deg: float) -> float:
 	var uv := lon_lat_to_mexico_uv(lon_deg, lat_deg)
-	if uv.x < 0.0 or uv.x > 1.0 or uv.y < 0.0 or uv.y > 1.0:
-		return 0.0
 	return sample_height_norm_at_uv(uv.x, uv.y)
 
 func sample_height_world_at_lon_lat(lon_deg: float, lat_deg: float) -> float:
 	return sample_height_norm_at_lon_lat(lon_deg, lat_deg) * HEIGHT_SCALE * (1.0 - 0.85 * _globe_factor)
 
-func geo_to_surface_point_at(
-	lon_deg: float,
-	lat_deg: float,
-	focus_lon_deg: float,
-	focus_lat_deg: float,
-	globe_factor: float,
-	include_height: bool = true
-) -> Vector3:
+func geo_to_surface_point_at(lon_deg: float, lat_deg: float, focus_lon_deg: float, focus_lat_deg: float, globe_factor: float, include_height: bool = true) -> Vector3:
 	var res := GlobeProj.geo_to_base_point_and_normal(lon_deg, lat_deg, focus_lon_deg, focus_lat_deg, globe_factor)
 	var p_base: Vector3 = res[0]
-	if not include_height:
+	if not include_height or HEIGHT_SCALE < 0.0001:
 		return p_base
-	var n_base: Vector3 = res[1]
 	var disp := sample_height_norm_at_lon_lat(lon_deg, lat_deg) * HEIGHT_SCALE * (1.0 - 0.85 * globe_factor)
-	return p_base + n_base * disp
+	return p_base + (res[1] as Vector3) * disp
 
 func geo_to_surface_point(lon_deg: float, lat_deg: float, include_height: bool = true) -> Vector3:
 	return geo_to_surface_point_at(lon_deg, lat_deg, _focus_lon_deg, _focus_lat_deg, _globe_factor, include_height)
@@ -276,18 +275,12 @@ func geo_to_surface_point(lon_deg: float, lat_deg: float, include_height: bool =
 func pick_world_ray_to_lon_lat(ray_origin: Vector3, ray_dir: Vector3) -> Vector2:
 	return pick_ray_at_view(ray_origin, ray_dir, _focus_lon_deg, _focus_lat_deg, _globe_factor)
 
-func pick_ray_at_view(
-	ray_origin: Vector3,
-	ray_dir: Vector3,
-	focus_lon_deg: float,
-	focus_lat_deg: float,
-	globe_factor: float
-) -> Vector2:
+func pick_ray_at_view(ray_origin: Vector3, ray_dir: Vector3, focus_lon_deg: float, focus_lat_deg: float, globe_factor: float) -> Vector2:
 	var dir := ray_dir.normalized()
 	if globe_factor >= 0.99:
 		return GlobeProj.pick_sphere_ray(ray_origin, dir, focus_lon_deg, focus_lat_deg)
 	if globe_factor <= 0.01:
-		var sampler := Callable(self, "sample_height_norm_at_lon_lat") if not _height_floats.is_empty() else Callable()
+		var sampler := Callable(self, "sample_height_norm_at_lon_lat") if (HEIGHT_SCALE >= 0.01 and not _height_floats.is_empty()) else Callable()
 		return GlobeProj.pick_flat_ray(ray_origin, dir, focus_lon_deg, focus_lat_deg, HEIGHT_SCALE, sampler)
 	return GlobeProj.pick_transition_ray(ray_origin, dir, focus_lon_deg, focus_lat_deg, globe_factor)
 
@@ -300,12 +293,9 @@ func _on_language_changed(_lang: String) -> void:
 
 ## Victoria 3 DD #76 guardrail: rebuild Label3D nodes ONLY when labels_version changes.
 func _on_labels_updated(labels: Array, labels_version: int) -> void:
-	if _labels_root == null:
-		return
-	if labels_version == _last_labels_version and not _label_nodes.is_empty():
+	if _labels_root == null or (labels_version == _last_labels_version and not _label_nodes.is_empty()):
 		return
 	_last_labels_version = labels_version
-
 	for child in _labels_root.get_children():
 		child.queue_free()
 	_label_nodes.clear()
@@ -314,8 +304,6 @@ func _on_labels_updated(labels: Array, labels_version: int) -> void:
 	_label_lats.clear()
 	_label_tiers.clear()
 	_label_base_heights.clear()
-
-	_labels_root.position = Vector3.ZERO
 	_label_rebuild_count += 1
 
 	for item in labels:
@@ -324,15 +312,8 @@ func _on_labels_updated(labels: Array, labels_version: int) -> void:
 		var text_key: String = str(item.get("text_key", ""))
 		var loc_count: int = int(item.get("location_count", 1))
 		var tier: int = int(item.get("tier", 1))
-		var lon_deg: float
-		var lat_deg: float
-		if item.has("lon") and item.has("lat"):
-			lon_deg = float(item.get("lon", -102.0))
-			lat_deg = float(item.get("lat", 23.5))
-		else:
-			var fallback_geo := mexico_uv_to_lon_lat(float(item.get("u", 0.5)), float(item.get("v", 0.5)))
-			lon_deg = fallback_geo.x
-			lat_deg = fallback_geo.y
+		var geo := Vector2(float(item.get("lon", -102.0)), float(item.get("lat", 23.5))) if (item.has("lon") and item.has("lat")) \
+			else mexico_uv_to_lon_lat(float(item.get("u", 0.5)), float(item.get("v", 0.5)))
 
 		var lbl := Label3D.new()
 		lbl.text = UiStore.tr_key(text_key).to_upper()
@@ -341,9 +322,10 @@ func _on_labels_updated(labels: Array, labels_version: int) -> void:
 			lbl.font_size = clampi(32 + mini(loc_count, 10), 34, 44)
 			lbl.outline_size = 9
 		elif tier == 2:
-			lbl.pixel_size = 0.00145
-			lbl.font_size = 30
-			lbl.outline_size = 6
+			lbl.pixel_size = 0.00110
+			var sz: int = int(TIER2_STATE_FONT_SIZES.get(text_key, clampi(25 + loc_count * 2, 23, 33)))
+			lbl.font_size = sz
+			lbl.outline_size = 5 if sz <= 25 else 6
 		else:
 			lbl.pixel_size = 0.0046
 			lbl.font_size = clampi(28 + loc_count, 30, 42)
@@ -355,26 +337,27 @@ func _on_labels_updated(labels: Array, labels_version: int) -> void:
 		_labels_root.add_child(lbl)
 		_label_nodes.append(lbl)
 		_label_keys.append(text_key)
-		_label_lons.append(lon_deg)
-		_label_lats.append(lat_deg)
+		_label_lons.append(geo.x)
+		_label_lats.append(geo.y)
 		_label_tiers.append(tier)
-		_label_base_heights.append(sample_height_norm_at_lon_lat(lon_deg, lat_deg))
+		_label_base_heights.append(sample_height_norm_at_lon_lat(geo.x, geo.y))
 
 	_update_label_transforms()
 
 func _update_label_transforms() -> void:
 	if _label_nodes.is_empty():
 		return
+	_label_transform_update_count += 1
 	var fl := deg_to_rad(_focus_lat_deg)
 	var sl := sin(fl)
-	var cl := maxf(cos(fl), 0.05)
+	var cl := cos(fl)
 	var relief := HEIGHT_SCALE * (1.0 - 0.85 * _globe_factor)
 	var clearance := LABEL_SURFACE_CLEARANCE * clampf(_altitude / 12.0, 0.22, 2.4)
 
-	var t0_alt_alpha := smoothstep(14.0, 20.0, _altitude)
+	# G-B4: Tier-0 fades in smoothly between alt 10.5..14.5 so Mexico (9.2) stays clean & USA (15.0) is 100% crisp.
+	var t0_alt_alpha := smoothstep(10.5, 14.5, _altitude)
 	var t1_alt_alpha := smoothstep(3.2, 5.2, _altitude) * (1.0 - smoothstep(13.5, 18.0, _altitude))
 	var t2_alt_alpha := 1.0 - smoothstep(3.0, 5.8, _altitude)
-
 	var t0_scale := clampf(_altitude / 32.0, 0.72, 1.32)
 	var t1_scale := clampf(_altitude / 9.2, 0.65, 1.25)
 	var t2_scale := clampf(_altitude / 2.2, 0.55, 1.35)
@@ -390,25 +373,21 @@ func _update_label_transforms() -> void:
 		var res := GlobeProj.geo_to_base_point_and_normal(_label_lons[i], _label_lats[i], _focus_lon_deg, _focus_lat_deg, _globe_factor)
 		var p_base: Vector3 = res[0]
 		var n_base: Vector3 = res[1]
-		var n_sphere: Vector3 = res[2]
-		if n_sphere.y < 0.20:
+		# G-B3: exact dynamic camera-relative horizon culling (view_dot == 0 at exact planet limb).
+		var to_cam := _cam_pos - p_base
+		var view_dot := n_base.dot(to_cam.normalized()) if to_cam.length_squared() > 1e-8 else 1.0
+		if view_dot < 0.30:
 			lbl.visible = false
 			continue
-		var alpha := base_alpha * smoothstep(0.20, 0.38, n_sphere.y) * 0.94
+		var alpha := base_alpha * smoothstep(0.30, 0.52, view_dot) * 0.94
 		if alpha <= 0.02:
 			lbl.visible = false
 			continue
 
 		lbl.visible = true
-		var dlon := deg_to_rad(GlobeProj.wrap_lon_deg(_label_lons[i] - _focus_lon_deg))
-		var raw_east := Vector3.RIGHT.lerp(Vector3(cos(dlon), -sin(dlon) * cl, -sin(dlon) * sl), _globe_factor)
-		var x_axis := raw_east - n_base * raw_east.dot(n_base)
-		x_axis = Vector3.RIGHT if x_axis.length_squared() < 0.0001 else x_axis.normalized()
-		var y_axis := n_base.cross(x_axis).normalized()
-
 		var s := t0_scale if tier == 0 else (t2_scale if tier == 2 else t1_scale)
 		lbl.position = p_base + n_base * (_label_base_heights[i] * relief + clearance)
-		lbl.basis = Basis(x_axis * s, y_axis * s, n_base)
+		lbl.basis = GlobeProj.label_tangent_basis(_label_lons[i], _label_lats[i], _focus_lon_deg, sl, cl, _globe_factor, n_base, s)
 		lbl.modulate = Color(0.95, 0.92, 0.84, alpha) if tier == 0 else (
 			Color(0.94, 0.96, 0.99, alpha) if tier == 2 else Color(0.98, 0.95, 0.87, alpha)
 		)

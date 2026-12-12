@@ -11,6 +11,7 @@ var _tag: String = "stage-a"
 var _width: int = 1920
 var _height: int = 1080
 var _include_console: bool = false
+var _captured_shots: Array[Dictionary] = []
 
 func _initialize() -> void:
 	_parse_args()
@@ -136,6 +137,17 @@ func _run_capture() -> void:
 		await _pump_frames(12)
 		await _save_shot("08_console_overlay.png")
 
+	# Flush all RAM-buffered framebuffer captures to PNG AFTER capture completes so live FPS never stalls (G-B10).
+	for entry in _captured_shots:
+		var filename: String = str(entry["filename"])
+		var img: Image = entry["image"]
+		var full_path := _out_dir.path_join(filename)
+		var err := img.save_png(full_path)
+		if err != OK:
+			push_error("VISUAL_AUDIT FAIL: save_png failed for %s (err=%d)" % [full_path, err])
+		else:
+			print("VISUAL_AUDIT SHOT | %s | %dx%d | fps=%s" % [full_path, img.get_width(), img.get_height(), str(entry["fps_text"])])
+
 	var lut_us: int = int(map_renderer.call("get_last_lut_upload_us")) if map_renderer.has_method("get_last_lut_upload_us") else -1
 	var lbl_rebuilds: int = int(map_renderer.call("get_label_rebuild_count")) if map_renderer.has_method("get_label_rebuild_count") else -1
 	var is_16bit: bool = bool(map_renderer.call("is_heightmap_16bit")) if map_renderer.has_method("is_heightmap_16bit") else false
@@ -145,8 +157,8 @@ func _run_capture() -> void:
 		quit(5)
 		return
 
-	print("VISUAL_AUDIT PASS | tag=%s | size=%dx%d | out=%s | lut_us=%d | label_rebuilds=%d | h16=%s" % [
-		_tag, _width, _height, _out_dir, lut_us, lbl_rebuilds, str(is_16bit)
+	print("VISUAL_AUDIT PASS | tag=%s | size=%dx%d | out=%s | lut_us=%d | label_rebuilds=%d | h16=%s | shots=%d" % [
+		_tag, _width, _height, _out_dir, lut_us, lbl_rebuilds, str(is_16bit), _captured_shots.size()
 	])
 
 	var bridge: Node = ui_store.get("bridge")
@@ -186,9 +198,6 @@ func _save_shot(filename: String) -> void:
 	if img == null or img.is_empty():
 		push_error("VISUAL_AUDIT FAIL: Empty framebuffer capture for %s" % filename)
 		return
-	var full_path := _out_dir.path_join(filename)
-	var err := img.save_png(full_path)
-	if err != OK:
-		push_error("VISUAL_AUDIT FAIL: save_png failed for %s (err=%d)" % [full_path, err])
-	else:
-		print("VISUAL_AUDIT SHOT | %s | %dx%d" % [full_path, img.get_width(), img.get_height()])
+	var perf_lbl: Label = root.find_child("PerfLabel", true, false) as Label
+	var fps_text := perf_lbl.text if perf_lbl != null else "?"
+	_captured_shots.append({"filename": filename, "image": img, "fps_text": fps_text})
