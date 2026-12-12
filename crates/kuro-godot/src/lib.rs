@@ -14,8 +14,8 @@ use bridge_core::BridgeCore;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 use kuro_types::{
-    BrigadeKind, CorpsId, FrontlineOrder, LocationId, NationId, RuntimeControl, RuntimeMessage,
-    SimCommand,
+    BrigadeKind, BuildingKind, CorpsId, FrontlineOrder, LawCategory, LocationId, NationId,
+    RuntimeControl, RuntimeMessage, SimCommand, StateId,
 };
 
 struct KuroExtension;
@@ -199,6 +199,11 @@ impl KuroBridge {
     }
 
     #[func]
+    fn get_player_country_dict(&self) -> VarDictionary {
+        view_bridge::country_to_dict(&self.core.snapshot().player_country)
+    }
+
+    #[func]
     fn get_selected_corps_ids(&self) -> PackedInt32Array {
         let mut out = PackedInt32Array::new();
         for cid in self.core.snapshot().selected_corps.iter() {
@@ -335,6 +340,28 @@ impl KuroBridge {
                     art.clamp(0, 5) as u8,
                     arm.clamp(0, 5) as u8,
                 ],
+            }))
+    }
+
+    #[func]
+    fn set_law(&self, category: i32, tier: i32) -> bool {
+        self.core.enqueue(RuntimeMessage::Sim(SimCommand::SetLaw {
+            nation: NationId(0),
+            category: LawCategory::from_u8(category.clamp(0, 2) as u8),
+            tier: tier.clamp(0, 2) as u8,
+        }))
+    }
+
+    #[func]
+    fn queue_building(&self, state_id: i32, building: i32) -> bool {
+        if state_id < 0 {
+            return false;
+        }
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::QueueBuilding {
+                nation: NationId(0),
+                state_id: StateId(state_id as u16),
+                building: BuildingKind::from_u8(building.clamp(0, 3) as u8),
             }))
     }
 

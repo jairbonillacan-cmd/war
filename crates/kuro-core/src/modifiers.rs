@@ -22,6 +22,73 @@ pub struct ModifierCacheView<'a> {
     pub state_mods: &'a mut StateModifiers,
 }
 
+/// Pure single-source nation efficiency formulas derived from stability (`[0, 10_000]` bp).
+#[inline]
+pub fn compute_nation_efficiencies(stability_bp: u16) -> (u16, u16, u16) {
+    let stab = Fx64::from_bp(i64::from(stability_bp));
+    let tax_eff = Fx64::from_bp(7_500)
+        .lerp(Fx64::from_bp(12_500), stab)
+        .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
+    let ind_eff = Fx64::from_bp(8_000)
+        .lerp(Fx64::from_bp(12_000), stab)
+        .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
+    let mp_eff = Fx64::from_bp(8_500)
+        .lerp(Fx64::from_bp(11_500), stab)
+        .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
+    (
+        tax_eff.to_bp() as u16,
+        ind_eff.to_bp() as u16,
+        mp_eff.to_bp() as u16,
+    )
+}
+
+/// Pure single-source monthly state outputs shared by `flush_dirty_modifiers` and live UI previews.
+#[allow(clippy::too_many_arguments)]
+#[inline]
+pub fn compute_state_monthly_outputs(
+    population: i64,
+    control_bp: u16,
+    civ_factories: u16,
+    infra_level: u8,
+    tax_rate_bp: u16,
+    conscription_bp: u16,
+    tax_eff_bp: u16,
+    ind_eff_bp: u16,
+    mp_eff_bp: u16,
+) -> (u16, i64, i64, i64) {
+    let control = Fx64::from_bp(i64::from(control_bp.min(MAX_BP)));
+    let infra_mult = Fx64::from_bp(10_000 + i64::from(infra_level) * 500);
+    let eff_output = control
+        .saturating_mul(Fx64::from_bp(i64::from(ind_eff_bp)))
+        .saturating_mul(infra_mult)
+        .clamp_range(Fx64::ZERO, Fx64::from_bp(20_000));
+
+    let pop_units = Fx64::from_int((population.max(0)) / 5_000);
+    let monthly_tax = pop_units
+        .apply_bp(i64::from(tax_rate_bp))
+        .saturating_mul(control)
+        .apply_bp(i64::from(tax_eff_bp))
+        .to_int_trunc()
+        .max(0);
+
+    let civ = Fx64::from_int(i64::from(civ_factories).saturating_mul(8));
+    let monthly_material = civ.saturating_mul(eff_output).to_int_trunc().max(0);
+
+    let monthly_manpower = Fx64::from_int((population.max(0)) / 10_000)
+        .apply_bp(i64::from(conscription_bp))
+        .saturating_mul(control)
+        .apply_bp(i64::from(mp_eff_bp))
+        .to_int_trunc()
+        .max(0);
+
+    (
+        eff_output.to_bp().clamp(0, i64::from(u16::MAX)) as u16,
+        monthly_tax,
+        monthly_material,
+        monthly_manpower,
+    )
+}
+
 /// Recomputes only dirty `NationModifiers` and `StateModifiers`.
 /// Returns total entries recomputed (`0` on clean ticks).
 pub fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) -> usize {
@@ -47,21 +114,10 @@ pub(crate) fn flush_dirty_modifiers_with_scratch(
             }
             recomputed += 1;
 
-            // Stability in [0, 10_000] scales tax/industry efficiency cleanly in [7_500, 12_500] bp.
-            let stab = Fx64::from_bp(i64::from(view.nation_stability_bp[n]));
-            let tax_eff = Fx64::from_bp(7_500)
-                .lerp(Fx64::from_bp(12_500), stab)
-                .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
-            let ind_eff = Fx64::from_bp(8_000)
-                .lerp(Fx64::from_bp(12_000), stab)
-                .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
-            let mp_eff = Fx64::from_bp(8_500)
-                .lerp(Fx64::from_bp(11_500), stab)
-                .clamp_range(Fx64::from_bp(5_000), Fx64::from_bp(15_000));
-
-            view.nation_mods.tax_efficiency_bp[n] = tax_eff.to_bp() as u16;
-            view.nation_mods.industry_efficiency_bp[n] = ind_eff.to_bp() as u16;
-            view.nation_mods.manpower_recovery_bp[n] = mp_eff.to_bp() as u16;
+            let (tax_bp, ind_bp, mp_bp) = compute_nation_efficiencies(view.nation_stability_bp[n]);
+            view.nation_mods.tax_efficiency_bp[n] = tax_bp;
+            view.nation_mods.industry_efficiency_bp[n] = ind_bp;
+            view.nation_mods.manpower_recovery_bp[n] = mp_bp;
         }
 
         // Propagate dirty nation modifiers down to owned states before clearing nation dirty bits.
@@ -93,39 +149,18 @@ pub(crate) fn flush_dirty_modifiers_with_scratch(
 
     let compute_state = |s: usize| -> (usize, u16, i64, i64, i64) {
         let owner_idx = (state_owner[s].0 as usize).min(nation_tax_rate_bp.len().saturating_sub(1));
-        let control = Fx64::from_bp(i64::from(state_control_bp[s].min(MAX_BP)));
-        let infra_mult = Fx64::from_bp(10_000 + i64::from(state_infra_level[s]) * 500);
-        let eff_output = control
-            .saturating_mul(Fx64::from_bp(i64::from(ind_eff_bp[owner_idx])))
-            .saturating_mul(infra_mult)
-            .clamp_range(Fx64::ZERO, Fx64::from_bp(20_000));
-
-        // Monthly tax from population (in 50k units) * tax rate * control * national tax efficiency.
-        let pop_units = Fx64::from_int((state_population[s].max(0)) / 50_000);
-        let tax_base = pop_units
-            .apply_bp(i64::from(nation_tax_rate_bp[owner_idx]))
-            .saturating_mul(control)
-            .apply_bp(i64::from(tax_eff_bp[owner_idx]));
-        let monthly_tax = tax_base.to_int_trunc().max(0);
-
-        // Monthly industrial material from civilian factories * effective output.
-        let civ = Fx64::from_int(i64::from(state_civ_factories[s]).saturating_mul(8));
-        let monthly_material = civ.saturating_mul(eff_output).to_int_trunc().max(0);
-
-        // Monthly manpower recovery from population * conscription rate * control * efficiency.
-        let mp_base = Fx64::from_int((state_population[s].max(0)) / 10_000)
-            .apply_bp(i64::from(nation_conscription_bp[owner_idx]))
-            .saturating_mul(control)
-            .apply_bp(i64::from(mp_eff_bp[owner_idx]));
-        let monthly_manpower = mp_base.to_int_trunc().max(0);
-
-        (
-            s,
-            eff_output.to_bp().clamp(0, i64::from(u16::MAX)) as u16,
-            monthly_tax,
-            monthly_material,
-            monthly_manpower,
-        )
+        let (eff_bp, tax, material, manpower) = compute_state_monthly_outputs(
+            state_population[s],
+            state_control_bp[s],
+            state_civ_factories[s],
+            state_infra_level[s],
+            nation_tax_rate_bp[owner_idx],
+            nation_conscription_bp[owner_idx],
+            tax_eff_bp[owner_idx],
+            ind_eff_bp[owner_idx],
+            mp_eff_bp[owner_idx],
+        );
+        (s, eff_bp, tax, material, manpower)
     };
 
     // Fast zero-allocation sequential path below PAR_THRESHOLD.

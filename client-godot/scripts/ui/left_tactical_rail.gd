@@ -4,6 +4,7 @@ extends Control
 ## Enforces ADR-011 (>= 65% map viewport visible, <= 3 clicks, max 1 left drawer open at a time)
 ## and matches docs/brand/SCREEN_BLUEPRINTS.md §6.
 
+const CountryPanelScript = preload("res://scripts/ui/country_panel.gd")
 const WeaponsTechScript = preload("res://scripts/ui/weapons_tech_panel.gd")
 const ArmyPanelScript = preload("res://scripts/ui/army_panel.gd")
 
@@ -32,6 +33,7 @@ var _rail_btns: Array[Button] = []
 var _drawer: PanelContainer = null
 var _drawer_title: Label = null
 var _tab_views: Array[Control] = []
+var _country_view: Control = null
 var _weapons_tech_view: Control = null
 var _army_view: Control = null
 var _placeholder_lbls: Array[Label] = []
@@ -127,13 +129,11 @@ func _build_drawer() -> void:
 
 	root_box.add_child(HSeparator.new())
 
-	# Tab 0 (Country & Laws — T-18 slot)
-	var ph0 := Label.new()
-	ph0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ph0.add_theme_color_override("font_color", COL_MUTED)
-	ph0.visible = false
-	root_box.add_child(ph0)
-	_placeholder_lbls.append(ph0)
+	# Tab 0 (Country & Laws — T-18)
+	_country_view = CountryPanelScript.new()
+	_country_view.visible = false
+	_country_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_box.add_child(_country_view)
 
 	# Tab 1 (Weapons & Tech — T-16 / T-17)
 	_weapons_tech_view = WeaponsTechScript.new()
@@ -156,7 +156,7 @@ func _build_drawer() -> void:
 	_army_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(_army_view)
 
-	_tab_views = [ph0, _weapons_tech_view, ph2, _army_view]
+	_tab_views = [_country_view, _weapons_tech_view, ph2, _army_view]
 
 func toggle_tab(tab_idx: int) -> void:
 	if _active_tab == tab_idx:
@@ -171,7 +171,9 @@ func open_tab(tab_idx: int) -> void:
 		_tab_views[i].visible = (i == _active_tab)
 	_drawer.visible = true
 	_refresh_labels()
-	if _active_tab == 1 and _weapons_tech_view.has_method("_refresh"):
+	if _active_tab == 0 and _country_view.has_method("_refresh"):
+		_country_view.call("_refresh")
+	elif _active_tab == 1 and _weapons_tech_view.has_method("_refresh"):
 		_weapons_tech_view.call("_refresh")
 	elif _active_tab == 3 and _army_view.has_method("_refresh"):
 		_army_view.call("_refresh")

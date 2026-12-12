@@ -2,7 +2,7 @@
 
 use godot::prelude::*;
 use kuro_runtime::MapRuntimeInfo;
-use kuro_types::{FrameSnapshot, MapLabelView, NationTechView};
+use kuro_types::{FrameSnapshot, MapLabelView, NationCountryView, NationTechView};
 
 pub(crate) fn map_info_to_dict(info: &MapRuntimeInfo) -> VarDictionary {
     vdict! {
@@ -41,6 +41,7 @@ pub(crate) fn top_bar_to_dict(snap: &FrameSnapshot) -> VarDictionary {
         "battles_version" => snap.battles_version as i64,
         "production_version" => snap.production_version as i64,
         "tech_version" => snap.tech_version as i64,
+        "country_version" => snap.country_version as i64,
         "money" => snap.player_money,
         "material" => snap.player_material,
         "manpower" => snap.player_manpower,
@@ -122,5 +123,48 @@ pub(crate) fn tech_to_dict(tech: &NationTechView) -> VarDictionary {
         "research_speed_bp" => i64::from(tech.research_speed_bp),
         "frontier_level" => i64::from(tech.frontier_level),
         "nodes" => &nodes,
+    }
+}
+
+pub(crate) fn country_to_dict(c: &NationCountryView) -> VarDictionary {
+    let mut queue: Array<VarDictionary> = Array::new();
+    for item in &c.queue {
+        queue.push(&vdict! {
+            "state_id" => i64::from(item.state_id.0),
+            "state_key" => item.state_key.as_str(),
+            "building" => i64::from(item.building as u8),
+            "progress_bp" => i64::from(item.progress_bp),
+            "days_remaining" => i64::from(item.days_remaining),
+        });
+    }
+    let mut states: Array<VarDictionary> = Array::new();
+    for s in &c.states {
+        states.push(&vdict! {
+            "state_id" => i64::from(s.state_id.0),
+            "state_key" => s.state_key.as_str(),
+            "capital_loc" => i64::from(s.capital_loc.0),
+            "population" => s.population,
+            "control_bp" => i64::from(s.control_bp),
+            "civ_factories" => i64::from(s.civ_factories),
+            "mil_factories" => i64::from(s.mil_factories),
+            "infra_level" => i64::from(s.infra_level),
+            "capital_fort_level" => i64::from(s.capital_fort_level),
+            "monthly_tax" => s.monthly_tax,
+            "monthly_material" => s.monthly_material,
+        });
+    }
+    vdict! {
+        "nation_id" => i64::from(c.nation_id.0),
+        "bloc_key" => c.bloc_key.as_str(),
+        "trait_key" => c.trait_key.as_str(),
+        "tax_law" => i64::from(c.tax_law),
+        "conscription_law" => i64::from(c.conscription_law),
+        "economy_law" => i64::from(c.economy_law),
+        "construction_speed_bp" => i64::from(c.construction_speed_bp),
+        "monthly_money_net" => c.monthly_money_net,
+        "monthly_material_net" => c.monthly_material_net,
+        "monthly_manpower_net" => c.monthly_manpower_net,
+        "queue" => &queue,
+        "states" => &states,
     }
 }

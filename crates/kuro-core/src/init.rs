@@ -2,6 +2,7 @@
 
 use crate::combat::ActiveCombatTable;
 use crate::corps::{seed_scenario_corps, CorpsTable};
+use crate::country::CountryTable;
 use crate::supply::{recompute_dirty_supply_networks, SupplyDijkstraView, SUPPLY_TARGET_UNSET};
 use crate::tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, TickScratch,
@@ -88,6 +89,8 @@ impl WorldState {
                 world.nations.base_prod_eff_bp[n] = 5_500;
             } else if f.trait_key == "trait_central_highlands" {
                 world.tech.research_speed_bp[n] = 12_000;
+            } else if f.trait_key == "trait_west" {
+                world.country.construction_speed_bp[n] = 11_500;
             }
         }
         world.weapons = WeaponsTable::new_for_nations(
@@ -293,6 +296,7 @@ impl WorldState {
             combat: ActiveCombatTable::default(),
             weapons,
             tech: TechTable::new_for_nations(n_count),
+            country: CountryTable::new_for_nations(n_count),
             weapon_stockpile: vec![[[0; 3]; 3]; n_count],
             supply_dirty_nations: vec![false; n_count],
             nation_mods: NationModifiers::new_dirty(n_count),

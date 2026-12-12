@@ -212,6 +212,21 @@ impl WorldState {
         for &s in &self.tech.research_speed_bp {
             h.update(&s.to_le_bytes());
         }
+        h.update(&self.country.tax_law);
+        h.update(&self.country.conscription_law);
+        h.update(&self.country.economy_law);
+        for &cs in &self.country.construction_speed_bp {
+            h.update(&cs.to_le_bytes());
+        }
+        for q in &self.country.queues {
+            h.update(&(q.len() as u32).to_le_bytes());
+            for item in q {
+                h.update(&item.state_id.0.to_le_bytes());
+                h.update(&[item.building as u8]);
+                h.update(&item.progress_bp.to_le_bytes());
+                h.update(&item.cost_days.to_le_bytes());
+            }
+        }
 
         *h.finalize().as_bytes()
     }

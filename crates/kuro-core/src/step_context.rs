@@ -2,6 +2,7 @@
 //! Assisted Frontline, Combat/Auto-Capture, Military Production, and Corps Reinforcement.
 
 use crate::combat::{initiate_hostile_engagements, step_combat_and_capture, CombatView};
+use crate::country::{step_construction, ConstructionView};
 use crate::frontline::{step_assisted_frontline, FrontlineView};
 use crate::supply::{
     check_low_supply_corps_alerts, recompute_dirty_supply_networks, SupplyDijkstraView,
@@ -107,6 +108,23 @@ impl WorldState {
         let (tech_d, tech_prod_d) = step_tech_research(&mut tv, catalog);
         m.tech_dirty |= tech_d;
         m.production_dirty |= tech_prod_d;
+
+        let mut conv = ConstructionView {
+            country: &mut self.country,
+            state_owner: &self.states.owner,
+            state_capital: &self.states.capital,
+            state_civ_factories: &mut self.states.civ_factories,
+            state_mil_factories: &mut self.states.mil_factories,
+            state_infra_level: &mut self.states.infra_level,
+            state_mods_dirty: &mut self.state_mods.dirty,
+            loc_state: &self.locations.state_id,
+            loc_infra_level: &mut self.locations.infra_level,
+            loc_fort_level: &mut self.locations.fort_level,
+            supply_dirty_nations: &mut self.supply_dirty_nations,
+        };
+        let (con_d, con_prod_d) = step_construction(&mut conv);
+        m.country_dirty |= con_d || m.modifiers_recomputed > 0 || m.active_states_processed > 0;
+        m.production_dirty |= con_prod_d;
 
         let mut rv = ReinforcementView {
             loc_supply_bp: &self.locations.supply_bp,

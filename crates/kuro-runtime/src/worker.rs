@@ -76,6 +76,9 @@ impl SimWorker {
                 if outcome.tech_dirty {
                     self.session.tech_version = self.session.tech_version.saturating_add(1);
                 }
+                if outcome.country_dirty {
+                    self.session.country_version = self.session.country_version.saturating_add(1);
+                }
                 if let Some(line) = outcome.log_message {
                     self.console.push(line);
                 }
@@ -306,6 +309,9 @@ impl SimWorker {
         }
         if metrics.tech_dirty {
             self.session.tech_version = self.session.tech_version.saturating_add(1);
+        }
+        if metrics.country_dirty {
+            self.session.country_version = self.session.country_version.saturating_add(1);
         }
     }
 

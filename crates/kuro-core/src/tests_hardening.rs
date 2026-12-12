@@ -80,6 +80,26 @@ fn checksum_detects_every_persistent_world_field_mutation() {
         ("tech.frontier_level", |w| {
             w.tech.frontier_level[0] += 1;
         }),
+        ("country.tax_law", |w| {
+            w.country.tax_law[0] = 2;
+        }),
+        ("country.conscription_law", |w| {
+            w.country.conscription_law[0] = 2;
+        }),
+        ("country.economy_law", |w| {
+            w.country.economy_law[0] = 2;
+        }),
+        ("country.construction_speed_bp", |w| {
+            w.country.construction_speed_bp[0] = 11_500;
+        }),
+        ("country.queues", |w| {
+            w.country.queues[0].push(ConstructionOrder {
+                state_id: StateId(0),
+                building: kuro_types::BuildingKind::CivFactory,
+                progress_bp: 0,
+                cost_days: 30,
+            });
+        }),
         ("locations.fort_level", |w| w.locations.fort_level[0] += 1),
         ("locations.infra_level", |w| w.locations.infra_level[0] += 1),
         ("locations.impassable", |w| {

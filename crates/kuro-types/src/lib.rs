@@ -5,6 +5,7 @@
 //! Architectural constraint (ADR-013): internal optimization tasks MUST NOT break this ABI.
 //! Floating-point arithmetic (`f32`/`f64`) is strictly denied in this crate.
 
+pub mod country;
 pub mod fx64;
 #[cfg(test)]
 mod proptests;
@@ -13,6 +14,10 @@ pub mod rng;
 mod tests;
 pub mod warfare;
 pub mod weapons;
+
+pub use country::{
+    BuildingKind, ConstructionItemView, LawCategory, NationCountryView, OwnedStateView,
+};
 
 pub use fx64::Fx64;
 pub use rng::DeterministicRng;
@@ -258,6 +263,16 @@ pub enum SimCommand {
         location: LocationId,
         brigades: [u8; 3],
     },
+    SetLaw {
+        nation: NationId,
+        category: LawCategory,
+        tier: u8,
+    },
+    QueueBuilding {
+        nation: NationId,
+        state_id: StateId,
+        building: BuildingKind,
+    },
 }
 
 /// Local client and worker-thread controls that affect `SimSessionState` or runtime execution
@@ -397,6 +412,8 @@ pub struct FrameSnapshot {
     pub player_production: Arc<NationProductionView>,
     pub tech_version: u64,
     pub player_tech: Arc<NationTechView>,
+    pub country_version: u64,
+    pub player_country: Arc<NationCountryView>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }

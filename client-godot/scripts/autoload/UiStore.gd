@@ -11,6 +11,7 @@ signal battles_updated(battles: Array, alerts: Array, battles_version: int)
 signal supply_overlay_updated(frontlines: Array, rails: Array, hubs: Array)
 signal production_updated(prod: Dictionary, production_version: int)
 signal tech_updated(tech: Dictionary, tech_version: int)
+signal country_updated(country: Dictionary, country_version: int)
 signal drawer_state_changed(open: bool)
 signal forecast_updated(forecast: Dictionary)
 signal selected_location_updated(info: Dictionary)
@@ -26,6 +27,7 @@ var last_corps_version: int = -1
 var last_battles_version: int = -1
 var last_production_version: int = -1
 var last_tech_version: int = -1
+var last_country_version: int = -1
 var last_selected_location: int = -2
 var last_tick_count: int = -1
 
@@ -41,6 +43,7 @@ var rail_segments_cache: Array = []
 var supply_hubs_cache: Array = []
 var production_cache: Dictionary = {}
 var tech_cache: Dictionary = {}
+var country_cache: Dictionary = {}
 var combat_forecast_cache: Dictionary = {}
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
@@ -131,6 +134,13 @@ func _poll_now(force: bool) -> void:
 			if bridge.has_method("get_player_tech_dict"):
 				tech_cache = bridge.call("get_player_tech_dict")
 				tech_updated.emit(tech_cache, tech_ver)
+
+		var country_ver: int = int(top_bar_cache.get("country_version", 0))
+		if force or country_ver != last_country_version:
+			last_country_version = country_ver
+			if bridge.has_method("get_player_country_dict"):
+				country_cache = bridge.call("get_player_country_dict")
+				country_updated.emit(country_cache, country_ver)
 
 		if bridge.has_method("get_combat_forecast_dict"):
 			var next_fc: Dictionary = bridge.call("get_combat_forecast_dict")
@@ -252,6 +262,14 @@ func start_research(tech_id: int) -> void:
 func recruit_corps(location_id: int, inf: int, art: int, arm: int) -> void:
 	if bridge != null and bridge.has_method("recruit_corps"):
 		bridge.call("recruit_corps", location_id, inf, art, arm)
+
+func set_law(category: int, tier: int) -> void:
+	if bridge != null and bridge.has_method("set_law"):
+		bridge.call("set_law", clampi(category, 0, 2), clampi(tier, 0, 2))
+
+func queue_building(state_id: int, building: int) -> void:
+	if bridge != null and bridge.has_method("queue_building"):
+		bridge.call("queue_building", state_id, clampi(building, 0, 3))
 
 func set_drawer_open(is_open: bool) -> void:
 	drawer_state_changed.emit(is_open)

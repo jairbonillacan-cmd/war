@@ -124,7 +124,7 @@ flowchart LR
 **Goal:** **MVP `v0.1` Ship** — Complete, replayable, verified campaign in Mexico ready for modular expansion.  
 **Authoritative Lore & Graph Sources:** [SCHEMA_SPEC.md](history/SCHEMA_SPEC.md), [08-geopolitical-graph-and-ai-context.md](history/08-geopolitical-graph-and-ai-context.md), `data/lore/events/mexico_flagship.ron`, `data/lore/graph/edges_mexico.ron`, `data/lore/graph/ai_strategic_context.ron`, and `data/lore/localization/{en,es}/mexico.ron`.
 
-- [ ] **`T-18` — 3-Resource Economy (`EconomyView`), 4 Buildings, 3 Laws, and `Country` Tab** *(3–4d)*
+- [x] **`T-18` — 3-Resource Economy (`EconomyView`), 4 Buildings, 3 Laws, and `Country` Tab** *(3–4d)*
   - **Scope:** Monthly `Money`, `Industrial Material`, `Manpower`, State population, 4 buildings (`Civilian Factory`, `Military Factory`, `Infrastructure`, `Fortification`), 3 one-click laws (`Taxes`, `Conscription`, `Economy`), Territorial Control (`0–100%`), and `country_panel.tscn`.
   - **Brand Kit Binding:** Strictly matches [SCREEN_BLUEPRINTS.md §6.1](brand/SCREEN_BLUEPRINTS.md) with 8 Regional Bloc emblems + `client-godot/assets/brand/icons/icon_{country_laws,civ_factory,mil_factory,infrastructure_rail,fortification}.png`.
   - **Polish Gate:** Developing States, switching laws, and watching Control/economy respond is clear within 3 clicks.

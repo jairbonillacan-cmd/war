@@ -14,6 +14,8 @@ pub mod combat_eval;
 mod combat_step;
 mod commands;
 pub mod corps;
+pub mod country;
+mod country_view;
 pub mod economy;
 pub mod frontline;
 mod init;
@@ -44,6 +46,11 @@ pub use corps::{
     build_corps_views, halt_corps, order_move_corps, step_corps_movement, CorpsMovementView,
     CorpsTable, MAX_BRIGADES, MAX_ENTRENCH_BP, MIN_BRIGADES,
 };
+pub use country::{
+    building_spec, queue_building, set_national_law, step_construction, ConstructionOrder,
+    ConstructionView, CountryTable, LAW_CHANGE_PP_COST,
+};
+pub use country_view::build_nation_country_view;
 pub use economy::{
     step_daily_active_control, step_economy, step_monthly_nation_economy, DailyControlView,
     EconomyView,
@@ -97,6 +104,7 @@ pub struct StepMetrics {
     pub battles_dirty: bool,
     pub production_dirty: bool,
     pub tech_dirty: bool,
+    pub country_dirty: bool,
 }
 
 /// Central deterministic world state (pure Hot/Warm SoA tables — no UI, session, or static catalogs).
@@ -115,6 +123,8 @@ pub struct WorldState {
     pub weapons: WeaponsTable,
     /// Per-nation 10-node Tech Tree state (`T-17`, ADR-006).
     pub tech: TechTable,
+    /// Per-nation 3 Laws & 4-Building Construction Queue (`T-18`).
+    pub country: CountryTable,
     /// Consolidated flat stockpile `[nation][family][tier_bucket]` (`ADR-005` zero-bloat).
     pub weapon_stockpile: Vec<[[i32; 3]; 3]>,
     /// Dirty-region supply Dijkstra flags per nation (`T-15` incremental recompute).
@@ -271,6 +281,7 @@ impl WorldState {
             battles_dirty: false,
             production_dirty: false,
             tech_dirty: false,
+            country_dirty: false,
         }
     }
 }
@@ -290,6 +301,8 @@ mod tests;
 mod tests_combat;
 #[cfg(test)]
 mod tests_corps;
+#[cfg(test)]
+mod tests_country;
 #[cfg(test)]
 mod tests_hardening;
 #[cfg(test)]

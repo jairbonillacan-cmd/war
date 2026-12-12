@@ -53,6 +53,11 @@ impl WorldState {
             || self.tech.active_tech.len() != n_nations
             || self.tech.progress_bp.len() != n_nations
             || self.tech.research_speed_bp.len() != n_nations
+            || self.country.tax_law.len() != n_nations
+            || self.country.conscription_law.len() != n_nations
+            || self.country.economy_law.len() != n_nations
+            || self.country.construction_speed_bp.len() != n_nations
+            || self.country.queues.len() != n_nations
             || self.supply_dirty_nations.len() != n_nations
         {
             return Err("NationTable column length mismatch".to_string());
