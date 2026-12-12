@@ -1,0 +1,315 @@
+(
+    schema_version: 1,
+    region_id: "americas_south",
+    situations: [
+        SituationDef(
+            id: "sit_sa_chaco_southern_cone_rivalries",
+            title_key: "sa_sit_sa_chaco_southern_cone_rivalries_title",
+            desc_key: "sa_sit_sa_chaco_southern_cone_rivalries_desc",
+            era_keys: ["industrial_empires", "total_war"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1902,
+            reference_date: "1902-05-28",
+            verification_note: "Verified: Spans Pactos de Mayo (May 28, 1902), Petropolis (Nov 17, 1903), 1904 Chile-Bolivia Treaty, Treaty of Lima (1929), Chaco War (1932-1938), and Rio Protocol (1942).",
+            primary_actors: ["country:ARG", "country:CHL", "country:BOL", "country:PRY", "country:PER", "country:BRA", "country:ECU"],
+            trigger: AnyOf([EraIs("industrial_empires"), EraIs("total_war")]),
+            monthly_progress_bp: 120,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "south_america_border_friction", value_bp: 150, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sa_sit_sa_chaco_southern_cone_rivalries_m1", trigger_event_id: Some("evt_sa_pactos_de_mayo_1902"), news_dispatch_id: Some("news_sa_pactos_mayo_1902")),
+                SituationMilestone(threshold_bp: 6000, label_key: "sa_sit_sa_chaco_southern_cone_rivalries_m2", trigger_event_id: Some("evt_sa_chaco_pitiantuta_1932"), news_dispatch_id: Some("news_sa_chaco_war_1932")),
+                SituationMilestone(threshold_bp: 9000, label_key: "sa_sit_sa_chaco_southern_cone_rivalries_m3", trigger_event_id: Some("evt_sa_chaco_buenos_aires_peace_1938"), news_dispatch_id: Some("news_sa_chaco_peace_1938")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sa_chaco_arbitrated_borders",
+                    label_key: "sa_res_sa_chaco_arbitrated_borders_label",
+                    trigger: AllOf([HasGlobalFlag("sa_chaco_peace_signed"), HasGlobalFlag("sa_rio_protocol_signed")]),
+                    effects: [
+                        AddStability(450),
+                        AddTension(-600),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:BOL", target: "country:PRY", relation: TerritorialDispute, delta_bp: -2000),
+                        EdgeDelta(source: "country:ARG", target: "country:CHL", relation: Rivalry, delta_bp: -800),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sa_chaco_protracted_attrition",
+                    label_key: "sa_res_sa_chaco_protracted_attrition_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_chaco_southern_cone_rivalries", value_bp: 9500), Not(HasGlobalFlag("sa_chaco_peace_signed"))]),
+                    effects: [
+                        AddStability(-500),
+                        AddTension(700),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:BOL", target: "country:PRY", relation: TerritorialDispute, delta_bp: 1000),
+                        EdgeDelta(source: "country:ECU", target: "country:PER", relation: TerritorialDispute, delta_bp: 800),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sa_condor_debt_crisis",
+            title_key: "sa_sit_sa_condor_debt_crisis_title",
+            desc_key: "sa_sit_sa_condor_debt_crisis_desc",
+            era_keys: ["cold_war"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1975,
+            reference_date: "1975-11-28",
+            verification_note: "Verified: Operation Condor founded Santiago Nov 25-28, 1975; Falklands War April-June 1982; 1982-1989 Latin American debt crisis and democratic transitions.",
+            primary_actors: ["country:CHL", "country:ARG", "country:URY", "country:PRY", "country:BOL", "country:BRA"],
+            trigger: AllOf([EraIs("cold_war"), DateAtLeast("1973-06-27")]),
+            monthly_progress_bp: 180,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "southern_cone_debt_stress", value_bp: -250, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "sa_sit_sa_condor_debt_crisis_m1", trigger_event_id: Some("evt_sa_condor_santiago_1975"), news_dispatch_id: Some("news_sa_operation_condor_1975")),
+                SituationMilestone(threshold_bp: 6500, label_key: "sa_sit_sa_condor_debt_crisis_m2", trigger_event_id: Some("evt_sa_falklands_malvinas_1982"), news_dispatch_id: Some("news_sa_falklands_war_1982")),
+                SituationMilestone(threshold_bp: 9200, label_key: "sa_sit_sa_condor_debt_crisis_m3", trigger_event_id: Some("evt_sa_mercosur_asuncion_1991"), news_dispatch_id: Some("news_sa_mercosur_asuncion_1991")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sa_condor_democratic_consolidation",
+                    label_key: "sa_res_sa_condor_democratic_consolidation_label",
+                    trigger: AllOf([HasGlobalFlag("sa_mercosur_founded"), StabilityAtLeast(5000)]),
+                    effects: [
+                        AddStability(650),
+                        AddTension(-750),
+                        AddMoney(300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:BRA", target: "country:ARG", relation: Rivalry, delta_bp: -2500),
+                        EdgeDelta(source: "country:BRA", target: "country:ARG", relation: DiplomaticAlignment, delta_bp: 1800),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sa_condor_hyperinflation_spiral",
+                    label_key: "sa_res_sa_condor_hyperinflation_spiral_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_condor_debt_crisis", value_bp: 9500), StabilityBelow(4500)]),
+                    effects: [
+                        AddMoney(-600),
+                        AddStability(-500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:URY", target: "country:ARG", relation: FinancialExposure, delta_bp: 600),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sa_mercosur_andean_integration",
+            title_key: "sa_sit_sa_mercosur_andean_integration_title",
+            desc_key: "sa_sit_sa_mercosur_andean_integration_desc",
+            era_keys: ["cold_war", "modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1991,
+            reference_date: "1991-03-26",
+            verification_note: "Verified: Treaty of Asuncion (March 26, 1991), Pacific Alliance (April 28, 2011), Bolivia full Mercosur accession (July 8, 2024), Chancay Port (Nov 14, 2024), EU-Mercosur conclusion (Dec 6, 2024).",
+            primary_actors: ["country:BRA", "country:ARG", "country:URY", "country:PRY", "country:BOL", "country:CHL", "country:PER", "country:COL"],
+            trigger: AnyOf([HasGlobalFlag("sa_mercosur_founded"), EraIs("modern_era")]),
+            monthly_progress_bp: 140,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "south_america_trade_integration", value_bp: 200, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "sa_sit_sa_mercosur_andean_integration_m1", trigger_event_id: Some("evt_sa_pacific_alliance_2011"), news_dispatch_id: None),
+                SituationMilestone(threshold_bp: 7000, label_key: "sa_sit_sa_mercosur_andean_integration_m2", trigger_event_id: Some("evt_sa_chancay_megaport_2024"), news_dispatch_id: Some("news_sa_chancay_port_2024")),
+                SituationMilestone(threshold_bp: 9200, label_key: "sa_sit_sa_mercosur_andean_integration_m3", trigger_event_id: Some("evt_sa_eu_mercosur_montevideo_2024"), news_dispatch_id: Some("news_sa_eu_mercosur_2024")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sa_integration_bioceanic_market",
+                    label_key: "sa_res_sa_integration_bioceanic_market_label",
+                    trigger: AllOf([HasGlobalFlag("sa_eu_mercosur_concluded"), HasGlobalFlag("sa_chancay_open")]),
+                    effects: [
+                        AddMoney(600),
+                        AddStability(400),
+                        AddMaterial(300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "org:eu", target: "org:mercosur", relation: TradeDependency, delta_bp: 1200),
+                        EdgeDelta(source: "country:BRA", target: "country:PER", relation: InfrastructureLink, delta_bp: 900),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sa_integration_bloc_fragmentation",
+                    label_key: "sa_res_sa_integration_bloc_fragmentation_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_mercosur_andean_integration", value_bp: 9500), Not(HasGlobalFlag("sa_eu_mercosur_concluded"))]),
+                    effects: [
+                        AddPoliticalPower(-80),
+                        AddMoney(-250),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:URY", target: "org:mercosur", relation: Membership, delta_bp: -800),
+                        EdgeDelta(source: "country:ARG", target: "org:mercosur", relation: Membership, delta_bp: -600),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sa_venezuela_collapse_essequibo",
+            title_key: "sa_sit_sa_venezuela_collapse_essequibo_title",
+            desc_key: "sa_sit_sa_venezuela_collapse_essequibo_desc",
+            era_keys: ["modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 2015,
+            reference_date: "2015-05-20",
+            verification_note: "Verified: Liza-1 discovery May 20, 2015; Mercosur Ushuaia suspension Aug 5, 2017; ICJ jurisdiction Dec 18, 2020; referendum Dec 3, 2023; Argyle Dec 14, 2023; election crisis July 28, 2024.",
+            primary_actors: ["country:VEN", "country:GUY", "country:COL", "country:PER", "country:BRA", "country:SUR"],
+            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2015-05-20")]),
+            monthly_progress_bp: 190,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "northern_tier_migration_stress", value_bp: -200, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sa_sit_sa_venezuela_collapse_essequibo_m1", trigger_event_id: Some("evt_sa_liza_oil_discovery_2015"), news_dispatch_id: Some("news_sa_liza_oil_2015")),
+                SituationMilestone(threshold_bp: 6500, label_key: "sa_sit_sa_venezuela_collapse_essequibo_m2", trigger_event_id: Some("evt_sa_essequibo_referendum_2023"), news_dispatch_id: None),
+                SituationMilestone(threshold_bp: 8800, label_key: "sa_sit_sa_venezuela_collapse_essequibo_m3", trigger_event_id: Some("evt_sa_argyle_deescalation_2023"), news_dispatch_id: Some("news_sa_essequibo_argyle_2023")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sa_essequibo_icj_containment",
+                    label_key: "sa_res_sa_essequibo_icj_containment_label",
+                    trigger: AllOf([HasGlobalFlag("sa_argyle_signed"), HasGlobalFlag("sa_granmorgu_fid")]),
+                    effects: [
+                        AddTension(-650),
+                        AddStability(350),
+                        AddMoney(350),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:VEN", target: "country:GUY", relation: TerritorialDispute, delta_bp: -900),
+                        EdgeDelta(source: "country:USA", target: "country:GUY", relation: EnergyDependency, delta_bp: 600),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sa_essequibo_frontier_crisis",
+                    label_key: "sa_res_sa_essequibo_frontier_crisis_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_venezuela_collapse_essequibo", value_bp: 9500), Not(HasGlobalFlag("sa_argyle_signed"))]),
+                    effects: [
+                        AddTension(1200),
+                        AddStability(-700),
+                        AddMoney(-450),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:VEN", target: "country:GUY", relation: TerritorialDispute, delta_bp: 1500),
+                        EdgeDelta(source: "country:USA", target: "country:VEN", relation: SanctionsPressure, delta_bp: 1000),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sa_lithium_triangle_green_minerals",
+            title_key: "sa_sit_sa_lithium_triangle_green_minerals_title",
+            desc_key: "sa_sit_sa_lithium_triangle_green_minerals_desc",
+            era_keys: ["near_future"],
+            scope: Regional,
+            historical_status: Projected,
+            reference_year: 2028,
+            reference_date: "2028-03-01",
+            verification_note: "Projected 2026-2075 trend grounded in USGS Lithium Triangle reserves, Chile's 2023-2024 Codelco-SQM PPP, Argentina's brine pipeline, and Bolivia's Uyuni DLE tenders.",
+            primary_actors: ["country:CHL", "country:ARG", "country:BOL", "country:PER"],
+            trigger: AllOf([EraIs("near_future"), DateAtLeast("2028-03-01")]),
+            monthly_progress_bp: 160,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "critical_minerals_boom", value_bp: 300, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3500, label_key: "sa_sit_sa_lithium_triangle_green_minerals_m1", trigger_event_id: Some("evt_sa_lithium_refining_pact_2031"), news_dispatch_id: Some("news_sa_lithium_compact_2031")),
+                SituationMilestone(threshold_bp: 7500, label_key: "sa_sit_sa_lithium_triangle_green_minerals_m2", trigger_event_id: Some("evt_sa_patagonia_green_hydrogen_2038"), news_dispatch_id: None),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sa_lithium_value_chain_sovereignty",
+                    label_key: "sa_res_sa_lithium_value_chain_sovereignty_label",
+                    trigger: AllOf([HasGlobalFlag("sa_lithium_pact_2031"), HasGlobalFlag("sa_patagonia_h2_2038")]),
+                    effects: [
+                        AddMoney(850),
+                        AddMaterial(900),
+                        AddStability(450),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:ARG", relation: CriticalMineralDependency, delta_bp: 700),
+                        EdgeDelta(source: "country:CHN", target: "country:CHL", relation: CriticalMineralDependency, delta_bp: 500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sa_lithium_resource_curse",
+                    label_key: "sa_res_sa_lithium_resource_curse_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_lithium_triangle_green_minerals", value_bp: 9500), Not(HasGlobalFlag("sa_lithium_pact_2031"))]),
+                    effects: [
+                        AddStability(-550),
+                        AddMoney(300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:BOL", target: "country:CHL", relation: TerritorialDispute, delta_bp: 500),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sa_amazon_climate_tipping_point",
+            title_key: "sa_sit_sa_amazon_climate_tipping_point_title",
+            desc_key: "sa_sit_sa_amazon_climate_tipping_point_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: Regional,
+            historical_status: Projected,
+            reference_year: 2042,
+            reference_date: "2042-08-15",
+            verification_note: "Projected 2026-2100+ climate trajectory grounded in Amazon hydrological tipping-point research and the Aug 8, 2023 Belem ACTO Summit baseline.",
+            primary_actors: ["country:BRA", "country:PER", "country:COL", "country:BOL", "country:ECU", "country:VEN", "country:GUY", "country:SUR"],
+            trigger: AnyOf([EraIs("near_future"), EraIs("endless_horizon")]),
+            monthly_progress_bp: 140,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "amazon_hydrological_stress", value_bp: -250, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 4000, label_key: "sa_sit_sa_amazon_climate_tipping_point_m1", trigger_event_id: Some("evt_sa_amazon_savannization_alert_2048"), news_dispatch_id: Some("news_sa_amazon_tipping_2048")),
+                SituationMilestone(threshold_bp: 8500, label_key: "sa_sit_sa_amazon_climate_tipping_point_m2", trigger_event_id: Some("evt_sa_andean_orbital_solar_2115"), news_dispatch_id: Some("news_sa_orbital_solar_2115")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sa_amazon_regenerative_basin",
+                    label_key: "sa_res_sa_amazon_regenerative_basin_label",
+                    trigger: AllOf([HasGlobalFlag("sa_amazon_bio_compact_2048"), StabilityAtLeast(5500)]),
+                    effects: [
+                        AddStability(700),
+                        AddMoney(500),
+                        AddTension(-500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:BRA", target: "country:PER", relation: InfrastructureLink, delta_bp: 600),
+                        EdgeDelta(source: "country:CHN", target: "country:BRA", relation: FoodDependency, delta_bp: 400),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sa_amazon_savanna_shift",
+                    label_key: "sa_res_sa_amazon_savanna_shift_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sa_amazon_climate_tipping_point", value_bp: 9500), StabilityBelow(5000)]),
+                    effects: [
+                        AddStability(-800),
+                        AddMoney(-700),
+                        AddTension(700),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:CHN", target: "country:BRA", relation: FoodDependency, delta_bp: -1200),
+                        EdgeDelta(source: "country:BRA", target: "country:PRY", relation: EnergyDependency, delta_bp: 800),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)

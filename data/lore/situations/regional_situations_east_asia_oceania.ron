@@ -1,0 +1,405 @@
+(
+    schema_version: 1,
+    region_id: "east_asia_oceania",
+    situations: [
+        SituationDef(
+            id: "sit_eao_imperial_pacific_collision",
+            title_key: "sit_eao_imperial_pacific_collision_title",
+            desc_key: "sit_eao_imperial_pacific_collision_desc",
+            era_keys: ["industrial_empires", "total_war"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1904,
+            reference_date: "1904-02-08",
+            verification_note: "Spans Russo-Japanese War (1904-1905), Mukden (1931-09-18), Marco Polo Bridge (1937-07-07), and Tokyo Bay Surrender (1945-09-02).",
+            primary_actors: ["country:JPN", "country:CHN", "country:RUS", "country:USA", "country:AUS"],
+            trigger: AllOf([
+                DateAtLeast("1904-02-08"),
+                Not(HasGlobalFlag("eao_pacific_war_resolved")),
+            ]),
+            monthly_progress_bp: 120,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddTension(15),
+                AddGlobalModifier(stat: "naval_production_speed", value_bp: 350, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 2500,
+                    label_key: "sit_eao_imperial_pacific_collision_ms_1",
+                    trigger_event_id: Some("evt_eao_tsushima_portsmouth"),
+                    news_dispatch_id: Some("news_eao_portsmouth_treaty"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 6000,
+                    label_key: "sit_eao_imperial_pacific_collision_ms_2",
+                    trigger_event_id: Some("evt_eao_marco_polo_escalation"),
+                    news_dispatch_id: Some("news_eao_marco_polo_war"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8500,
+                    label_key: "sit_eao_imperial_pacific_collision_ms_3",
+                    trigger_event_id: Some("evt_eao_coral_sea_guadalcanal"),
+                    news_dispatch_id: Some("news_eao_guadalcanal_turn"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_eao_pacific_allied_settlement",
+                    label_key: "sit_eao_imperial_pacific_collision_res_allied",
+                    trigger: HasGlobalFlag("eao_tokyo_bay_surrender"),
+                    effects: [
+                        SetGlobalFlag("eao_pacific_war_resolved"),
+                        AddTension(-1500),
+                        AddStability(500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:JPN", relation: Alliance, delta_bp: 6500),
+                        EdgeDelta(source: "country:CHN", target: "country:JPN", relation: Rivalry, delta_bp: 1200),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_eao_pacific_negotiated_equilibrium",
+                    label_key: "sit_eao_imperial_pacific_collision_res_balance",
+                    trigger: HasGlobalFlag("eao_pacific_diplomatic_freeze"),
+                    effects: [
+                        SetGlobalFlag("eao_pacific_war_resolved"),
+                        AddTension(-800),
+                        AddPoliticalPower(80),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:JPN", target: "country:AUS", relation: TradeDependency, delta_bp: 1500),
+                        EdgeDelta(source: "country:JPN", target: "country:RUS", relation: Rivalry, delta_bp: -800),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_eao_civil_war_korea_partition",
+            title_key: "sit_eao_civil_war_korea_partition_title",
+            desc_key: "sit_eao_civil_war_korea_partition_desc",
+            era_keys: ["cold_war"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1949,
+            reference_date: "1949-10-01",
+            verification_note: "PRC proclaimed 1949-10-01, ROC retreat Dec 1949, Korean War 1950-06-25 to 1953-07-27, San Francisco/ANZUS 1951.",
+            primary_actors: ["country:CHN", "country:TWN", "country:KOR", "country:PRK", "country:USA"],
+            trigger: AllOf([
+                EraIs("cold_war"),
+                DateAtLeast("1948-08-15"),
+                Not(HasGlobalFlag("eao_cold_war_partition_locked")),
+            ]),
+            monthly_progress_bp: 220,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddTension(25),
+                AddGlobalModifier(stat: "mobilization_speed", value_bp: 400, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3500,
+                    label_key: "sit_eao_civil_war_korea_partition_ms_1",
+                    trigger_event_id: Some("evt_eao_prc_taipei_korean_war"),
+                    news_dispatch_id: Some("news_eao_prc_korean_flashpoint"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 7500,
+                    label_key: "sit_eao_civil_war_korea_partition_ms_2",
+                    trigger_event_id: Some("evt_eao_san_francisco_anzus_hub"),
+                    news_dispatch_id: None,
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_eao_armistice_hub_and_spokes",
+                    label_key: "sit_eao_civil_war_korea_partition_res_armistice",
+                    trigger: HasGlobalFlag("eao_san_francisco_signed"),
+                    effects: [
+                        SetGlobalFlag("eao_cold_war_partition_locked"),
+                        AddStability(300),
+                        AddTension(-600),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:KOR", relation: Alliance, delta_bp: 4500),
+                        EdgeDelta(source: "country:CHN", target: "country:TWN", relation: TerritorialDispute, delta_bp: 2500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_eao_peninsula_neutralization",
+                    label_key: "sit_eao_civil_war_korea_partition_res_detente",
+                    trigger: HasGlobalFlag("eao_peninsula_detente_accord"),
+                    effects: [
+                        SetGlobalFlag("eao_cold_war_partition_locked"),
+                        AddTension(-1200),
+                        AddPoliticalPower(100),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:KOR", target: "country:PRK", relation: Rivalry, delta_bp: -1800),
+                        EdgeDelta(source: "country:CHN", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_eao_economic_miracle_reform",
+            title_key: "sit_eao_economic_miracle_reform_title",
+            desc_key: "sit_eao_economic_miracle_reform_desc",
+            era_keys: ["cold_war", "modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1978,
+            reference_date: "1978-12-18",
+            verification_note: "Deng Third Plenum 1978-12-18, Plaza Accord 1985-09-22, TSMC 1987-02-21, APEC 1989, China WTO 2001-12-11.",
+            primary_actors: ["country:CHN", "country:JPN", "country:KOR", "country:TWN", "country:AUS"],
+            trigger: AllOf([
+                DateAtLeast("1978-12-18"),
+                Not(HasGlobalFlag("eao_industrial_miracle_complete")),
+            ]),
+            monthly_progress_bp: 160,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "industrial_output", value_bp: 550, duration_days: 30),
+                AddGlobalModifier(stat: "trade_volume", value_bp: 600, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3000,
+                    label_key: "sit_eao_economic_miracle_reform_ms_1",
+                    trigger_event_id: Some("evt_eao_deng_reform_tsmc_wave"),
+                    news_dispatch_id: Some("news_eao_deng_opening_era"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 7000,
+                    label_key: "sit_eao_economic_miracle_reform_ms_2",
+                    trigger_event_id: Some("evt_eao_asian_financial_wto_pivot"),
+                    news_dispatch_id: Some("news_eao_china_wto_entry"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_eao_pacific_factory_integration",
+                    label_key: "sit_eao_economic_miracle_reform_res_integrated",
+                    trigger: HasGlobalFlag("eao_wto_integration_locked"),
+                    effects: [
+                        SetGlobalFlag("eao_industrial_miracle_complete"),
+                        AddMoney(600),
+                        AddMaterial(400),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:CHN", relation: TradeDependency, delta_bp: 1800),
+                        EdgeDelta(source: "country:CHN", target: "country:AUS", relation: CriticalMineralDependency, delta_bp: 2200),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_eao_regional_tech_diversification",
+                    label_key: "sit_eao_economic_miracle_reform_res_diversified",
+                    trigger: HasGlobalFlag("eao_early_supply_diversification"),
+                    effects: [
+                        SetGlobalFlag("eao_industrial_miracle_complete"),
+                        AddStability(350),
+                        AddMoney(350),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:TWN", relation: SemiconductorDependency, delta_bp: 1500),
+                        EdgeDelta(source: "country:MEX", target: "country:KOR", relation: TradeDependency, delta_bp: 1400),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_eao_first_island_chain_chips",
+            title_key: "sit_eao_first_island_chain_chips_title",
+            desc_key: "sit_eao_first_island_chain_chips_desc",
+            era_keys: ["modern_era", "near_future"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 2021,
+            reference_date: "2021-09-15",
+            verification_note: "AUKUS announced 2021-09-15, US CHIPS Act 2022-08-09, Japan NSS 2022-12-16, Camp David 2023-08-18.",
+            primary_actors: ["country:CHN", "country:TWN", "country:JPN", "country:USA", "country:KOR", "country:AUS"],
+            trigger: AllOf([
+                DateAtLeast("2012-11-15"),
+                EdgeWeightAtLeast(source: "country:CHN", target: "country:TWN", kind: TerritorialDispute, value_bp: 7000),
+            ]),
+            monthly_progress_bp: 190,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddTension(20),
+                AddGlobalModifier(stat: "research_speed", value_bp: 450, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 4000,
+                    label_key: "sit_eao_first_island_chain_chips_ms_1",
+                    trigger_event_id: Some("evt_eao_camp_david_dprk_russia"),
+                    news_dispatch_id: Some("news_eao_solomons_aukus_wave"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8000,
+                    label_key: "sit_eao_first_island_chain_chips_ms_2",
+                    trigger_event_id: Some("evt_eao_first_island_chain_blockade_test"),
+                    news_dispatch_id: Some("news_eao_strait_deterrence_alert"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_eao_deterrence_silicon_equilibrium",
+                    label_key: "sit_eao_first_island_chain_chips_res_deterrence",
+                    trigger: HasGlobalFlag("eao_silicon_shield_stabilized"),
+                    effects: [
+                        AddStability(400),
+                        AddTension(-900),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:TWN", relation: SemiconductorDependency, delta_bp: 1200),
+                        EdgeDelta(source: "country:JPN", target: "country:KOR", relation: DiplomaticAlignment, delta_bp: 1000),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_eao_strait_blockade_disruption",
+                    label_key: "sit_eao_first_island_chain_chips_res_crisis",
+                    trigger: ChokepointDisrupted("chokepoint:taiwan_strait"),
+                    effects: [
+                        DisruptChokepoint(id: "chokepoint:taiwan_strait", severity_bp: 7500, duration_days: 365),
+                        AddTension(2000),
+                        AddMoney(-800),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:CHN", target: "country:USA", relation: Rivalry, delta_bp: 1800),
+                        EdgeDelta(source: "country:USA", target: "country:TWN", relation: ArmsSupply, delta_bp: 1400),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_eao_pacific_islands_sealevel_basing",
+            title_key: "sit_eao_pacific_islands_sealevel_basing_title",
+            desc_key: "sit_eao_pacific_islands_sealevel_basing_desc",
+            era_keys: ["modern_era", "near_future"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 2022,
+            reference_date: "2022-04-19",
+            verification_note: "Hunga Tonga eruption 2022-01-15, China-Solomon Islands security pact Apr 2022, Australia-Tuvalu Falepili Union 2023-11-09.",
+            primary_actors: ["country:AUS", "country:NZL", "country:SLB", "country:TUV", "country:FJI", "country:PNG", "country:CHN"],
+            trigger: AllOf([
+                DateAtLeast("2018-01-01"),
+                Not(HasGlobalFlag("eao_pacific_compact_settled")),
+            ]),
+            monthly_progress_bp: 150,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "maritime_supply_range", value_bp: 250, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3500,
+                    label_key: "sit_eao_pacific_islands_sealevel_basing_ms_1",
+                    trigger_event_id: Some("evt_eao_aukus_solomons_pacific_turn"),
+                    news_dispatch_id: Some("news_eao_solomons_aukus_wave"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 7000,
+                    label_key: "sit_eao_pacific_islands_sealevel_basing_ms_2",
+                    trigger_event_id: Some("evt_eao_falepili_chips_realignment"),
+                    news_dispatch_id: Some("news_eao_falepili_climate_treaty"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_eao_blue_pacific_compact",
+                    label_key: "sit_eao_pacific_islands_sealevel_basing_res_pif",
+                    trigger: HasGlobalFlag("eao_falepili_model_adopted"),
+                    effects: [
+                        SetGlobalFlag("eao_pacific_compact_settled"),
+                        AddStability(500),
+                        AddPoliticalPower(75),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:AUS", target: "country:TUV", relation: MigrationCorridor, delta_bp: 1500),
+                        EdgeDelta(source: "country:FJI", target: "org:pif", relation: Membership, delta_bp: 800),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_eao_dual_use_archipelago_rivalry",
+                    label_key: "sit_eao_pacific_islands_sealevel_basing_res_basing",
+                    trigger: HasGlobalFlag("eao_pacific_basing_fragmented"),
+                    effects: [
+                        SetGlobalFlag("eao_pacific_compact_settled"),
+                        AddTension(900),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:CHN", target: "country:SLB", relation: DiplomaticAlignment, delta_bp: 1600),
+                        EdgeDelta(source: "country:AUS", target: "country:PNG", relation: DiplomaticAlignment, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_eao_demographic_antarctic_transition",
+            title_key: "sit_eao_demographic_antarctic_transition_title",
+            desc_key: "sit_eao_demographic_antarctic_transition_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: World,
+            historical_status: Projected,
+            reference_year: 2048,
+            reference_date: "2048-01-14",
+            verification_note: "Projected East Asian super-aged labor automation transition (2026-2060) converging with Article 25 Madrid Protocol 50-year review threshold (2048-01-14).",
+            primary_actors: ["country:JPN", "country:KOR", "country:CHN", "country:ATA", "country:AUS", "country:NZL"],
+            trigger: AllOf([
+                EraAtLeast("near_future"),
+                DateAtLeast("2026-01-01"),
+            ]),
+            monthly_progress_bp: 140,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "automation_efficiency", value_bp: 500, duration_days: 30),
+                AddGlobalModifier(stat: "manpower_growth", value_bp: -350, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 4500,
+                    label_key: "sit_eao_demographic_antarctic_transition_ms_1",
+                    trigger_event_id: Some("evt_eao_east_asia_robotics_demographic"),
+                    news_dispatch_id: Some("news_eao_east_asia_automation_shift"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8500,
+                    label_key: "sit_eao_demographic_antarctic_transition_ms_2",
+                    trigger_event_id: Some("evt_eao_madrid_protocol_2048_review"),
+                    news_dispatch_id: Some("news_eao_madrid_2048_summit"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_eao_madrid_ban_renewed",
+                    label_key: "sit_eao_demographic_antarctic_transition_res_renewed",
+                    trigger: HasGlobalFlag("eao_madrid_protocol_extended"),
+                    effects: [
+                        AddStability(600),
+                        AddTension(-800),
+                        UnlockCapability("cap_autonomous_polar_stewardship"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:NZL", target: "country:ATA", relation: InfrastructureLink, delta_bp: 1000),
+                        EdgeDelta(source: "country:AUS", target: "country:ATA", relation: TerritorialDispute, delta_bp: -1200),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_eao_antarctic_resource_scramble",
+                    label_key: "sit_eao_demographic_antarctic_transition_res_scramble",
+                    trigger: HasGlobalFlag("eao_madrid_protocol_contested"),
+                    effects: [
+                        AddMaterial(900),
+                        AddTension(1800),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:CHN", target: "country:ATA", relation: EraTransition, delta_bp: 2200),
+                        EdgeDelta(source: "country:AUS", target: "country:ATA", relation: TerritorialDispute, delta_bp: 1600),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)
