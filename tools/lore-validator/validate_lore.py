@@ -59,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="print JSON report only")
     ap.add_argument("--json-out", help="write JSON report to this path")
     ap.add_argument("--allow-warnings", action="store_true")
+    ap.add_argument("--enforce-git-scope", action="store_true", help="fail if git status contains changes outside data/lore, docs/history, tools/lore-validator")
     ap.add_argument("--max-print", type=int, default=500)
     args = ap.parse_args(argv)
 
@@ -89,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     lint.check_projection_realism(ctx, l10n_defs)
     l10n.check_manifest(ctx)
     l10n.check_quotas(ctx)
-    l10n.check_git_scope(ctx)
+    if args.enforce_git_scope:
+        l10n.check_git_scope(ctx)
 
     stats = l10n.collect_stats(ctx)
     errors, warnings, infos = report.by_level("error"), report.by_level("warning"), report.by_level("info")

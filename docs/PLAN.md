@@ -93,44 +93,56 @@ flowchart LR
 
 ## PHASE 3 (Weeks 7–9): Land Warfare, Supply, and Weapon Designer
 
-**Goal:** **Playable Milestone #2** — Research, design custom weapons, manufacture them, deploy Corps, encircle enemies, and conquer States.
+**Goal:** **Playable Milestone #2** — Research, design custom weapons, manufacture them, deploy Corps, encircle enemies, and conquer States.  
+**Authoritative Design & Asset Sources:** [SCREEN_BLUEPRINTS.md](brand/SCREEN_BLUEPRINTS.md), [UI_DESIGN_SYSTEM.md](brand/UI_DESIGN_SYSTEM.md), [NEWS_AND_EVENTS_SYSTEM.md](brand/NEWS_AND_EVENTS_SYSTEM.md), [GODOT4_HANDOFF.md](brand/GODOT4_HANDOFF.md), [`tokens.json`](../design/brand-kit/tokens.json), and exported runtime assets in `client-godot/assets/brand/`.
 
 - [ ] **`T-13` — Operational Corps, Movement Orders, and Tactical Map Counters** *(3d)*
   - **Scope:** `CorpsTable` SoA in `kuro-core` (3–5 brigades: Infantry, Artillery, Armor), click/box selection, right-click move/attack (+ Shift queue), and smooth visual marching counters in Godot.
+  - **Brand Kit Binding:** Brigade & counter iconography MUST use `client-godot/assets/brand/icons/icon_{infantry,artillery,armor}.png` (sourced from `design/brand-kit/ui-kit/tactical_icons_core_sheet.png`) + `tokens.json` bloc colors (no generic colored boxes).
   - **Polish Gate:** Selecting and moving Corps across Mexico feels immediate and clean at every zoom level.
 - [ ] **`T-14` — Combat Engine (`CombatView`), Hover Forecast, Encirclements, and EU5 Auto-Capture** *(3–4d)*
   - **Scope:** Pure `evaluate_combat_modifiers()` shared between hover **Combat Forecast** (*Panzer Corps*) and active **Battle Card**, `ActiveCombatTable` (`swap_remove`), encirclement surrender (35% weapon capture), occupation stripes in LUT Row 1, and **10-day State Capital Auto-Capture** when unfortified ([ADR-005](adr/ADR-005-operational-corps-and-weapon-designer.md)).
+  - **Brand Kit Binding:** Hover Combat Forecast Card (`296 px`, Emerald/Amber/Crimson verdicts + top 3 modifiers) and Active Battle Card strictly follow [SCREEN_BLUEPRINTS.md §8](brand/SCREEN_BLUEPRINTS.md); non-blocking **Alert Pills** (`Encirclement`, `10d Auto-Capture`) strictly follow [NEWS_AND_EVENTS_SYSTEM.md §4.2–4.5](brand/NEWS_AND_EVENTS_SYSTEM.md) with `client-godot/assets/brand/icons/icon_alert_*.png`.
   - **Polish Gate:** Combat outcome matches forecast transparently; encircling destroys cut-off Corps; capturing Guadalajara flips unfortified Jalisco automatically.
 - [ ] **`T-15` — Rail/Hub Supply Propagation (`LogisticsView`) + Assisted Frontline** *(3d)*
   - **Scope:** Incremental dirty-region supply Dijkstra (visible in Map Mode `3`), low-supply combat penalties, war frontline ribbon rendering, and simple Assisted Frontline (`Defend` / `Attack`).
+  - **Brand Kit Binding:** Supply ramp and friendly/hostile frontline ribbons strictly match `tokens.json` `map_modes.supply` / `war_frontline_*` and [UI_DESIGN_SYSTEM.md](brand/UI_DESIGN_SYSTEM.md).
   - **Polish Gate:** Cutting a rail corridor turns enemy frontline supply red and visibly breaks enemy defense.
 - [ ] **`T-16` — 3 Weapon Families, Simple 3-Axis Designer, and Military Production Lines** *(3–4d)*
   - **Scope:** `Infantry`, `Artillery`, `Armor` in `.ron`, custom-named national models (`Attack / Defense / Mass Production`), consolidated flat stockpile anti-bloat ([ADR-005](adr/ADR-005-operational-corps-and-weapon-designer.md)), military factories (`40% → 100%` efficiency), and automatic troop reinforcement.
+  - **Brand Kit Binding:** 3-Axis Weapon Designer card (`6 DP` budget, `0–5` sliders, live stat bar, flat stockpile row) strictly matches [SCREEN_BLUEPRINTS.md §6.2](brand/SCREEN_BLUEPRINTS.md) and `design/brand-kit/concepts/concept_ingame_hud_overview.png`.
   - **Polish Gate:** Designing *"Jaguar Mk.I Tank"*, assigning 3 factories, and watching tanks reinforce frontline Corps works seamlessly.
 - [ ] **`T-17` — `Weapons & Tech` Tab (10 Tech Nodes incl. `2100+` Repeatable) + `Army` Tab** *(3d)*
-  - **Scope:** `data/tech/*.ron` (3 branches × 3 generations + 1 repeatable frontier node), clean `weapons_tech_panel.tscn`, and `army_panel.tscn` for Corps training and deployment.
+  - **Scope:** `data/tech/*.ron` (3 branches × 3 generations + 1 repeatable `2100+` Frontier Horizon node), Left 4-Tab Tactical Rail (`Q`/`W`/`E`/`R`, Single Primary Left-Panel Rule, `>= 65%` open map, `<= 3` clicks), `weapons_tech_panel.tscn`, and `army_panel.tscn`.
+  - **Brand Kit Binding:** Left rail (`56 px`) + `420 px` max drawer, `semantic.frontier` (`#DFCFA6`) repeatable node, and `icon_tech_frontier.png` strictly follow [SCREEN_BLUEPRINTS.md §6](brand/SCREEN_BLUEPRINTS.md) & [GODOT4_HANDOFF.md](brand/GODOT4_HANDOFF.md).
   - **Polish Gate:** **Milestone 2 Complete** — Full *Research → Design Weapon → Manufacture → Deploy → Fight → Conquer* loop is genuinely fun.
 
 ---
 
 ## PHASE 4 (Weeks 10–12): Country Management, Mexican Events, Read-Only AI, and Saves *(MVP `v0.1` Ship)*
 
-**Goal:** **MVP `v0.1` Ship** — Complete, replayable, verified campaign in Mexico ready for modular expansion.
+**Goal:** **MVP `v0.1` Ship** — Complete, replayable, verified campaign in Mexico ready for modular expansion.  
+**Authoritative Lore & Graph Sources:** [SCHEMA_SPEC.md](history/SCHEMA_SPEC.md), [08-geopolitical-graph-and-ai-context.md](history/08-geopolitical-graph-and-ai-context.md), `data/lore/events/mexico_flagship.ron`, `data/lore/graph/edges_mexico.ron`, `data/lore/graph/ai_strategic_context.ron`, and `data/lore/localization/{en,es}/mexico.ron`.
 
 - [ ] **`T-18` — 3-Resource Economy (`EconomyView`), 4 Buildings, 3 Laws, and `Country` Tab** *(3–4d)*
-  - **Scope:** Monthly `Money`, `Industrial Material`, `Manpower`, State population, 4 buildings (`Civilian Factory`, `Military Factory`, `Infrastructure`, `Fortification`), 3 laws (`Taxes`, `Conscription`, `Economy`), Territorial Control (`0–100%`), and `country_panel.tscn`.
+  - **Scope:** Monthly `Money`, `Industrial Material`, `Manpower`, State population, 4 buildings (`Civilian Factory`, `Military Factory`, `Infrastructure`, `Fortification`), 3 one-click laws (`Taxes`, `Conscription`, `Economy`), Territorial Control (`0–100%`), and `country_panel.tscn`.
+  - **Brand Kit Binding:** Strictly matches [SCREEN_BLUEPRINTS.md §6.1](brand/SCREEN_BLUEPRINTS.md) with 8 Regional Bloc emblems + `client-godot/assets/brand/icons/icon_{country_laws,civ_factory,mil_factory,infrastructure_rail,fortification}.png`.
   - **Polish Gate:** Developing States, switching laws, and watching Control/economy respond is clear within 3 clicks.
 - [ ] **`T-19` — On-Map Diplomacy, Simple Peace Treaties, and External Market** *(3d)*
-  - **Scope:** Relations, Alliances, Declare War, `Warscore (0–100%)`, 75% capitulation, **Simple Peace Treaty** (annex occupied States or White Peace), and `OffMap` **External Market** (buy/sell weapons and material) in `diplomacy_panel.tscn` ([ADR-007](adr/ADR-007-off-map-geopolitical-actors-in-mvp.md)).
+  - **Scope:** Relations (`-100..+100`), Alliances, Declare War, `Warscore (0–100%)`, 75% capitulation, **Simple Peace Treaty Modal** (annex occupied States or White Peace), and `OffMap` **External Market** in `diplomacy_panel.tscn` ([ADR-007](adr/ADR-007-off-map-geopolitical-actors-in-mvp.md)).
+  - **Lore Graph & Brand Binding:** Initial relations and External Market spreads seed directly from `data/lore/graph/edges_mexico.ron` and `data/lore/graph/ai_strategic_context.ron` (`v01_external_market`); Peace Treaty Modal uses `OrnateModal` (`modal_frame_ornate_9slice_rt.png`) + `icon_{diplo_peace,external_market}.png` per [SCREEN_BLUEPRINTS.md §6.3](brand/SCREEN_BLUEPRINTS.md).
   - **Polish Gate:** Player can ally, buy emergency weapons externally, win a war, and cleanly annex occupied States.
-- [ ] **`T-20` — Bytecode Event Engine (`kuro-script`) + 18 Curated Mexican Events (3 Chains)** *(3–4d)*
-  - **Scope:** `.ron` → integer Bytecode trigger compiler, cooldowns, `ScheduleEvent` chains, Pacing Director, `event_modal.tscn`, `F1 fire_event` hook, and **18 curated Mexican events** ([PRD `FR-06`](PRD.md)) with `es` and `en` localization tables.
-  - **Polish Gate:** All 18 events trigger cleanly (and on demand via `F1 fire_event`), displaying clear option effects before clicking.
-- [ ] **`T-21` — Pure Read-Only 2-Tier Utility AI (`kuro-ai`, Dave Mark Pattern)** *(4d)*
-  - **Scope:** `utility.rs` (~120 LOC in `Fx64`: veto `0`, 4 response curves, compensation factor, `+12%` Momentum) emitting strictly validated `SimCommand`s from `&WorldState` for Monthly Strategist + Daily Tactician ([ADR-008](adr/ADR-008-read-only-utility-ai-and-solo-dev-workflow.md)).
-  - **Polish Gate:** 20-year headless run in *Fragmented Mexico* produces real wars, upgrades, and peace treaties with zero strobing and zero crashes.
-- [ ] **`T-22` — Atomic `.kurosave` Persistence, 150-Year Stress Test, and `v0.1` Release Polish** *(3–4d)*
-  - **Scope:** `kuro-save` (`KURO` header + preview JSON + `postcard + zstd` atomic write `< 40 ms` + annual autosave, [ADR-010](adr/ADR-010-versioned-binary-saves-and-timelapse.md)), Main Menu (*New Game / Load*), save/load round-trip determinism test, 150-year stress test (`1900 → 2050+`), and git tag `v0.1.0-mvp-mexico`.
+- [ ] **`T-20` — Bytecode Event Engine (`kuro-script`) + Curated Mexican Events + 3-Tier News UI** *(3–4d)*
+  - **Scope:** `.ron` → integer Bytecode trigger compiler (`SCHEMA_SPEC.md` opcodes), cooldowns, `ScheduleEvent` chains, Pacing Director, `F1 fire_event <id>` hook, loading the curated `v0.1` 18-event Mexico slice (including 3 two-step `ScheduleEvent` chains) directly from `data/lore/events/mexico_flagship.ron` + `data/lore/news/mexico_news.ron` + `data/lore/localization/{en,es}/mexico.ron` (zero hardcoded event copy).
+  - **Brand Kit Binding:** 3-Tier Narrative UI strictly matching [NEWS_AND_EVENTS_SYSTEM.md](brand/NEWS_AND_EVENTS_SYSTEM.md): Tier 1 Breaking News Modal (*The Horizon Dispatch / El Horizonte*, Era I–IV styling + `client-godot/assets/brand/news/news_era*.png`), Tier 2 Decision Event Modal (`event_modal.tscn` with `OrnateModal`, chain badges, color-coded effect chips), and Tier 3 Live News Ticker & Tactical Alert Pills with click-to-pan.
+  - **Polish Gate:** All 18 events and dispatches trigger cleanly (and on demand via `F1 fire_event`), displaying clear bilingual option effects before clicking.
+- [ ] **`T-21` — Pure Read-Only 2-Tier Utility AI (`kuro-ai`, Dave Mark Pattern) Grounded in Geopolitical Graph** *(4d)*
+  - **Scope:** `utility.rs` (~120 LOC in `Fx64`: veto `0`, 4 response curves, compensation factor, `+12%` Momentum) reading ONLY `&WorldState` and emitting validated `SimCommand`s for Monthly Strategist + Daily Tactician ([ADR-008](adr/ADR-008-read-only-utility-ai-and-solo-dev-workflow.md)).
+  - **Lore Graph Binding:** Load deterministic integer basis-point `AiContextProfile` priorities, doctrine archetypes, relevant-actor lists (`O(N * k)`), and red lines directly from `data/lore/graph/ai_strategic_context.ron` + `data/lore/graph/edges_mexico.ron` (zero hardcoded nation `if/else` personalities in Rust).
+  - **Polish Gate:** 20-year headless run in *Fragmented Mexico* produces real wars, upgrades, and peace treaties with zero strobing, zero crashes, and bit-identical `RAYON 1==2==4==8` determinism.
+- [ ] **`T-22` — Atomic `.kurosave`, Branded Boot/Menus/8-Bloc Select, 150-Year Stress & `v0.1` Ship** *(3–4d)*
+  - **Scope:** `kuro-save` (`KURO` header + preview JSON + `postcard + zstd` atomic write `< 40 ms` + annual autosave, [ADR-010](adr/ADR-010-versioned-binary-saves-and-timelapse.md)), save/load round-trip determinism test, 150-year stress test (`1900 → 2050+`), live Vulkan `--gpu-validation` PNG audit (`1080p` & `1440p`, `ES` & `EN`), and git tag `v0.1.0-mvp-mexico`.
+  - **Brand Kit Binding:** Complete branded frontend strictly matching [BRAND_BIBLE.md](brand/BRAND_BIBLE.md), [SCREEN_BLUEPRINTS.md §2–4](brand/SCREEN_BLUEPRINTS.md), and `design/brand-kit/concepts/`: Boot Splash (`Devand` → `Kuro Engine` → `Total Horizon`), Main Menu over Live 3D Globe, 8-Bloc Scenario Selection Screen (Globe zooms to Mexico + right Dossier Card), and Pause / Save-Load / Settings Modals (`OrnateModal`).
   - **Polish Gate:** **LEAN MVP `v0.1` COMPLETE** — Verified, polished, zero-slop foundation ready for modular expansions.
 
 ---

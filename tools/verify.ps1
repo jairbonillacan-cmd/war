@@ -209,6 +209,21 @@ try {
         }
     }
 
+    Write-Host "[lore] Historical lore, geopolitical graph & EN/ES parity (validate_lore.py)" -ForegroundColor Cyan
+    $loreScript = Join-Path $RepoRoot "tools\lore-validator\validate_lore.py"
+    if (-not (Test-Path $loreScript)) {
+        Write-Error "Lore validator missing at '$loreScript'"
+        exit 1
+    }
+    $loreOut = & python $loreScript 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $loreOut | ForEach-Object { Write-Host $_ }
+        Write-Error "Lore validation failed"
+        exit 1
+    }
+    $loreSummary = ($loreOut | Where-Object { $_ -match 'RESULT:|nodes \d+' }) -join " | "
+    Write-Host "  OK: $loreSummary" -ForegroundColor DarkGreen
+
     if (-not $SkipGodotSmoke) {
         $godotExe = Get-Command "Godot_v4.7.2-stable_win64_console.exe","godot4","godot" -ErrorAction SilentlyContinue | Select-Object -First 1
         $smokeScript = Join-Path $RepoRoot "client-godot\scripts\tests\phase0_smoke.gd"
