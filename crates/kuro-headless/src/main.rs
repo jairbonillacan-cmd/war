@@ -8,6 +8,7 @@
 
 use kuro_core::WorldState;
 use kuro_map::MapStaticData;
+use kuro_types::MapMode;
 use mimalloc::MiMalloc;
 use std::env;
 use std::hint::black_box;
@@ -90,7 +91,7 @@ fn run_module_benchmark(module_name: &str) {
             }
             "lut" => {
                 for _ in 0..ITERS_PER_SAMPLE {
-                    let lut = world.build_color_lut_rgba8();
+                    let lut = world.build_color_lut_rgba8(MapMode::Political);
                     black_box(lut.len());
                 }
             }

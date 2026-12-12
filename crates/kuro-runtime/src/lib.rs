@@ -2,66 +2,99 @@
 
 //! Client-agnostic asynchronous simulation runtime for Kuro Engine (ADR-009, ADR-013).
 //!
-//! Owns `SimWorkerThread`, the bounded SPSC `KuroCommand` channel, lock-free
-//! `ArcSwap<FrameSnapshot>` publication, and shared immutable `Arc<MapStaticData>`.
-//! Has ZERO dependencies on Godot, Bevy, wgpu, or any UI framework.
+//! Owns `SimWorkerThread`, the bounded SPSC `RuntimeMessage` channel, lock-free
+//! `ArcSwap<FrameSnapshot>` publication, immutable `Arc<MapStaticData>`, and immutable
+//! `Arc<DataCatalog>`. Has ZERO dependencies on Godot, Bevy, wgpu, or any UI framework.
+
+pub mod debug_console;
+mod worker;
+
+pub use debug_console::{parse_debug_command, DebugCommandAction};
 
 use arc_swap::ArcSwap;
-use crossbeam_channel::{bounded, Receiver, RecvTimeoutError, Sender};
-use kuro_core::{apply_world_command, ConsoleLog, SimSessionState, WorldState};
+use crossbeam_channel::{bounded, Sender};
+use kuro_core::{ConsoleLog, SimSessionState, WorldState};
+use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{FrameSnapshot, KuroCommand, LocationId, SimSpeed};
+use kuro_types::{FrameSnapshot, LocationId, RuntimeControl, RuntimeMessage, SimCommand};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use worker::{build_snapshot, SimWorker, SnapshotCache};
 
 const COMMAND_CHANNEL_CAPACITY: usize = 256;
 
 /// Presentation-agnostic handle to the live simulation worker thread.
 pub struct SimRuntime {
-    cmd_tx: Sender<KuroCommand>,
+    cmd_tx: Sender<RuntimeMessage>,
     snapshot: Arc<ArcSwap<FrameSnapshot>>,
     map_static: Arc<MapStaticData>,
+    data_catalog: Arc<ArcSwap<DataCatalog>>,
     worker: Option<JoinHandle<()>>,
 }
 
 impl SimRuntime {
     pub fn start_phase0() -> Self {
         let map_static = Arc::new(MapStaticData::synthetic_mexico_placeholder());
+        let initial_catalog = Arc::new(DataCatalog::load_default());
+        let data_catalog = Arc::new(ArcSwap::from(Arc::clone(&initial_catalog)));
         let world = WorldState::new_phase0_demo(&map_static);
         let session = SimSessionState::default();
         let mut console = ConsoleLog::default();
         console.push("Kuro Engine v0.1 (Phase 0) initialized — Total Horizon / Devand");
         console.push("Type 'help' in the F1 debug console to list available commands.");
 
-        let initial_snapshot = build_snapshot(&world, &session, &console);
+        let mut cache = SnapshotCache::new(&world, &session, &console);
+        let initial_snapshot = build_snapshot(&world, &session, &console, &mut cache);
         let snapshot = Arc::new(ArcSwap::from_pointee(initial_snapshot));
-        let (cmd_tx, cmd_rx) = bounded::<KuroCommand>(COMMAND_CHANNEL_CAPACITY);
+        let (cmd_tx, cmd_rx) = bounded::<RuntimeMessage>(COMMAND_CHANNEL_CAPACITY);
 
-        let snap_worker = Arc::clone(&snapshot);
+        let worker_state = SimWorker {
+            world,
+            session,
+            console,
+            cache,
+            data_catalog: initial_catalog,
+            catalog_slot: Arc::clone(&data_catalog),
+            cmd_rx,
+            snapshot_slot: Arc::clone(&snapshot),
+        };
         let worker = thread::Builder::new()
             .name("kuro-sim-worker".to_string())
-            .spawn(move || {
-                run_sim_worker(world, session, console, cmd_rx, snap_worker);
-            })
+            .spawn(move || worker_state.run())
             .ok();
 
         Self {
             cmd_tx,
             snapshot,
             map_static,
+            data_catalog,
             worker,
         }
     }
 
-    /// Enqueues a command non-blockingly to `SimWorkerThread`.
-    pub fn enqueue(&self, cmd: KuroCommand) -> bool {
-        self.cmd_tx.try_send(cmd).is_ok()
+    /// Enqueues any `RuntimeMessage`, `SimCommand`, or `RuntimeControl` non-blockingly.
+    pub fn enqueue(&self, msg: impl Into<RuntimeMessage>) -> bool {
+        self.cmd_tx.try_send(msg.into()).is_ok()
+    }
+
+    /// Enqueues a deterministic gameplay `SimCommand` non-blockingly.
+    pub fn enqueue_sim(&self, cmd: SimCommand) -> bool {
+        self.enqueue(RuntimeMessage::Sim(cmd))
+    }
+
+    /// Enqueues a local `RuntimeControl` message non-blockingly.
+    pub fn enqueue_control(&self, ctrl: RuntimeControl) -> bool {
+        self.enqueue(RuntimeMessage::Control(ctrl))
     }
 
     /// Lock-free nanosecond read of the latest consistent `FrameSnapshot`.
     pub fn load_snapshot(&self) -> Arc<FrameSnapshot> {
         self.snapshot.load_full()
+    }
+
+    /// Lock-free read of the current immutable `DataCatalog`.
+    pub fn load_data_catalog(&self) -> Arc<DataCatalog> {
+        self.data_catalog.load_full()
     }
 
     /// O(1) lock-free location picking reading immutable `MapStaticData` without touching the worker.
@@ -70,9 +103,37 @@ impl SimRuntime {
         self.map_static.pick_location_bp(u_bp, v_bp)
     }
 
+    /// Parses and executes a Jomini-style F1 debug console command in pure Rust.
+    pub fn exec_debug_command(&self, line: &str) -> String {
+        match parse_debug_command(line) {
+            DebugCommandAction::Reply(text) => text,
+            DebugCommandAction::Enqueue { message, reply } => {
+                let _ = self.enqueue(message);
+                reply
+            }
+            DebugCommandAction::PickUvBp {
+                u_bp,
+                v_bp,
+                raw_u,
+                raw_v,
+            } => {
+                let loc = match (u_bp, v_bp) {
+                    (Some(u), Some(v)) => match self.pick_location_bp(u, v) {
+                        Some(id) => id.0 as i32,
+                        None => -1,
+                    },
+                    _ => -1,
+                };
+                format!("-> pick_location_at_uv({raw_u}, {raw_v}) = {loc}")
+            }
+        }
+    }
+
     /// Cleanly signals worker shutdown and joins the thread.
     pub fn shutdown(&mut self) {
-        let _ = self.cmd_tx.try_send(KuroCommand::Shutdown);
+        let _ = self
+            .cmd_tx
+            .try_send(RuntimeMessage::Control(RuntimeControl::Shutdown));
         if let Some(handle) = self.worker.take() {
             let _ = handle.join();
         }
@@ -85,124 +146,37 @@ impl Drop for SimRuntime {
     }
 }
 
-fn build_snapshot(
-    world: &WorldState,
-    session: &SimSessionState,
-    console: &ConsoleLog,
-) -> FrameSnapshot {
-    FrameSnapshot {
-        snapshot_version: session.snapshot_version,
-        date: world.date,
-        date_text: world.date.to_string(),
-        tick_count: world.tick_count,
-        paused: session.paused,
-        speed: session.speed,
-        observe_mode: world.observe_mode,
-        map_mode: world.map_mode,
-        last_tick_us: session.last_tick_us,
-        checksum_short: world.compute_checksum_short_hex(),
-        lut_version: world.lut_version,
-        map_lut: world.build_color_lut_rgba8(),
-        labels_version: world.labels_version,
-        player_money: world.player_money,
-        player_material: world.player_material,
-        player_manpower: world.player_manpower,
-        player_stability: world.player_stability,
-        player_political_power: world.player_political_power,
-        active_tab: session.active_tab,
-        selected_location: session.selected_location,
-        selected_state: session.selected_state,
-        ping_nonce: session.ping_nonce,
-        console_lines: console.to_vec(),
-    }
-}
-
-fn run_sim_worker(
-    mut world: WorldState,
-    mut session: SimSessionState,
-    mut console: ConsoleLog,
-    cmd_rx: Receiver<KuroCommand>,
-    snapshot_slot: Arc<ArcSwap<FrameSnapshot>>,
-) {
-    let mut last_publish = Instant::now();
-
-    loop {
-        // When paused, block on `recv()` for 0% idle CPU usage (ADR-009).
-        if session.paused || session.speed == SimSpeed::Paused {
-            match cmd_rx.recv() {
-                Ok(KuroCommand::Shutdown) | Err(_) => break,
-                Ok(cmd) => {
-                    if let Some(msg) = apply_world_command(&mut world, &mut session, cmd) {
-                        console.push(msg);
-                    }
-                }
-            }
-        } else {
-            let wait_ms = session.speed.ms_per_day().unwrap_or(16);
-            match cmd_rx.recv_timeout(Duration::from_millis(wait_ms)) {
-                Ok(KuroCommand::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
-                Ok(cmd) => {
-                    if let Some(msg) = apply_world_command(&mut world, &mut session, cmd) {
-                        console.push(msg);
-                    }
-                }
-                Err(RecvTimeoutError::Timeout) => {
-                    let t0 = Instant::now();
-                    world.step_day();
-                    session.last_tick_us = t0.elapsed().as_micros() as u64;
-                }
-            }
-        }
-
-        // Drain any additional queued commands in FIFO order before publishing.
-        let mut should_shutdown = false;
-        while let Ok(cmd) = cmd_rx.try_recv() {
-            if matches!(cmd, KuroCommand::Shutdown) {
-                should_shutdown = true;
-                break;
-            }
-            if let Some(msg) = apply_world_command(&mut world, &mut session, cmd) {
-                console.push(msg);
-            }
-        }
-        if should_shutdown {
-            break;
-        }
-
-        let publish_now = session.paused
-            || session.speed != SimSpeed::Speed5
-            || last_publish.elapsed() >= Duration::from_millis(16);
-
-        if publish_now {
-            session.snapshot_version = session.snapshot_version.saturating_add(1);
-            let snap = build_snapshot(&world, &session, &console);
-            snapshot_slot.store(Arc::new(snap));
-            last_publish = Instant::now();
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kuro_types::{MapMode, UiTab};
+    use std::time::{Duration, Instant};
+
+    fn wait_until<F: Fn(&FrameSnapshot) -> bool>(
+        rt: &SimRuntime,
+        timeout: Duration,
+        pred: F,
+    ) -> Option<Arc<FrameSnapshot>> {
+        let deadline = Instant::now() + timeout;
+        while Instant::now() < deadline {
+            let snap = rt.load_snapshot();
+            if pred(&snap) {
+                return Some(snap);
+            }
+            thread::sleep(Duration::from_millis(1));
+        }
+        None
+    }
 
     #[test]
     fn worker_handles_ping_low_latency_while_paused() {
         let mut rt = SimRuntime::start_phase0();
         let t0 = Instant::now();
-        assert!(rt.enqueue(KuroCommand::Ping { nonce: 42 }));
+        assert!(rt.enqueue_control(RuntimeControl::Ping { nonce: 42 }));
 
-        let deadline = Instant::now() + Duration::from_millis(200);
-        let mut seen = false;
-        while Instant::now() < deadline {
-            if rt.load_snapshot().ping_nonce == 42 {
-                seen = true;
-                break;
-            }
-            thread::sleep(Duration::from_millis(1));
-        }
+        let seen = wait_until(&rt, Duration::from_millis(200), |s| s.ping_nonce == 42);
         let elapsed = t0.elapsed();
-        assert!(seen, "Ping was not reflected in FrameSnapshot");
+        assert!(seen.is_some(), "Ping was not reflected in FrameSnapshot");
         assert!(
             elapsed < Duration::from_millis(50),
             "Excessive ping round-trip latency: {elapsed:?}"
@@ -211,22 +185,150 @@ mod tests {
     }
 
     #[test]
-    fn worker_advances_clock_at_speed5_and_handles_debug_commands() {
+    fn runtime_toggle_observe_and_map_mode_keep_checksum_identical() {
+        let mut rt = SimRuntime::start_phase0();
+        let initial_checksum = rt.load_snapshot().checksum_short.clone();
+
+        assert!(rt.enqueue_control(RuntimeControl::ToggleObserve));
+        assert!(rt.enqueue_control(RuntimeControl::SetMapMode { mode: 2 }));
+        assert!(rt.enqueue_control(RuntimeControl::DumpChecksum));
+
+        let snap = wait_until(&rt, Duration::from_millis(200), |s| {
+            s.observe_mode
+                && s.map_mode == MapMode::Supply
+                && s.console_lines.iter().any(|l| l.contains("checksum="))
+        });
+        assert!(snap.is_some(), "Runtime controls were not processed");
+        if let Some(s) = snap {
+            assert_eq!(s.checksum_short, initial_checksum);
+        }
+        rt.shutdown();
+    }
+
+    #[test]
+    fn snapshot_caches_lut_console_and_defers_checksum_until_requested() {
+        let mut rt = SimRuntime::start_phase0();
+        let snap0 = rt.load_snapshot();
+        let initial_checksum = snap0.checksum_short.clone();
+
+        // Focus update changes neither map_lut nor console_lines: Arc pointers must be reused.
+        assert!(rt.enqueue_control(RuntimeControl::SetUiFocus {
+            tab: UiTab::Country,
+            selected_location: Some(LocationId(3)),
+            selected_state: None,
+        }));
+        let snap1 = wait_until(&rt, Duration::from_millis(200), |s| {
+            s.active_tab == UiTab::Country
+        });
+        assert!(snap1.is_some(), "SetUiFocus was not applied");
+        if let Some(s1) = snap1 {
+            assert!(Arc::ptr_eq(&snap0.map_lut, &s1.map_lut));
+            assert!(Arc::ptr_eq(&snap0.console_lines, &s1.console_lines));
+            assert_eq!(s1.checksum_short, initial_checksum);
+
+            // Mutating resources must NOT hash checksum until DumpChecksum is requested.
+            assert!(rt.enqueue_sim(SimCommand::GiveResources {
+                money: 500,
+                material: 100,
+            }));
+            let snap2 = wait_until(&rt, Duration::from_millis(200), |s| {
+                s.player_money == snap0.player_money + 500
+            });
+            assert!(snap2.is_some(), "GiveResources was not applied");
+            if let Some(s2) = snap2 {
+                assert!(Arc::ptr_eq(&s1.map_lut, &s2.map_lut));
+                assert!(!Arc::ptr_eq(&s1.console_lines, &s2.console_lines));
+                assert_eq!(
+                    s2.checksum_short, initial_checksum,
+                    "Checksum should remain cached until explicit DumpChecksum"
+                );
+
+                // DumpChecksum refreshes checksum_short on demand.
+                assert!(rt.enqueue_control(RuntimeControl::DumpChecksum));
+                let snap3 = wait_until(&rt, Duration::from_millis(200), |s| {
+                    s.checksum_short != initial_checksum
+                });
+                assert!(snap3.is_some(), "DumpChecksum did not refresh checksum");
+
+                // Changing map_mode bumps lut_version and allocates a fresh Arc<Vec<u8>>.
+                assert!(rt.enqueue_control(RuntimeControl::SetMapMode { mode: 2 }));
+                let snap4 = wait_until(&rt, Duration::from_millis(200), |s| {
+                    s.map_mode == MapMode::Supply
+                });
+                assert!(snap4.is_some(), "SetMapMode was not applied");
+                if let Some(s4) = snap4 {
+                    assert!(!Arc::ptr_eq(&s2.map_lut, &s4.map_lut));
+                }
+            }
+        }
+        rt.shutdown();
+    }
+
+    #[test]
+    fn speed4_ticks_are_not_starved_by_continuous_ui_commands() {
+        let mut rt = SimRuntime::start_phase0();
+        assert!(rt.enqueue_control(RuntimeControl::SetSpeed { speed: 4 }));
+
+        // Continuously fire UI commands every 5 ms for 220 ms (faster than Speed4's 60 ms interval).
+        let end = Instant::now() + Duration::from_millis(220);
+        let mut loc_idx: u32 = 0;
+        while Instant::now() < end {
+            let _ = rt.enqueue_control(RuntimeControl::SetUiFocus {
+                tab: UiTab::Army,
+                selected_location: Some(LocationId(loc_idx % 80)),
+                selected_state: None,
+            });
+            loc_idx = loc_idx.saturating_add(1);
+            thread::sleep(Duration::from_millis(5));
+        }
+
+        assert!(rt.enqueue_control(RuntimeControl::SetPaused { paused: true }));
+        let snap = wait_until(&rt, Duration::from_millis(200), |s| s.paused);
+        assert!(snap.is_some(), "Pause was not observed");
+        if let Some(s) = snap {
+            assert!(
+                s.tick_count >= 2,
+                "Continuous UI commands starved Speed 4 ticks (tick_count={})",
+                s.tick_count
+            );
+        }
+        rt.shutdown();
+    }
+
+    #[test]
+    fn speed5_batches_many_ticks_per_frame_budget_and_handles_debug_commands() {
         let mut rt = SimRuntime::start_phase0();
         assert_eq!(rt.pick_location_bp(0, 0), Some(LocationId(0)));
-        assert!(rt.enqueue(KuroCommand::ToggleObserve));
-        assert!(rt.enqueue(KuroCommand::SetSpeed { speed: 5 }));
+        let _ = rt.exec_debug_command("observe");
+        let _ = rt.exec_debug_command("reload_data");
+        assert!(rt.enqueue_control(RuntimeControl::SetSpeed { speed: 5 }));
 
-        thread::sleep(Duration::from_millis(80));
-        assert!(rt.enqueue(KuroCommand::SetPaused { paused: true }));
-        assert!(rt.enqueue(KuroCommand::DumpChecksum));
-        thread::sleep(Duration::from_millis(20));
+        thread::sleep(Duration::from_millis(70));
+        assert!(rt.enqueue_control(RuntimeControl::SetPaused { paused: true }));
+        let _ = rt.exec_debug_command("dump_checksum");
 
-        let snap = rt.load_snapshot();
-        assert!(snap.observe_mode);
-        assert!(snap.paused);
-        assert!(snap.tick_count > 0, "Clock failed to advance at speed 5");
-        assert!(snap.console_lines.iter().any(|l| l.contains("checksum=")));
+        let snap = wait_until(&rt, Duration::from_millis(200), |s| {
+            s.paused && s.console_lines.iter().any(|l| l.contains("checksum="))
+        });
+        assert!(
+            snap.is_some(),
+            "Post-Speed5 pause/checksum snapshot missing"
+        );
+        if let Some(s) = snap {
+            assert!(s.observe_mode);
+            assert!(
+                s.tick_count >= 50,
+                "Speed 5 failed to batch significantly faster than 1 tick/16ms (ticks={})",
+                s.tick_count
+            );
+            assert!(
+                s.snapshot_version < s.tick_count,
+                "Speed 5 should publish batched snapshots, not 1 per tick (ver={}, ticks={})",
+                s.snapshot_version,
+                s.tick_count
+            );
+            assert_eq!(rt.load_data_catalog().reload_generation, 2);
+        }
         rt.shutdown();
     }
 }

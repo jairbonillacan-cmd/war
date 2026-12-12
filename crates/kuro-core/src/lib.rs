@@ -5,11 +5,12 @@
 //! Architectural constraints (ADR-002, ADR-013):
 //! - Zero graphics, threading, or presentation dependencies.
 //! - Zero floating-point arithmetic (`f32`/`f64`).
+//! - `WorldState` contains strictly deterministic simulation state (zero UI/session/catalog fields).
 //! - Internal subsystems operate through zero-cost Split Borrow Table Views rather than `&mut WorldState`.
 
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
-use kuro_types::{KuroCommand, LocationId, MapMode, NationId, SimDate, SimSpeed, StateId, UiTab};
+use kuro_types::{LocationId, MapMode, NationId, SimCommand, SimDate, SimSpeed, StateId, UiTab};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
@@ -18,15 +19,11 @@ pub const PAR_THRESHOLD: usize = 256;
 
 const MAX_CONSOLE_LINES: usize = 64;
 
-/// Central deterministic world state (SoA columns split into Hot / Warm regions).
+/// Central deterministic world state (pure simulation data only — no UI, session, or static catalogs).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct WorldState {
     pub date: SimDate,
     pub tick_count: u64,
-    pub observe_mode: bool,
-    pub map_mode: MapMode,
-    pub lut_version: u64,
-    pub labels_version: u64,
     /// Hot SoA column: current owning nation per location.
     pub loc_owner: Vec<NationId>,
     /// Hot SoA column: current military controller per location (occupation).
@@ -39,7 +36,6 @@ pub struct WorldState {
     pub player_manpower: i64,
     pub player_stability: i32,
     pub player_political_power: i32,
-    pub data_catalog: DataCatalog,
 }
 
 /// Zero-cost split-borrow view for lazy modifier cache updates (ADR-013).
@@ -85,10 +81,6 @@ impl WorldState {
         Self {
             date: SimDate::START_1900,
             tick_count: 0,
-            observe_mode: false,
-            map_mode: MapMode::Political,
-            lut_version: 1,
-            labels_version: 1,
             loc_owner,
             loc_controller,
             dirty_modifiers: vec![true; 8],
@@ -97,7 +89,6 @@ impl WorldState {
             player_manpower: 120_000,
             player_stability: 75,
             player_political_power: 50,
-            data_catalog: DataCatalog::load_default(),
         }
     }
 
@@ -122,7 +113,7 @@ impl WorldState {
 
     /// Builds the 3-row RGBA8 `Color LUT` (`N x 3`) following Imperator/Intel indirection (ADR-004).
     /// Row 0: Primary owner color | Row 1: Secondary occupation color | Row 2: Border/highlight mask.
-    pub fn build_color_lut_rgba8(&self) -> Vec<u8> {
+    pub fn build_color_lut_rgba8(&self, _map_mode: MapMode) -> Vec<u8> {
         let n = self.loc_owner.len();
         let mut lut = vec![0u8; n * 3 * 4];
         for i in 0..n {
@@ -150,12 +141,12 @@ impl WorldState {
         lut
     }
 
-    /// Computes the deterministic BLAKE3 checksum of all simulation-critical state.
+    /// Computes the deterministic BLAKE3 checksum strictly over simulation-critical state.
+    /// UI/session fields (`map_mode`, `observe_mode`, etc.) are excluded by construction.
     pub fn compute_checksum(&self) -> [u8; 32] {
         let mut hasher = blake3::Hasher::new();
         hasher.update(&self.date.day_index.to_le_bytes());
         hasher.update(&self.tick_count.to_le_bytes());
-        hasher.update(&[u8::from(self.observe_mode), self.map_mode as u8]);
         hasher.update(&self.player_money.to_le_bytes());
         hasher.update(&self.player_material.to_le_bytes());
         hasher.update(&self.player_manpower.to_le_bytes());
@@ -181,10 +172,11 @@ impl WorldState {
     }
 }
 
-/// Bounded ring buffer for the F1 Debug Console log.
+/// Bounded ring buffer for the F1 Debug Console log with monotonic version tracking.
 #[derive(Clone, Debug, Default)]
 pub struct ConsoleLog {
     lines: VecDeque<String>,
+    version: u64,
 }
 
 impl ConsoleLog {
@@ -193,6 +185,12 @@ impl ConsoleLog {
             self.lines.pop_front();
         }
         self.lines.push_back(msg.into());
+        self.version = self.version.saturating_add(1);
+    }
+
+    #[inline]
+    pub fn version(&self) -> u64 {
+        self.version
     }
 
     pub fn to_vec(&self) -> Vec<String> {
@@ -200,11 +198,15 @@ impl ConsoleLog {
     }
 }
 
-/// Ephemeral session control state (clock speed and UI focus) kept separate from persistent `WorldState`.
+/// Ephemeral session and presentation-view state kept strictly separate from deterministic `WorldState`.
 #[derive(Clone, Debug)]
 pub struct SimSessionState {
     pub paused: bool,
     pub speed: SimSpeed,
+    pub observe_mode: bool,
+    pub map_mode: MapMode,
+    pub lut_version: u64,
+    pub labels_version: u64,
     pub active_tab: UiTab,
     pub selected_location: Option<LocationId>,
     pub selected_state: Option<StateId>,
@@ -218,6 +220,10 @@ impl Default for SimSessionState {
         Self {
             paused: true,
             speed: SimSpeed::Paused,
+            observe_mode: false,
+            map_mode: MapMode::Political,
+            lut_version: 1,
+            labels_version: 1,
             active_tab: UiTab::None,
             selected_location: None,
             selected_state: None,
@@ -226,6 +232,14 @@ impl Default for SimSessionState {
             last_tick_us: 0,
         }
     }
+}
+
+/// Side-effect signals emitted by `apply_sim_command` so `kuro-runtime` can bump view versions cleanly.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct SimCommandOutcome {
+    pub log_message: Option<String>,
+    pub lut_dirty: bool,
+    pub labels_dirty: bool,
 }
 
 const fn nation_demo_color(nation: NationId) -> [u8; 3] {
@@ -241,86 +255,30 @@ const fn nation_demo_color(nation: NationId) -> [u8; 3] {
     }
 }
 
-/// Validates and applies a deterministic `KuroCommand` from a player, AI actor, or debug console.
-pub fn apply_world_command(
+/// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.
+pub fn apply_sim_command(
     world: &mut WorldState,
-    session: &mut SimSessionState,
-    cmd: KuroCommand,
-) -> Option<String> {
+    _catalog: &DataCatalog,
+    cmd: SimCommand,
+) -> SimCommandOutcome {
     match cmd {
-        KuroCommand::SetPaused { paused } => {
-            session.paused = paused;
-            if paused {
-                session.speed = SimSpeed::Paused;
-            } else if session.speed == SimSpeed::Paused {
-                session.speed = SimSpeed::Speed1;
-            }
-            None
-        }
-        KuroCommand::TogglePause => {
-            session.paused = !session.paused;
-            if !session.paused && session.speed == SimSpeed::Paused {
-                session.speed = SimSpeed::Speed1;
-            }
-            None
-        }
-        KuroCommand::SetSpeed { speed } => {
-            let new_speed = SimSpeed::from_u8(speed);
-            session.speed = new_speed;
-            session.paused = new_speed == SimSpeed::Paused;
-            None
-        }
-        KuroCommand::SetMapMode { mode } => {
-            world.map_mode = MapMode::from_u8(mode);
-            world.lut_version = world.lut_version.saturating_add(1);
-            None
-        }
-        KuroCommand::SetUiFocus {
-            tab,
-            selected_location,
-            selected_state,
-        } => {
-            session.active_tab = tab;
-            session.selected_location = selected_location;
-            session.selected_state = selected_state;
-            None
-        }
-        KuroCommand::Ping { nonce } => {
-            session.ping_nonce = nonce;
-            Some(format!("[kuro] pong #{nonce} ({})", world.date))
-        }
-        KuroCommand::ToggleObserve => {
-            world.observe_mode = !world.observe_mode;
-            Some(format!(
-                "[kuro] observe_mode = {}",
-                if world.observe_mode { "ON" } else { "OFF" }
-            ))
-        }
-        KuroCommand::ReloadData => {
-            let gen = world.data_catalog.reload();
-            world.dirty_modifiers.fill(true);
-            world.lut_version = world.lut_version.saturating_add(1);
-            Some(format!("[kuro] data reloaded (gen {gen})"))
-        }
-        KuroCommand::DumpChecksum => {
-            let hex = world.compute_checksum_short_hex();
-            Some(format!(
-                "[kuro] checksum={} date={} tick={}",
-                hex, world.date, world.tick_count
-            ))
-        }
-        KuroCommand::GiveResources { money, material } => {
+        SimCommand::GiveResources { money, material } => {
             world.player_money = world.player_money.saturating_add(money);
             world.player_material = world.player_material.saturating_add(material);
-            Some(format!(
-                "[kuro] resources updated: money={} material={}",
-                world.player_money, world.player_material
-            ))
+            SimCommandOutcome {
+                log_message: Some(format!(
+                    "[kuro] resources updated: money={} material={}",
+                    world.player_money, world.player_material
+                )),
+                ..SimCommandOutcome::default()
+            }
         }
-        KuroCommand::FireEvent { event_id } => Some(format!(
-            "[kuro] event queued: '{event_id}' (full bytecode runtime activates in T-20)"
-        )),
-        KuroCommand::Shutdown => None,
+        SimCommand::FireEvent { event_id } => SimCommandOutcome {
+            log_message: Some(format!(
+                "[kuro] event queued: '{event_id}' (full bytecode runtime activates in T-20)"
+            )),
+            ..SimCommandOutcome::default()
+        },
     }
 }
 
@@ -341,6 +299,35 @@ mod tests {
         }
         assert_eq!(w1.compute_checksum(), w2.compute_checksum());
         assert_eq!(w1.date.to_string(), "1909-12-30");
-        assert_eq!(w1.compute_checksum_short_hex(), "f4fa76b329e9f5b5");
+        assert_eq!(w1.compute_checksum_short_hex(), "33b60d03ac3dc401");
+    }
+
+    /// Toggling UI/session flags (`map_mode`, `observe_mode`) MUST NEVER alter the simulation checksum.
+    #[test]
+    fn session_map_mode_and_observe_do_not_change_checksum() {
+        let map = MapStaticData::synthetic_mexico_placeholder();
+        let mut world = WorldState::new_phase0_demo(&map);
+        let mut session = SimSessionState::default();
+
+        let base_checksum = world.compute_checksum();
+
+        session.map_mode = MapMode::Supply;
+        session.observe_mode = true;
+        session.lut_version = session.lut_version.saturating_add(1);
+        session.labels_version = session.labels_version.saturating_add(1);
+        assert_eq!(session.map_mode, MapMode::Supply);
+        assert!(session.observe_mode);
+        assert_eq!(session.lut_version, 2);
+        assert_eq!(session.labels_version, 2);
+        assert_eq!(world.compute_checksum(), base_checksum);
+
+        world.step_day();
+        let day1_checksum = world.compute_checksum();
+
+        session.map_mode = MapMode::Terrain;
+        session.observe_mode = false;
+        assert_eq!(session.map_mode, MapMode::Terrain);
+        assert!(!session.observe_mode);
+        assert_eq!(world.compute_checksum(), day1_checksum);
     }
 }

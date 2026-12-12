@@ -36,14 +36,15 @@ flowchart BT
     CORE["kuro-core\n(SoA + Split Borrow Views)"] --> TYPES
     CORE --> MAP
     CORE --> DATA
-    AI["kuro-ai\n(Read-Only: &WorldState -> Vec<KuroCommand>)"] --> TYPES
+    AI["kuro-ai\n(Read-Only: &WorldState -> Vec<SimCommand>)"] --> TYPES
     AI --> CORE
     SAVE["kuro-save"] --> TYPES
     SAVE --> CORE
-    RT["kuro-runtime\n(SimWorkerThread + ArcSwap + MapStaticData)"] --> TYPES
+    RT["kuro-runtime\n(SimWorker + ArcSwap + MapStaticData + DataCatalog)"] --> TYPES
     RT --> MAP
+    RT --> DATA
     RT --> CORE
-    GODOT["kuro-godot\n(Thin ~200 LOC Adapter)"] --> TYPES
+    GODOT["kuro-godot\n(Thin ~150 LOC Adapter)"] --> TYPES
     GODOT --> RT
     HEAD["kuro-headless\n(Benchmarks + Golden Checksum CLI)"] --> TYPES
     HEAD --> MAP
@@ -53,8 +54,8 @@ flowchart BT
 ### Hard Dependency Walls
 - **`kuro-types` is the stable ABI.** An internal optimization or refactor task MUST NOT modify `kuro-types`.
 - **`kuro-core`, `kuro-map`, `kuro-ai`, `kuro-script`, `kuro-types`, `kuro-runtime` MUST NEVER depend on `godot`** or any graphics/UI crate.
-- **`kuro-godot` MUST NEVER depend on `kuro-core`, `kuro-map`, or `kuro-ai` directly.** It communicates exclusively through `kuro-runtime` + `kuro-types`.
-- **`kuro-ai` MUST NEVER receive `&mut WorldState`.** It reads `&WorldState` and emits validated `KuroCommand`s identical to human inputs.
+- **`kuro-godot` MUST NEVER depend on `kuro-core`, `kuro-map`, `kuro-ai`, `kuro-data`, `kuro-script`, or `kuro-save` directly.** It communicates exclusively through `kuro-runtime` + `kuro-types` (enforced automatically by `tools/verify.ps1`).
+- **`kuro-ai` MUST NEVER receive `&mut WorldState`.** It reads `&WorldState` and emits ONLY validated `SimCommand`s (type-impossible to emit `RuntimeControl`s like `Shutdown` or `SetSpeed`).
 - **Simulation crate compiler guardrails:**
   - `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]` in `kuro-types`, `kuro-map`, `kuro-core`, `kuro-ai`, `kuro-script`, `kuro-runtime`.
   - No `std::collections::HashMap` in simulation crates (use flat `Vec<T>` indexed by dense ID or `BTreeMap`).
@@ -70,7 +71,7 @@ flowchart BT
 # Rebuild GDExtension DLL when kuro-godot / kuro-runtime / kuro-core changes
 powershell -ExecutionPolicy Bypass -File tools\dev-build.ps1
 
-# Full verification gate (fmt, clippy -D warnings, cargo test, 10-yr headless, step_day bench, Godot 4.7 smoke + main.tscn boot)
+# Full verification gate (fmt, DAG & HashMap gates, clippy -D warnings, cargo test, 10-yr headless, step_day bench, Godot 4.7 smoke + main.tscn boot)
 powershell -ExecutionPolicy Bypass -File tools\verify.ps1
 
 # Per-module micro-benchmark (step_day | lut | checksum)

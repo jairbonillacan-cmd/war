@@ -39,34 +39,35 @@ At the same time, naive OOP modularity (`Box<dyn Trait>` everywhere, dependency 
 
 ```mermaid
 flowchart BT
-    TYPES["kuro-types\n(Stable ABI: IDs, Fx64, SimDate,\nKuroCommand, FrameSnapshot)"]
+    TYPES["kuro-types\n(Stable ABI: IDs, Fx64, SimDate,\nSimCommand, RuntimeControl, FrameSnapshot)"]
     MAP["kuro-map\n(CSR Graph, Pathfinding, Picking)"] --> TYPES
     DATA["kuro-data\n(.ron Loader & Validator)"] --> TYPES
     SCRIPT["kuro-script\n(Bytecode Triggers & Events)"] --> TYPES
     CORE["kuro-core\n(Pure Sync SoA + Split Borrow Views)"] --> TYPES
     CORE --> MAP
     CORE --> DATA
-    AI["kuro-ai\n(Read-Only: &WorldState -> Vec<KuroCommand>)"] --> TYPES
+    AI["kuro-ai\n(Read-Only: &WorldState -> Vec<SimCommand>)"] --> TYPES
     AI --> CORE
     SAVE["kuro-save\n(Atomic .kurosave Container)"] --> TYPES
     SAVE --> CORE
-    RT["kuro-runtime\n(SimWorkerThread + SPSC + ArcSwap)"] --> TYPES
+    RT["kuro-runtime\n(SimWorker + SPSC + ArcSwap + DataCatalog)"] --> TYPES
     RT --> MAP
+    RT --> DATA
     RT --> CORE
-    GODOT["kuro-godot\n(Thin ~200 LOC Adapter: KuroBridge)"] --> TYPES
+    GODOT["kuro-godot\n(Thin ~150 LOC Adapter: KuroBridge)"] --> TYPES
     GODOT --> RT
     HEAD["kuro-headless\n(Benchmarks + Golden Checksum CLI)"] --> TYPES
     HEAD --> MAP
     HEAD --> CORE
 ```
 
-- **`kuro-types` is the stable ABI:** Contains dense IDs, `Fx64`, `SimDate`, `SimSpeed`, `MapMode`, `UiTab`, `KuroCommand`, and `FrameSnapshot`. **Hard rule:** internal optimization tasks MUST NOT modify `kuro-types`.
-- **Decoupled `kuro-runtime`:** Owns `SimWorkerThread`, the bounded SPSC `crossbeam-channel`, lock-free `ArcSwap<FrameSnapshot>`, and shared immutable `Arc<MapStaticData>` with **ZERO Godot dependencies**.
-- **Thin `kuro-godot` adapter:** Depends ONLY on `kuro-types` and `kuro-runtime` (~200–300 LOC). **Forbidden** from importing `kuro-core`, `kuro-map`, or `kuro-ai`. Swapping Godot later touches ONLY a new adapter crate (`kuro-bevy` / `kuro-wgpu` / `kuro-godot5`).
+- **`kuro-types` is the stable ABI:** Contains dense IDs, `Fx64`, `SimDate`, `SimSpeed`, `MapMode`, `UiTab`, `SimCommand`, `RuntimeControl`, `RuntimeMessage`, and `FrameSnapshot`. **Hard rule:** internal optimization tasks MUST NOT modify `kuro-types`.
+- **Decoupled `kuro-runtime`:** Owns `SimWorkerThread`, the bounded SPSC `RuntimeMessage` channel, lock-free `ArcSwap<FrameSnapshot>`, shared immutable `Arc<MapStaticData>`, immutable `Arc<DataCatalog>`, and F1 console command parsing with **ZERO Godot dependencies**.
+- **Thin `kuro-godot` adapter:** Depends ONLY on `kuro-types` and `kuro-runtime` (~120–150 LOC). **Forbidden** from importing `kuro-core`, `kuro-map`, `kuro-ai`, `kuro-data`, `kuro-script`, or `kuro-save` (automatically enforced by `tools/verify.ps1`). Swapping Godot later touches ONLY a new adapter crate (`kuro-bevy` / `kuro-wgpu` / `kuro-godot5`).
 
 ### 2. `kuro-ai` as a Pure Read-Only Actor
-- `kuro-ai` receives `&WorldState` (never `&mut WorldState`) and returns `Vec<KuroCommand>`.
-- AI commands pass through the exact same validation pipeline as human player commands (`apply_world_command`), structurally guaranteeing zero hidden cheating, zero state corruption, and trivial AI replacement.
+- `kuro-ai` receives `&WorldState` (never `&mut WorldState`) and returns ONLY `Vec<SimCommand>` (type-impossible to emit `RuntimeControl`s like `Shutdown`, `SetSpeed`, or `SetMapMode`).
+- AI commands pass through the exact same `apply_sim_command` validation pipeline as human player commands, structurally guaranteeing zero hidden cheating, zero state corruption, and trivial AI replacement.
 
 ### 3. Zero-Cost Internal Modularity via Split Borrow Table Views
 Inside `kuro-core`, subsystem functions (`combat.rs`, `logistics.rs`, `economy.rs`, `politics.rs`, `weapons.rs`) do NOT take `&mut WorldState`. They take explicit, zero-cost Split Borrow View structs pointing only to their permitted SoA columns:
@@ -89,8 +90,8 @@ pub fn step_logistics(map: &MapStaticData, view: &mut LogisticsView<'_>) {
 
 | # | Swappable Seam | Hard Boundary | Future Migration Path |
 | :-: | :--- | :--- | :--- |
-| **1** | **Presentation / Client** | `kuro-runtime` (`KuroCommand` / `FrameSnapshot`) | Godot 4 → Godot 5, Bevy, or custom `wgpu` with zero sim changes. |
-| **2** | **AI Engine** | `kuro-ai`: `(&WorldState) -> Vec<KuroCommand>` | 2-tier Utility AI → 3-tier Theater/Influence AI or pluggable bots. |
+| **1** | **Presentation / Client** | `kuro-runtime` (`RuntimeMessage` / `FrameSnapshot`) | Godot 4 → Godot 5, Bevy, or custom `wgpu` with zero sim changes. |
+| **2** | **AI Engine** | `kuro-ai`: `(&WorldState) -> Vec<SimCommand>` | 2-tier Utility AI → 3-tier Theater/Influence AI or pluggable bots. |
 | **3** | **Spatial / Graph Engine** | `kuro-map`: CSR path & supply query API | A\* (`v0.1`) → HPA\* / Contraction Hierarchies (`v1.0`). |
 | **4** | **Persistence Codec** | `kuro-save`: `.kurosave` versioned container | `postcard + zstd` → alternative codec/format behind header version. |
 | **5** | **Scripting & Content** | `kuro-script` / `kuro-data`: narrow eval contract | `.ron` + Bytecode (`v0.1`) → optional Luau / WASM (`v0.2+`). |

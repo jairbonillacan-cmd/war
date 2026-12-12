@@ -237,6 +237,7 @@ version = "0.1.0"
 dependencies = [
  "kuro-core",
  "kuro-map",
+ "kuro-types",
  "mimalloc",
 ]
 
@@ -255,6 +256,7 @@ dependencies = [
  "arc-swap",
  "crossbeam-channel",
  "kuro-core",
+ "kuro-data",
  "kuro-map",
  "kuro-types",
 ]
@@ -272,6 +274,7 @@ name = "kuro-types"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
 ]
 
 [[package]]

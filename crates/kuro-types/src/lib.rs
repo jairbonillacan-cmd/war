@@ -7,6 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
+use std::sync::Arc;
 
 /// Dense identifier for a tactical location (`~80` in Lean MVP v0.1, `~15,000` in World v1.0).
 #[derive(
@@ -179,7 +180,7 @@ impl SimSpeed {
         self as u8
     }
 
-    /// Target wall-clock delay in milliseconds per simulated day (`None` = paused).
+    /// Target wall-clock delay in milliseconds per simulated day (`None` = paused, `Some(0)` = uncapped Speed 5).
     pub const fn ms_per_day(self) -> Option<u64> {
         match self {
             Self::Paused => None,
@@ -187,7 +188,7 @@ impl SimSpeed {
             Self::Speed2 => Some(400),
             Self::Speed3 => Some(180),
             Self::Speed4 => Some(60),
-            Self::Speed5 => Some(4),
+            Self::Speed5 => Some(0),
         }
     }
 }
@@ -224,10 +225,20 @@ pub enum UiTab {
     Army = 4,
 }
 
-/// Deterministic command ABI shared by human players, AI actors (`kuro-ai`), and debug tools.
+/// Deterministic gameplay commands that mutate `WorldState` (shared by humans and `kuro-ai`).
+/// AI actors can ONLY emit `SimCommand`, making runtime control emission type-impossible.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum KuroCommand {
+pub enum SimCommand {
+    GiveResources { money: i64, material: i64 },
+    FireEvent { event_id: String },
+}
+
+/// Local client and worker-thread controls that affect `SimSessionState` or runtime execution
+/// without mutating deterministic simulation rules.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum RuntimeControl {
     SetPaused {
         paused: bool,
     },
@@ -246,21 +257,34 @@ pub enum KuroCommand {
     Ping {
         nonce: u64,
     },
-    /// Jomini-style F1 debug console commands (NFR-08).
     ToggleObserve,
     ReloadData,
     DumpChecksum,
-    GiveResources {
-        money: i64,
-        material: i64,
-    },
-    FireEvent {
-        event_id: String,
-    },
     Shutdown,
 }
 
+/// Unified message envelope sent over the bounded SPSC channel to `SimWorkerThread`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RuntimeMessage {
+    Sim(SimCommand),
+    Control(RuntimeControl),
+}
+
+impl From<SimCommand> for RuntimeMessage {
+    fn from(cmd: SimCommand) -> Self {
+        Self::Sim(cmd)
+    }
+}
+
+impl From<RuntimeControl> for RuntimeMessage {
+    fn from(ctrl: RuntimeControl) -> Self {
+        Self::Control(ctrl)
+    }
+}
+
 /// Immutable, client-agnostic snapshot published lock-free by `kuro-runtime` (`ArcSwap`).
+/// Shared buffers (`map_lut`, `console_lines`) are `Arc`-cached to avoid per-snapshot reallocations.
 #[derive(Clone, Debug)]
 pub struct FrameSnapshot {
     pub snapshot_version: u64,
@@ -274,7 +298,7 @@ pub struct FrameSnapshot {
     pub last_tick_us: u64,
     pub checksum_short: String,
     pub lut_version: u64,
-    pub map_lut: Vec<u8>,
+    pub map_lut: Arc<Vec<u8>>,
     pub labels_version: u64,
     pub player_money: i64,
     pub player_material: i64,
@@ -285,7 +309,7 @@ pub struct FrameSnapshot {
     pub selected_location: Option<LocationId>,
     pub selected_state: Option<StateId>,
     pub ping_nonce: u64,
-    pub console_lines: Vec<String>,
+    pub console_lines: Arc<Vec<String>>,
 }
 
 #[cfg(test)]
@@ -315,6 +339,28 @@ mod tests {
         assert_eq!(
             Fx64::from_int(3).saturating_mul(Fx64::from_int(4)),
             Fx64::from_int(12)
+        );
+    }
+
+    #[test]
+    fn runtime_message_deserializes_sim_and_control_from_flat_json() {
+        let sim_json = r#"{"type":"give_resources","money":250,"material":100}"#;
+        let sim_parsed = serde_json::from_str::<RuntimeMessage>(sim_json);
+        assert_eq!(
+            sim_parsed.ok(),
+            Some(RuntimeMessage::Sim(SimCommand::GiveResources {
+                money: 250,
+                material: 100,
+            }))
+        );
+
+        let ctrl_json = r#"{"type":"set_speed","speed":4}"#;
+        let ctrl_parsed = serde_json::from_str::<RuntimeMessage>(ctrl_json);
+        assert_eq!(
+            ctrl_parsed.ok(),
+            Some(RuntimeMessage::Control(RuntimeControl::SetSpeed {
+                speed: 4
+            }))
         );
     }
 }

@@ -4,12 +4,12 @@
 //!
 //! Architectural invariant (ADR-001, ADR-009, ADR-013):
 //! - Depends ONLY on `kuro-types` and `kuro-runtime` (FORBIDDEN from importing `kuro-core` or `kuro-ai`).
-//! - Zero simulation logic and zero locks on read paths.
+//! - Zero simulation logic, zero debug command parsing, and zero locks on read paths.
 
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 use kuro_runtime::SimRuntime;
-use kuro_types::KuroCommand;
+use kuro_types::{RuntimeControl, RuntimeMessage};
 
 struct KuroExtension;
 
@@ -83,7 +83,7 @@ impl KuroBridge {
     fn get_console_lines(&self) -> PackedStringArray {
         let snap = self.runtime.load_snapshot();
         let mut arr = PackedStringArray::new();
-        for line in &snap.console_lines {
+        for line in snap.console_lines.iter() {
             arr.push(line);
         }
         arr
@@ -104,127 +104,45 @@ impl KuroBridge {
         }
     }
 
-    /// Enqueues a JSON-serialized `KuroCommand`.
+    /// Enqueues a JSON-serialized `RuntimeMessage` (`SimCommand` or `RuntimeControl`).
     #[func]
     fn enqueue_command_json(&self, cmd_json: GString) -> bool {
         let raw = cmd_json.to_string();
-        match serde_json::from_str::<KuroCommand>(&raw) {
-            Ok(cmd) => self.runtime.enqueue(cmd),
+        match serde_json::from_str::<RuntimeMessage>(&raw) {
+            Ok(msg) => self.runtime.enqueue(msg),
             Err(_) => false,
         }
     }
 
     #[func]
     fn toggle_pause(&self) -> bool {
-        self.runtime.enqueue(KuroCommand::TogglePause)
+        self.runtime.enqueue_control(RuntimeControl::TogglePause)
     }
 
     #[func]
     fn set_paused(&self, paused: bool) -> bool {
-        self.runtime.enqueue(KuroCommand::SetPaused { paused })
+        self.runtime
+            .enqueue_control(RuntimeControl::SetPaused { paused })
     }
 
     #[func]
     fn set_speed(&self, speed: i32) -> bool {
         let clamped = speed.clamp(0, 5) as u8;
         self.runtime
-            .enqueue(KuroCommand::SetSpeed { speed: clamped })
+            .enqueue_control(RuntimeControl::SetSpeed { speed: clamped })
     }
 
     #[func]
     fn set_map_mode(&self, mode: i32) -> bool {
         let clamped = mode.clamp(0, 2) as u8;
         self.runtime
-            .enqueue(KuroCommand::SetMapMode { mode: clamped })
+            .enqueue_control(RuntimeControl::SetMapMode { mode: clamped })
     }
 
-    /// Parses and dispatches a Jomini-style F1 debug console command (NFR-08).
+    /// Dispatches a Jomini-style F1 debug console line directly to `kuro-runtime`.
     #[func]
     fn exec_debug_command(&self, line: GString) -> GString {
-        let text = line.to_string();
-        let trimmed = text.trim();
-        if trimmed.is_empty() {
-            return GString::from("");
-        }
-        let parts: Vec<&str> = trimmed.split_whitespace().collect();
-        let Some(first) = parts.first() else {
-            return GString::from("");
-        };
-
-        match first.to_ascii_lowercase().as_str() {
-            "help" => GString::from(
-                "F1 Commands: help | observe | reload_data | dump_checksum | speed <0..5> | pause | ping [n] | give_resources <money> <mat> | fire_event <id> | pick <u> <v>",
-            ),
-            "observe" => {
-                let _ = self.runtime.enqueue(KuroCommand::ToggleObserve);
-                GString::from("-> ToggleObserve queued")
-            }
-            "reload_data" => {
-                let _ = self.runtime.enqueue(KuroCommand::ReloadData);
-                GString::from("-> ReloadData queued")
-            }
-            "dump_checksum" => {
-                let _ = self.runtime.enqueue(KuroCommand::DumpChecksum);
-                GString::from("-> DumpChecksum queued")
-            }
-            "pause" => {
-                let _ = self.runtime.enqueue(KuroCommand::TogglePause);
-                GString::from("-> TogglePause queued")
-            }
-            "speed" => {
-                let spd = parts
-                    .get(1)
-                    .and_then(|s| s.parse::<u8>().ok())
-                    .unwrap_or(1)
-                    .min(5);
-                let _ = self.runtime.enqueue(KuroCommand::SetSpeed { speed: spd });
-                GString::from(&format!("-> SetSpeed({spd}) queued"))
-            }
-            "ping" => {
-                let nonce = parts
-                    .get(1)
-                    .and_then(|s| s.parse::<u64>().ok())
-                    .unwrap_or(1);
-                let _ = self.runtime.enqueue(KuroCommand::Ping { nonce });
-                GString::from(&format!("-> Ping({nonce}) queued"))
-            }
-            "give_resources" => {
-                let money = parts
-                    .get(1)
-                    .and_then(|s| s.parse::<i64>().ok())
-                    .unwrap_or(500);
-                let material = parts
-                    .get(2)
-                    .and_then(|s| s.parse::<i64>().ok())
-                    .unwrap_or(200);
-                let _ = self
-                    .runtime
-                    .enqueue(KuroCommand::GiveResources { money, material });
-                GString::from(&format!(
-                    "-> GiveResources(money={money}, material={material})"
-                ))
-            }
-            "fire_event" => {
-                let event_id = parts.get(1).copied().unwrap_or("mx_demo_event").to_string();
-                let _ = self.runtime.enqueue(KuroCommand::FireEvent {
-                    event_id: event_id.clone(),
-                });
-                GString::from(&format!("-> FireEvent('{event_id}') queued"))
-            }
-            "pick" => {
-                let u = parts
-                    .get(1)
-                    .and_then(|s| s.parse::<f32>().ok())
-                    .unwrap_or(0.5);
-                let v = parts
-                    .get(2)
-                    .and_then(|s| s.parse::<f32>().ok())
-                    .unwrap_or(0.5);
-                let loc = self.pick_location_at_uv(u, v);
-                GString::from(&format!("-> pick_location_at_uv({u}, {v}) = {loc}"))
-            }
-            other => GString::from(&format!("Unknown command: '{other}'. Type 'help'.")),
-        }
+        GString::from(&self.runtime.exec_debug_command(&line.to_string()))
     }
 
     #[func]

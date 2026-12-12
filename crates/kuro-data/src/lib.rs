@@ -33,8 +33,10 @@ impl DataCatalog {
         }
     }
 
-    pub fn reload(&mut self) -> u32 {
-        self.reload_generation = self.reload_generation.saturating_add(1);
-        self.reload_generation
+    /// Loads a fresh immutable catalog snapshot with an incremented reload generation.
+    pub fn load_reloaded(prev_generation: u32) -> Self {
+        Self {
+            reload_generation: prev_generation.saturating_add(1),
+        }
     }
 }
