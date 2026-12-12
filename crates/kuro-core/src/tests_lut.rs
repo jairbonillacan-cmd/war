@@ -185,17 +185,17 @@ fn lut_exact_colors_supply_thresholds_impassable_darkening_labels_and_inspector(
         assert_eq!(&row(&ter, n, 0, t)[..3], exp, "terrain {t} color");
     }
 
-    // Supply mode boundary values (exact thresholds + impassable slate gray).
+    // Supply mode boundary values (exact tokens.json CVD-safe stops + impassable slate gray).
     let supply_cases: [(u16, [u8; 3]); 9] = [
-        (9_200, [48, 176, 98]),
-        (9_199, [114, 186, 84]),
-        (8_200, [114, 186, 84]),
-        (8_199, [214, 178, 66]),
-        (7_200, [214, 178, 66]),
-        (7_199, [216, 122, 54]),
-        (5_800, [216, 122, 54]),
-        (5_799, [192, 62, 56]),
-        (0, [192, 62, 56]),
+        (9_200, [59, 142, 196]),
+        (9_199, [61, 184, 122]),
+        (7_500, [61, 184, 122]),
+        (7_499, [224, 163, 54]),
+        (5_000, [224, 163, 54]),
+        (4_999, [209, 96, 46]),
+        (2_500, [209, 96, 46]),
+        (2_499, [184, 50, 46]),
+        (0, [184, 50, 46]),
     ];
     let playable: Vec<usize> = (0..n)
         .filter(|&i| !map.graph.is_node_impassable(LocationId(i as u32)))

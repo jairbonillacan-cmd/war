@@ -2,6 +2,7 @@
 
 use crate::combat::register_war;
 use crate::corps::{halt_corps, order_move_corps};
+use crate::frontline::set_frontline_order;
 use crate::lut::faction_key;
 use crate::WorldState;
 use kuro_data::DataCatalog;
@@ -104,12 +105,19 @@ pub fn apply_sim_command(
                     0,
                     15,
                 );
+                if let Some(d) = world.supply_dirty_nations.get_mut(attacker.0 as usize) {
+                    *d = true;
+                }
+                if let Some(d) = world.supply_dirty_nations.get_mut(defender.0 as usize) {
+                    *d = true;
+                }
                 SimCommandOutcome {
                     log_message: Some(format!(
                         "[kuro] war declared: {} vs {}",
                         faction_key(catalog, attacker),
                         faction_key(catalog, defender)
                     )),
+                    lut_dirty: true,
                     battles_dirty: true,
                     ..SimCommandOutcome::default()
                 }
@@ -132,6 +140,21 @@ pub fn apply_sim_command(
                 }
             } else {
                 SimCommandOutcome::default()
+            }
+        }
+        SimCommand::SetFrontlineOrder { corps_id, order } => {
+            let changed = set_frontline_order(&mut world.corps, corps_id, order);
+            SimCommandOutcome {
+                log_message: if changed {
+                    Some(format!(
+                        "[kuro] corps {} frontline order -> {:?}",
+                        corps_id.0, order
+                    ))
+                } else {
+                    None
+                },
+                corps_dirty: changed,
+                ..SimCommandOutcome::default()
             }
         }
     }

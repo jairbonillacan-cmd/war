@@ -295,7 +295,14 @@ pub fn step_combat_and_capture(
                     view.corps.location[c] == loc_id && view.corps.owner[c] == timer.original_owner
                 });
                 if !has_def {
+                    let prev_ctrl = view.loc_controller[li];
                     view.loc_controller[li] = timer.occupier;
+                    if let Some(d) = view.supply_dirty_nations.get_mut(prev_ctrl.0 as usize) {
+                        *d = true;
+                    }
+                    if let Some(d) = view.supply_dirty_nations.get_mut(timer.occupier.0 as usize) {
+                        *d = true;
+                    }
                     if view.loc_active_flags[li] == 0 {
                         view.active_locations.push(loc_id);
                     }

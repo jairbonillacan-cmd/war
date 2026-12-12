@@ -8,6 +8,7 @@ signal lut_updated(lut_bytes: PackedByteArray, location_count: int, lut_version:
 signal labels_updated(labels: Array, labels_version: int)
 signal corps_updated(corps: Array, selected_ids: PackedInt32Array, corps_version: int)
 signal battles_updated(battles: Array, alerts: Array, battles_version: int)
+signal supply_overlay_updated(frontlines: Array, rails: Array, hubs: Array)
 signal forecast_updated(forecast: Dictionary)
 signal selected_location_updated(info: Dictionary)
 signal console_updated(lines: PackedStringArray)
@@ -30,6 +31,9 @@ var corps_cache: Array = []
 var selected_corps_cache: PackedInt32Array = PackedInt32Array()
 var battles_cache: Array = []
 var alerts_cache: Array = []
+var frontline_segments_cache: Array = []
+var rail_segments_cache: Array = []
+var supply_hubs_cache: Array = []
 var combat_forecast_cache: Dictionary = {}
 var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
@@ -79,6 +83,11 @@ func _poll_now(force: bool) -> void:
 			if map_lut_cache.size() > 0 and map_lut_cache.size() != loc_count * 3 * 4 and map_lut_cache.size() % 12 == 0:
 				loc_count = map_lut_cache.size() / 12
 			lut_updated.emit(map_lut_cache, loc_count, lut_ver)
+			if bridge.has_method("get_frontline_segments_array"):
+				frontline_segments_cache = bridge.call("get_frontline_segments_array")
+				rail_segments_cache = bridge.call("get_rail_segments_array")
+				supply_hubs_cache = bridge.call("get_supply_hubs_array")
+				supply_overlay_updated.emit(frontline_segments_cache, rail_segments_cache, supply_hubs_cache)
 
 		var labels_ver: int = int(top_bar_cache.get("labels_version", 0))
 		if force or labels_ver != last_labels_version:
@@ -202,6 +211,10 @@ func declare_war(attacker: int, defender: int) -> void:
 func set_fort_level(location: int, level: int) -> void:
 	if bridge != null and bridge.has_method("set_fort_level"):
 		bridge.call("set_fort_level", location, level)
+
+func set_frontline_order(corps_id: int, order: int) -> void:
+	if bridge != null and bridge.has_method("set_frontline_order"):
+		bridge.call("set_frontline_order", corps_id, clampi(order, 0, 2))
 
 func pick_location_at_uv(u: float, v: float) -> int:
 	if bridge == null or not is_finite(u) or not is_finite(v):

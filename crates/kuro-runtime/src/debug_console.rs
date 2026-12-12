@@ -1,8 +1,10 @@
 //! Pure-Rust Jomini-style F1 debug console parser (float-free, zero presentation dependencies).
 
-use kuro_types::{LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand};
+use kuro_types::{
+    CorpsId, FrontlineOrder, LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand,
+};
 
-pub const HELP_TEXT: &str = "F1 Commands: help | observe | reload_data | dump_checksum | toggle_debug_ids | speed <0..5> | pause | ping [n] | give_resources <money> <mat> | fire_event <id> | war <a> <b> | fort <loc> <0..3> | pick <u> <v>";
+pub const HELP_TEXT: &str = "F1 Commands: help | observe | reload_data | dump_checksum | toggle_debug_ids | speed <0..5> | pause | ping [n] | give_resources <money> <mat> | fire_event <id> | war <a> <b> | fort <loc> <0..3> | frontline <cid> <manual|defend|attack> | pick <u> <v>";
 
 /// Parsed result of a single debug console command line.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -270,6 +272,35 @@ pub fn parse_debug_command(line: &str) -> DebugCommandAction {
                 reply: format!("-> SetFortLevel(loc={loc}, lv={})", lvl.min(3)),
             }
         }
+        "frontline" => {
+            if parts.len() != 3 {
+                return DebugCommandAction::Reply(
+                    "Usage: frontline <corps_id> <manual|defend|attack>".to_string(),
+                );
+            }
+            let Some(cid) = parse_strict_u64(parts[1]) else {
+                return DebugCommandAction::Reply(
+                    "Usage: frontline <corps_id> <manual|defend|attack>".to_string(),
+                );
+            };
+            let order = match parts[2].to_ascii_lowercase().as_str() {
+                "manual" | "0" => FrontlineOrder::Manual,
+                "defend" | "1" => FrontlineOrder::Defend,
+                "attack" | "2" => FrontlineOrder::Attack,
+                _ => {
+                    return DebugCommandAction::Reply(
+                        "Usage: frontline <corps_id> <manual|defend|attack>".to_string(),
+                    )
+                }
+            };
+            DebugCommandAction::Enqueue {
+                message: RuntimeMessage::Sim(SimCommand::SetFrontlineOrder {
+                    corps_id: CorpsId(cid as u32),
+                    order,
+                }),
+                reply: format!("-> SetFrontlineOrder(corps={cid}, order={order:?}) queued"),
+            }
+        }
         "pick" => {
             if parts.len() != 3 {
                 return DebugCommandAction::Reply("Usage: pick <u:0..1> <v:0..1>".to_string());
@@ -290,138 +321,5 @@ pub fn parse_debug_command(line: &str) -> DebugCommandAction {
             }
         }
         other => DebugCommandAction::Reply(format!("Unknown command: '{other}'. Type 'help'.")),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn unit_decimal_parser_handles_valid_rounding_and_invalid_inputs() {
-        assert_eq!(parse_unit_decimal_to_bp("0"), Some(0));
-        assert_eq!(parse_unit_decimal_to_bp("0.0"), Some(0));
-        assert_eq!(parse_unit_decimal_to_bp("0."), Some(0));
-        assert_eq!(parse_unit_decimal_to_bp(".5"), Some(5_000));
-        assert_eq!(parse_unit_decimal_to_bp("+0.5"), Some(5_000));
-        assert_eq!(parse_unit_decimal_to_bp("0.5"), Some(5_000));
-        assert_eq!(parse_unit_decimal_to_bp("0.99"), Some(9_900));
-        assert_eq!(parse_unit_decimal_to_bp("0.12344"), Some(1_234));
-        assert_eq!(parse_unit_decimal_to_bp("0.12345"), Some(1_235));
-        assert_eq!(parse_unit_decimal_to_bp("0.99999"), Some(10_000));
-        assert_eq!(parse_unit_decimal_to_bp("1"), Some(10_000));
-        assert_eq!(parse_unit_decimal_to_bp("1."), Some(10_000));
-        assert_eq!(parse_unit_decimal_to_bp("1.0000"), Some(10_000));
-        assert_eq!(parse_unit_decimal_to_bp(""), None);
-        assert_eq!(parse_unit_decimal_to_bp(" "), None);
-        assert_eq!(parse_unit_decimal_to_bp("+"), None);
-        assert_eq!(parse_unit_decimal_to_bp("++0.5"), None);
-        assert_eq!(parse_unit_decimal_to_bp("+."), None);
-        assert_eq!(parse_unit_decimal_to_bp("."), None);
-        assert_eq!(parse_unit_decimal_to_bp("-0.2"), None);
-        assert_eq!(parse_unit_decimal_to_bp("-0"), None);
-        assert_eq!(parse_unit_decimal_to_bp("0.5.0"), None);
-        assert_eq!(parse_unit_decimal_to_bp("0.+5"), None);
-        assert_eq!(parse_unit_decimal_to_bp("1.00001"), None);
-        assert_eq!(parse_unit_decimal_to_bp("1.01"), None);
-        assert_eq!(parse_unit_decimal_to_bp("2"), None);
-        assert_eq!(parse_unit_decimal_to_bp("abc"), None);
-    }
-
-    #[test]
-    fn parse_debug_command_routes_sim_and_control_commands_cleanly() {
-        assert_eq!(
-            parse_debug_command("   "),
-            DebugCommandAction::Reply(String::new())
-        );
-        assert_eq!(
-            parse_debug_command("help"),
-            DebugCommandAction::Reply(HELP_TEXT.to_string())
-        );
-        assert_eq!(
-            parse_debug_command("OBSERVE"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Control(RuntimeControl::ToggleObserve),
-                reply: "-> ToggleObserve queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("reload_data"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Control(RuntimeControl::ReloadData),
-                reply: "-> ReloadData queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("dump_checksum"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Control(RuntimeControl::DumpChecksum),
-                reply: "-> DumpChecksum queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("pause"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Control(RuntimeControl::TogglePause),
-                reply: "-> TogglePause queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("toggle_debug_ids"),
-            DebugCommandAction::ToggleDebugIds
-        );
-        assert_eq!(
-            parse_debug_command("speed 99"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Control(RuntimeControl::SetSpeed { speed: 5 }),
-                reply: "-> SetSpeed(5) queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("ping"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Control(RuntimeControl::Ping { nonce: 1 }),
-                reply: "-> Ping(1) queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("ping 77"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Control(RuntimeControl::Ping { nonce: 77 }),
-                reply: "-> Ping(77) queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("give_resources -100 350"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Sim(SimCommand::GiveResources {
-                    money: -100,
-                    material: 350,
-                }),
-                reply: "-> GiveResources(money=-100, material=350)".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("fire_event mx_quake"),
-            DebugCommandAction::Enqueue {
-                message: RuntimeMessage::Sim(SimCommand::FireEvent {
-                    event_id: "mx_quake".to_string(),
-                }),
-                reply: "-> FireEvent('mx_quake') queued".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("pick 0.5 0.99"),
-            DebugCommandAction::PickUvBp {
-                u_bp: 5_000,
-                v_bp: 9_900,
-                raw_u: "0.5".to_string(),
-                raw_v: "0.99".to_string(),
-            }
-        );
-        assert_eq!(
-            parse_debug_command("bogus"),
-            DebugCommandAction::Reply("Unknown command: 'bogus'. Type 'help'.".to_string())
-        );
     }
 }

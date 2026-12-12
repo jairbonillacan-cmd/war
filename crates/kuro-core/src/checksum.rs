@@ -33,6 +33,12 @@ impl WorldState {
         for &v in &self.nations.conscription_bp {
             h.update(&v.to_le_bytes());
         }
+        for &v in &self.nations.capital_location {
+            h.update(&v.0.to_le_bytes());
+        }
+        for &v in &self.nations.supply_range_bp {
+            h.update(&v.to_le_bytes());
+        }
 
         h.update(&(self.states.len() as u64).to_le_bytes());
         for &v in &self.states.owner {
@@ -73,6 +79,9 @@ impl WorldState {
             h.update(&v.0.to_le_bytes());
         }
         for &v in &self.locations.supply_bp {
+            h.update(&v.to_le_bytes());
+        }
+        for &v in &self.locations.supply_target_bp {
             h.update(&v.to_le_bytes());
         }
         h.update(&self.locations.fort_level);
@@ -164,6 +173,9 @@ impl WorldState {
                     h.update(&qty.to_le_bytes());
                 }
             }
+        }
+        for &dirty in &self.supply_dirty_nations {
+            h.update(&[u8::from(dirty)]);
         }
 
         *h.finalize().as_bytes()

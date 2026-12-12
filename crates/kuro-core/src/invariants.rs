@@ -18,6 +18,7 @@ impl WorldState {
         if self.locations.controller.len() != n_locs
             || self.locations.state_id.len() != n_locs
             || self.locations.supply_bp.len() != n_locs
+            || self.locations.supply_target_bp.len() != n_locs
             || self.locations.fort_level.len() != n_locs
             || self.locations.infra_level.len() != n_locs
             || self.locations.impassable.len() != n_locs
@@ -41,6 +42,9 @@ impl WorldState {
             || self.nations.political_power.len() != n_nations
             || self.nations.tax_rate_bp.len() != n_nations
             || self.nations.conscription_bp.len() != n_nations
+            || self.nations.capital_location.len() != n_nations
+            || self.nations.supply_range_bp.len() != n_nations
+            || self.supply_dirty_nations.len() != n_nations
         {
             return Err("NationTable column length mismatch".to_string());
         }

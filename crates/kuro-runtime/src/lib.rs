@@ -8,6 +8,8 @@
 
 pub mod debug_console;
 mod snapshot;
+#[cfg(test)]
+mod tests_debug_console;
 mod worker;
 
 pub use debug_console::{parse_debug_command, DebugCommandAction};

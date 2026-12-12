@@ -21,6 +21,8 @@ pub struct LocationHot {
     pub controller: Vec<NationId>,
     pub state_id: Vec<StateId>,
     pub supply_bp: Vec<u16>,
+    /// Incremental Dijkstra target supply (`<= 10_000` when computed from CSR graph, `u16::MAX` unset).
+    pub supply_target_bp: Vec<u16>,
     pub fort_level: Vec<u8>,
     pub infra_level: Vec<u8>,
     pub impassable: Vec<bool>,
@@ -103,6 +105,9 @@ pub struct NationTable {
     pub political_power: Vec<i32>,
     pub tax_rate_bp: Vec<u16>,
     pub conscription_bp: Vec<u16>,
+    pub capital_location: Vec<LocationId>,
+    /// Supply range efficiency in bp (`10_000 = 1.0x`, Northwest trait = `11_000`).
+    pub supply_range_bp: Vec<u16>,
 }
 
 impl NationTable {

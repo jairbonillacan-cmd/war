@@ -50,6 +50,18 @@ fn checksum_detects_every_persistent_world_field_mutation() {
             w.locations.state_id[0] = StateId(1)
         }),
         ("locations.supply_bp", |w| w.locations.supply_bp[0] += 1),
+        ("locations.supply_target_bp", |w| {
+            w.locations.supply_target_bp[0] = 5_000;
+        }),
+        ("nations.capital_location", |w| {
+            w.nations.capital_location[0] = LocationId(5);
+        }),
+        ("nations.supply_range_bp", |w| {
+            w.nations.supply_range_bp[0] = 11_000;
+        }),
+        ("supply_dirty_nations", |w| {
+            w.supply_dirty_nations[0] = true;
+        }),
         ("locations.fort_level", |w| w.locations.fort_level[0] += 1),
         ("locations.infra_level", |w| w.locations.infra_level[0] += 1),
         ("locations.impassable", |w| {

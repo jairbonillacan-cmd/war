@@ -2,7 +2,8 @@
 
 use godot::prelude::*;
 use kuro_types::{
-    ActiveBattleView, CombatForecastView, CombatModifierEntry, CorpsSnapshotView, TacticalAlertView,
+    ActiveBattleView, CombatForecastView, CombatModifierEntry, CorpsSnapshotView,
+    FrontlineSegmentView, RailSegmentView, SupplyHubView, TacticalAlertView,
 };
 
 fn modifiers_to_array(mods: &[CombatModifierEntry]) -> Array<VarDictionary> {
@@ -123,4 +124,52 @@ pub(crate) fn forecast_to_dict(fc: Option<&CombatForecastView>) -> VarDictionary
         "attacker_supply_bp" => i64::from(f.attacker_supply_bp),
         "top_modifiers" => &mods,
     }
+}
+
+pub(crate) fn frontlines_to_array(segs: &[FrontlineSegmentView]) -> Array<VarDictionary> {
+    let mut out = Array::new();
+    for s in segs {
+        out.push(&vdict! {
+            "loc_a" => i64::from(s.loc_a.0),
+            "loc_b" => i64::from(s.loc_b.0),
+            "nation_a" => i64::from(s.nation_a.0),
+            "nation_b" => i64::from(s.nation_b.0),
+            "lon_a" => f64::from(s.lon_a_x100) / 100.0,
+            "lat_a" => f64::from(s.lat_a_x100) / 100.0,
+            "lon_b" => f64::from(s.lon_b_x100) / 100.0,
+            "lat_b" => f64::from(s.lat_b_x100) / 100.0,
+        });
+    }
+    out
+}
+
+pub(crate) fn rails_to_array(rails: &[RailSegmentView]) -> Array<VarDictionary> {
+    let mut out = Array::new();
+    for r in rails {
+        out.push(&vdict! {
+            "loc_a" => i64::from(r.loc_a.0),
+            "loc_b" => i64::from(r.loc_b.0),
+            "lon_a" => f64::from(r.lon_a_x100) / 100.0,
+            "lat_a" => f64::from(r.lat_a_x100) / 100.0,
+            "lon_b" => f64::from(r.lon_b_x100) / 100.0,
+            "lat_b" => f64::from(r.lat_b_x100) / 100.0,
+            "intact" => r.intact,
+        });
+    }
+    out
+}
+
+pub(crate) fn supply_hubs_to_array(hubs: &[SupplyHubView]) -> Array<VarDictionary> {
+    let mut out = Array::new();
+    for h in hubs {
+        out.push(&vdict! {
+            "location" => i64::from(h.location.0),
+            "owner" => i64::from(h.owner.0),
+            "lon" => f64::from(h.lon_x100) / 100.0,
+            "lat" => f64::from(h.lat_x100) / 100.0,
+            "is_national_capital" => h.is_national_capital,
+            "supply_bp" => i64::from(h.supply_bp),
+        });
+    }
+    out
 }

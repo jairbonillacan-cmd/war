@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_root.tscn" id="2_hud"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/map/corps_overlay.gd" id="7_corps"]
 [ext_resource type="Script" path="res://scripts/ui/combat_forecast_card.gd" id="8_fc"]
 [ext_resource type="Script" path="res://scripts/ui/alert_pills.gd" id="9_alerts"]
+[ext_resource type="Script" path="res://scripts/ui/selected_corps_bar.gd" id="10_corps_bar"]
 
 [sub_resource type="Environment" id="Environment_kuro"]
 background_mode = 1
@@ -81,3 +82,8 @@ camera_path = NodePath("../../StrategicCamera")
 unique_name_in_owner = true
 visible = false
 script = ExtResource("8_fc")
+
+[node name="SelectedCorpsBar" type="PanelContainer" parent="UiLayer"]
+unique_name_in_owner = true
+visible = false
+script = ExtResource("10_corps_bar")

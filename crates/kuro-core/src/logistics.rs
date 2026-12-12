@@ -12,6 +12,8 @@ use kuro_types::{LocationId, NationId, StateId};
 use rayon::prelude::*;
 
 const DAILY_SUPPLY_STEP_BP: u16 = 250;
+const DIJKSTRA_SUPPLY_STEP_BP: u16 = 500;
+const STARVATION_DROP_STEP_BP: u16 = 1_200;
 
 /// Disjoint zero-cost split-borrow view for daily logistics supply convergence (ADR-013).
 /// The borrow checker physically forbids touching economy treasuries, population, or modifiers here.
@@ -22,6 +24,7 @@ pub struct LogisticsView<'a> {
     pub loc_infra: &'a [u8],
     pub loc_impassable: &'a [bool],
     pub loc_supply_bp: &'a mut [u16],
+    pub loc_supply_target_bp: &'a [u16],
     pub loc_active_flags: &'a mut [u8],
     pub active_locations: &'a mut Vec<LocationId>,
     pub state_control_bp: &'a [u16],
@@ -37,6 +40,7 @@ fn compute_loc_update(
     loc_infra: &[u8],
     loc_impassable: &[bool],
     loc_supply_bp: &[u16],
+    loc_supply_target_bp: &[u16],
     state_control_bp: &[u16],
     state_cap: usize,
 ) -> LogisticsUpdate {
@@ -49,24 +53,38 @@ fn compute_loc_update(
         };
     }
     let occupied = loc_owner[idx] != loc_controller[idx];
-    let s = (loc_state[idx].0 as usize).min(state_cap);
-    let control_bonus = state_control_bp[s] / 10; // up to +1_000 bp
-    let infra_bonus = u16::from(loc_infra[idx]).saturating_mul(400);
-
-    let target_bp = if occupied {
-        4_500u16.saturating_add(infra_bonus).min(8_000)
+    let graph_target = loc_supply_target_bp
+        .get(idx)
+        .copied()
+        .unwrap_or(crate::supply::SUPPLY_TARGET_UNSET);
+    let (target_bp, step_bp) = if graph_target <= MAX_BP {
+        let cur = loc_supply_bp[idx];
+        let step = if cur > graph_target && graph_target < 3_000 {
+            STARVATION_DROP_STEP_BP
+        } else {
+            DIJKSTRA_SUPPLY_STEP_BP
+        };
+        (graph_target, step)
     } else {
-        7_000u16
-            .saturating_add(infra_bonus)
-            .saturating_add(control_bonus)
-            .min(MAX_BP)
+        let s = (loc_state[idx].0 as usize).min(state_cap);
+        let control_bonus = state_control_bp[s] / 10; // up to +1_000 bp
+        let infra_bonus = u16::from(loc_infra[idx]).saturating_mul(400);
+        let fallback = if occupied {
+            4_500u16.saturating_add(infra_bonus).min(8_000)
+        } else {
+            7_000u16
+                .saturating_add(infra_bonus)
+                .saturating_add(control_bonus)
+                .min(MAX_BP)
+        };
+        (fallback, DAILY_SUPPLY_STEP_BP)
     };
 
     let cur = loc_supply_bp[idx];
     let next = if cur < target_bp {
-        cur.saturating_add(DAILY_SUPPLY_STEP_BP).min(target_bp)
+        cur.saturating_add(step_bp).min(target_bp)
     } else if cur > target_bp {
-        cur.saturating_sub(DAILY_SUPPLY_STEP_BP).max(target_bp)
+        cur.saturating_sub(step_bp).max(target_bp)
     } else {
         cur
     };
@@ -138,6 +156,7 @@ pub(crate) fn step_logistics_with_scratch(
         let loc_infra = view.loc_infra;
         let loc_impassable = view.loc_impassable;
         let loc_supply_bp = &mut *view.loc_supply_bp;
+        let loc_supply_target_bp = view.loc_supply_target_bp;
         let loc_active_flags = &mut *view.loc_active_flags;
         let state_control_bp = view.state_control_bp;
 
@@ -150,6 +169,7 @@ pub(crate) fn step_logistics_with_scratch(
                 loc_infra,
                 loc_impassable,
                 loc_supply_bp,
+                loc_supply_target_bp,
                 state_control_bp,
                 state_cap,
             );
@@ -164,6 +184,7 @@ pub(crate) fn step_logistics_with_scratch(
     let loc_infra = view.loc_infra;
     let loc_impassable = view.loc_impassable;
     let loc_supply_bp = &*view.loc_supply_bp;
+    let loc_supply_target_bp = view.loc_supply_target_bp;
     let state_control_bp = view.state_control_bp;
 
     // Gather-Compute phase: parallel above PAR_THRESHOLD, preserving exact deterministic order.
@@ -178,6 +199,7 @@ pub(crate) fn step_logistics_with_scratch(
                 loc_infra,
                 loc_impassable,
                 loc_supply_bp,
+                loc_supply_target_bp,
                 state_control_bp,
                 state_cap,
             )

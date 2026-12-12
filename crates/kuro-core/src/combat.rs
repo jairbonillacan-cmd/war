@@ -115,6 +115,7 @@ pub struct CombatView<'a> {
     pub corps: &'a mut CorpsTable,
     pub combat: &'a mut ActiveCombatTable,
     pub weapon_stockpile: &'a mut [[[i32; 3]; 3]],
+    pub supply_dirty_nations: &'a mut [bool],
 }
 
 /// Canonical sorted war check (`O(log W)` over active wars, zero `HashMap`).
@@ -156,7 +157,14 @@ pub fn occupy_location(
     {
         return false;
     }
+    let prev_ctrl = view.loc_controller[idx];
     view.loc_controller[idx] = occupier;
+    if let Some(d) = view.supply_dirty_nations.get_mut(prev_ctrl.0 as usize) {
+        *d = true;
+    }
+    if let Some(d) = view.supply_dirty_nations.get_mut(occupier.0 as usize) {
+        *d = true;
+    }
     if view.loc_active_flags[idx] == 0 {
         view.active_locations.push(loc);
     }

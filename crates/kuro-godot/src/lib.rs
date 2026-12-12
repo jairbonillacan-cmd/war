@@ -12,7 +12,9 @@ mod warfare_bridge;
 use bridge_core::BridgeCore;
 use godot::classes::{INode, Node};
 use godot::prelude::*;
-use kuro_types::{CorpsId, LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand};
+use kuro_types::{
+    CorpsId, FrontlineOrder, LocationId, NationId, RuntimeControl, RuntimeMessage, SimCommand,
+};
 
 struct KuroExtension;
 
@@ -272,6 +274,37 @@ impl KuroBridge {
     #[func]
     fn get_combat_forecast_dict(&self) -> VarDictionary {
         warfare_bridge::forecast_to_dict(self.core.snapshot().combat_forecast.as_ref())
+    }
+
+    /// Returns contested war border segments for friendly/hostile frontline ribbon rendering (`T-15`).
+    #[func]
+    fn get_frontline_segments_array(&self) -> Array<VarDictionary> {
+        warfare_bridge::frontlines_to_array(&self.core.snapshot().frontline_segments)
+    }
+
+    /// Returns rail corridor segments for Map Mode 3 (Supply) overlay rendering (`T-15`).
+    #[func]
+    fn get_rail_segments_array(&self) -> Array<VarDictionary> {
+        warfare_bridge::rails_to_array(&self.core.snapshot().rail_segments)
+    }
+
+    /// Returns supply hub markers for Map Mode 3 (Supply) overlay rendering (`T-15`).
+    #[func]
+    fn get_supply_hubs_array(&self) -> Array<VarDictionary> {
+        warfare_bridge::supply_hubs_to_array(&self.core.snapshot().supply_hubs)
+    }
+
+    /// Sets Assisted Frontline posture (`0=Manual, 1=Defend, 2=Attack`) on an Operational Corps (`T-15`).
+    #[func]
+    fn set_frontline_order(&self, corps_id: i32, order: i32) -> bool {
+        if corps_id < 0 {
+            return false;
+        }
+        self.core
+            .enqueue(RuntimeMessage::Sim(SimCommand::SetFrontlineOrder {
+                corps_id: CorpsId(corps_id as u32),
+                order: FrontlineOrder::from_u8(order.clamp(0, 2) as u8),
+            }))
     }
 
     /// Declares war between two nations (`T-14` / `T-19`).

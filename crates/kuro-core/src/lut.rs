@@ -276,16 +276,17 @@ const fn terrain_color_rgb(terrain: TerrainId) -> [u8; 3] {
     }
 }
 
+/// CVD-safe Brand Kit supply ramp (`design/brand-kit/tokens.json` `map_modes.supply.stops`).
 const fn supply_color_rgb(supply_bp: u16) -> [u8; 3] {
     if supply_bp >= 9_200 {
-        [48, 176, 98] // Abundant capital/rail supply
-    } else if supply_bp >= 8_200 {
-        [114, 186, 84] // Good supply
-    } else if supply_bp >= 7_200 {
-        [214, 178, 66] // Moderate supply
-    } else if supply_bp >= 5_800 {
-        [216, 122, 54] // Strained supply
+        [59, 142, 196] // #3B8EC4 Optimal Hub / Rail Steel-Blue
+    } else if supply_bp >= 7_500 {
+        [61, 184, 122] // #3DB87A Adequate Emerald
+    } else if supply_bp >= 5_000 {
+        [224, 163, 54] // #E0A336 Strained Bright Amber
+    } else if supply_bp >= 2_500 {
+        [209, 96, 46] // #D1602E Severe Deficit Rust Orange
     } else {
-        [192, 62, 56] // Critical supply
+        [184, 50, 46] // #B8322E Encircled / Starving Dark Crimson
     }
 }

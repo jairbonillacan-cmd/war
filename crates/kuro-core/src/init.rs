@@ -2,6 +2,7 @@
 
 use crate::combat::ActiveCombatTable;
 use crate::corps::{seed_scenario_corps, CorpsTable};
+use crate::supply::{recompute_dirty_supply_networks, SupplyDijkstraView, SUPPLY_TARGET_UNSET};
 use crate::tables::{
     LocationHot, NationModifiers, NationTable, StateModifiers, StateTable, TickScratch,
     ACTIVE_SUPPLY, MAX_BP,
@@ -74,36 +75,48 @@ impl WorldState {
                     f.key, cap_s
                 ));
             }
+            if let Some(&cap_loc) = world.states.capital.get(cap_s) {
+                world.nations.capital_location[n] = cap_loc;
+            }
+            if f.trait_key == "trait_northwest" {
+                world.nations.supply_range_bp[n] = 11_000;
+            }
         }
 
-        // Propagate scenario state ownership and realistic baseline supply to all locations.
+        // Propagate scenario state ownership to all locations, then compute real Rail/Hub Dijkstra supply.
         for i in 0..world.locations.len() {
             let s_idx = world.locations.state_id[i].0 as usize;
             let owner = world.states.owner[s_idx];
             world.locations.owner[i] = owner;
             world.locations.controller[i] = owner;
-
             if world.locations.impassable[i] {
                 world.locations.supply_bp[i] = 0;
-            } else {
-                let is_cap = map.loc_is_capital.get(i).copied().unwrap_or(false);
-                let terrain = map.loc_terrain.get(i).copied().map_or(0, |t| t.0);
-                let base_supply: u16 = if is_cap {
-                    9_800
-                } else {
-                    match terrain {
-                        4 => 9_400, // Urban hub
-                        0 => 8_600, // Plains
-                        1 => 8_000, // Hills
-                        2 => 7_600, // Forest
-                        3 => 6_800, // Jungle
-                        5 => 6_200, // Mountain
-                        _ => 7_500,
-                    }
-                };
-                world.locations.supply_bp[i] = base_supply;
+                world.locations.supply_target_bp[i] = 0;
             }
         }
+        world.supply_dirty_nations.fill(true);
+        let mut sup_view = SupplyDijkstraView {
+            loc_owner: &world.locations.owner,
+            loc_controller: &world.locations.controller,
+            loc_infra: &world.locations.infra_level,
+            loc_impassable: &world.locations.impassable,
+            loc_supply_bp: &world.locations.supply_bp,
+            loc_supply_target_bp: &mut world.locations.supply_target_bp,
+            loc_active_flags: &mut world.locations.active_flags,
+            active_locations: &mut world.locations.active_locations,
+            nation_capital: &world.nations.capital_location,
+            nation_supply_range_bp: &world.nations.supply_range_bp,
+            supply_dirty_nations: &mut world.supply_dirty_nations,
+        };
+        let _ = recompute_dirty_supply_networks(&mut sup_view, map);
+        // Scenario begins at steady-state Dijkstra supply with all locations peacefully asleep.
+        for i in 0..world.locations.len() {
+            if !world.locations.impassable[i] && world.locations.supply_target_bp[i] <= MAX_BP {
+                world.locations.supply_bp[i] = world.locations.supply_target_bp[i];
+            }
+            world.locations.active_flags[i] = 0;
+        }
+        world.locations.active_locations.clear();
 
         seed_scenario_corps(
             &mut world.corps,
@@ -194,6 +207,15 @@ impl WorldState {
             }
         }
 
+        let mut nation_capital = vec![LocationId(0); n_count];
+        for (n, cap_slot) in nation_capital.iter_mut().enumerate() {
+            if let Some(s) = state_owner.iter().position(|&o| o == NationId(n as u16)) {
+                if let Some(&cap) = map.state_capital.get(s) {
+                    *cap_slot = cap;
+                }
+            }
+        }
+
         let nations = NationTable {
             money: vec![1_200; n_count],
             material: vec![450; n_count],
@@ -202,6 +224,8 @@ impl WorldState {
             political_power: vec![50; n_count],
             tax_rate_bp: vec![1_500; n_count],
             conscription_bp: vec![500; n_count],
+            capital_location: nation_capital,
+            supply_range_bp: vec![MAX_BP; n_count],
         };
 
         Self {
@@ -213,6 +237,7 @@ impl WorldState {
                 controller: loc_controller,
                 state_id: loc_state,
                 supply_bp: loc_supply_bp,
+                supply_target_bp: vec![SUPPLY_TARGET_UNSET; loc_count],
                 fort_level: loc_fort,
                 infra_level: loc_infra,
                 impassable: loc_impassable,
@@ -235,6 +260,7 @@ impl WorldState {
             wars: Vec::new(),
             combat: ActiveCombatTable::default(),
             weapon_stockpile: vec![[[0; 3]; 3]; n_count],
+            supply_dirty_nations: vec![false; n_count],
             nation_mods: NationModifiers::new_dirty(n_count),
             state_mods: StateModifiers::new_dirty(state_count),
             scratch: TickScratch::default(),

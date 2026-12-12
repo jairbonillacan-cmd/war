@@ -287,6 +287,7 @@
         (a: LocationId(53), b: LocationId(55), cost: 85, flags: 4),
         (a: LocationId(53), b: LocationId(57), cost: 85, flags: 4),
         (a: LocationId(53), b: LocationId(58), cost: 135, flags: 0),
+        (a: LocationId(54), b: LocationId(56), cost: 85, flags: 4),
         (a: LocationId(54), b: LocationId(57), cost: 125, flags: 0),
         (a: LocationId(55), b: LocationId(58), cost: 130, flags: 0),
         (a: LocationId(57), b: LocationId(58), cost: 135, flags: 0),

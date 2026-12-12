@@ -197,3 +197,39 @@ pub struct TacticalAlertView {
     pub days_remaining: u8,
     pub count: u16,
 }
+
+/// Contested border segment between two adjacent locations controlled by nations at war (`T-15`).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct FrontlineSegmentView {
+    pub loc_a: LocationId,
+    pub loc_b: LocationId,
+    pub nation_a: NationId,
+    pub nation_b: NationId,
+    pub lon_a_x100: i32,
+    pub lat_a_x100: i32,
+    pub lon_b_x100: i32,
+    pub lat_b_x100: i32,
+}
+
+/// Strategic rail corridor segment rendered in Map Mode 3 (Supply) (`T-15`, `tokens.json`).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RailSegmentView {
+    pub loc_a: LocationId,
+    pub loc_b: LocationId,
+    pub lon_a_x100: i32,
+    pub lat_a_x100: i32,
+    pub lon_b_x100: i32,
+    pub lat_b_x100: i32,
+    pub intact: bool,
+}
+
+/// Supply Hub marker rendered in Map Mode 3 (Supply) (`T-15`, `tokens.json`).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SupplyHubView {
+    pub location: LocationId,
+    pub owner: NationId,
+    pub lon_x100: i32,
+    pub lat_x100: i32,
+    pub is_national_capital: bool,
+    pub supply_bp: u16,
+}

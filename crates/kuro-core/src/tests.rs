@@ -55,9 +55,9 @@ fn world_step_day_matches_golden_checksum() {
     }
     assert_eq!(w1.compute_checksum(), w2.compute_checksum());
     assert_eq!(w1.date.to_string(), "1909-12-30");
-    // Updated for T-14 (wars, ActiveCombatTable, and flat weapon_stockpile hashed in checksum):
-    // previous golden was "b072690928c9dbf1".
-    assert_eq!(w1.compute_checksum_short_hex(), "0eea613b6771140c");
+    // Updated for T-15 (supply_target_bp, supply_dirty_nations, nation capital/supply_range hashed):
+    // previous golden was "0eea613b6771140c".
+    assert_eq!(w1.compute_checksum_short_hex(), "e5782fa1c47c5cb3");
 }
 
 /// Toggling UI/session flags (`map_mode`, `observe_mode`) MUST NEVER alter the simulation checksum.

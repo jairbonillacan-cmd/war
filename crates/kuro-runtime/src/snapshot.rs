@@ -2,13 +2,14 @@
 
 use kuro_core::{
     build_battle_and_alert_views, build_color_lut_rgba8, build_combat_forecast, build_corps_views,
-    build_map_labels, build_selected_location_view, ConsoleLog, SimSessionState, WorldState,
+    build_frontline_segments, build_map_labels, build_selected_location_view, build_supply_overlay,
+    ConsoleLog, SimSessionState, WorldState,
 };
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
 use kuro_types::{
-    ActiveBattleView, CorpsId, CorpsSnapshotView, FrameSnapshot, MapLabelView, SimDate,
-    TacticalAlertView,
+    ActiveBattleView, CorpsId, CorpsSnapshotView, FrameSnapshot, FrontlineSegmentView,
+    MapLabelView, RailSegmentView, SimDate, SupplyHubView, TacticalAlertView,
 };
 use std::fmt::Write;
 use std::sync::Arc;
@@ -28,6 +29,9 @@ pub(crate) struct SnapshotCache {
     battles: Arc<Vec<ActiveBattleView>>,
     alerts: Arc<Vec<TacticalAlertView>>,
     wars: Arc<Vec<[u16; 2]>>,
+    frontline_segments: Arc<Vec<FrontlineSegmentView>>,
+    rail_segments: Arc<Vec<RailSegmentView>>,
+    supply_hubs: Arc<Vec<SupplyHubView>>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
@@ -59,6 +63,20 @@ impl SnapshotCache {
             map,
             catalog,
         );
+        let frontline_segments = build_frontline_segments(
+            &world.locations.controller,
+            &world.locations.impassable,
+            &world.wars,
+            map,
+        );
+        let (rail_segments, supply_hubs) = build_supply_overlay(
+            &world.locations.controller,
+            &world.locations.impassable,
+            &world.locations.supply_bp,
+            &world.nations.capital_location,
+            &world.wars,
+            map,
+        );
         Self {
             date: world.date,
             date_text: format_date_exact(world.date),
@@ -85,6 +103,9 @@ impl SnapshotCache {
             battles: Arc::new(battles),
             alerts: Arc::new(alerts),
             wars: Arc::new(collect_wars(world)),
+            frontline_segments: Arc::new(frontline_segments),
+            rail_segments: Arc::new(rail_segments),
+            supply_hubs: Arc::new(supply_hubs),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
             checksum_short: world.compute_checksum_short_hex(),
@@ -118,6 +139,22 @@ pub(crate) fn build_snapshot(
             session.map_mode,
             session.selected_location,
             session.hovered_location,
+        ));
+        let (rails, hubs) = build_supply_overlay(
+            &world.locations.controller,
+            &world.locations.impassable,
+            &world.locations.supply_bp,
+            &world.nations.capital_location,
+            &world.wars,
+            map,
+        );
+        cache.rail_segments = Arc::new(rails);
+        cache.supply_hubs = Arc::new(hubs);
+        cache.frontline_segments = Arc::new(build_frontline_segments(
+            &world.locations.controller,
+            &world.locations.impassable,
+            &world.wars,
+            map,
         ));
         cache.lut_version = session.lut_version;
     }
@@ -210,6 +247,9 @@ pub(crate) fn build_snapshot(
         alerts: Arc::clone(&cache.alerts),
         combat_forecast,
         wars: Arc::clone(&cache.wars),
+        frontline_segments: Arc::clone(&cache.frontline_segments),
+        rail_segments: Arc::clone(&cache.rail_segments),
+        supply_hubs: Arc::clone(&cache.supply_hubs),
         ping_nonce: session.ping_nonce,
         console_lines: Arc::clone(&cache.console_lines),
     }

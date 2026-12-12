@@ -20,6 +20,12 @@ const COL_TROUGH := Color(0.048, 0.062, 0.088, 0.96)
 const COL_TEXT := Color(0.902, 0.929, 0.961, 1.0)
 const COL_MUTED := Color(0.651, 0.706, 0.769, 0.95)
 const COL_ROUTE_OTHER := Color(0.239, 0.722, 0.478, 0.72)
+const COL_FRONT_FRIENDLY := Color(0.306, 0.604, 0.839, 0.95)
+const COL_FRONT_HOSTILE := Color(0.922, 0.424, 0.388, 0.95)
+const COL_RAIL_INTACT := Color(0.949, 0.761, 0.420, 0.90)
+const COL_RAIL_CUT := Color(0.722, 0.196, 0.180, 0.95)
+const COL_HUB_MARKER := Color(0.902, 0.929, 0.961, 1.0)
+const COL_CASING := Color(0.051, 0.067, 0.090, 0.82)
 
 const MAX_VISIBLE_ALTITUDE: float = 23.0
 const FADE_START_ALTITUDE: float = 17.5
@@ -31,6 +37,10 @@ var _cam: Camera3D = null
 var _map_renderer: Node3D = null
 var _corps: Array = []
 var _battles: Array = []
+var _frontlines: Array = []
+var _rails: Array = []
+var _hubs: Array = []
+var _map_mode: int = 0
 var _selected_lookup: Dictionary = {}
 var _hit_rects: Array[Dictionary] = []
 
@@ -47,11 +57,29 @@ func _ready() -> void:
 
 	UiStore.corps_updated.connect(_on_corps_updated)
 	UiStore.battles_updated.connect(_on_battles_updated)
+	UiStore.supply_overlay_updated.connect(_on_supply_overlay_updated)
+	UiStore.top_bar_updated.connect(_on_top_bar_updated)
 	UiStore.language_changed.connect(_on_language_changed)
 	if not UiStore.corps_cache.is_empty():
 		_on_corps_updated(UiStore.corps_cache, UiStore.selected_corps_cache, UiStore.last_corps_version)
 	if not UiStore.battles_cache.is_empty():
 		_on_battles_updated(UiStore.battles_cache, UiStore.alerts_cache, UiStore.last_battles_version)
+	if not UiStore.top_bar_cache.is_empty():
+		_map_mode = int(UiStore.top_bar_cache.get("map_mode", 0))
+	if not UiStore.rail_segments_cache.is_empty() or not UiStore.frontline_segments_cache.is_empty():
+		_on_supply_overlay_updated(UiStore.frontline_segments_cache, UiStore.rail_segments_cache, UiStore.supply_hubs_cache)
+
+func _on_top_bar_updated(data: Dictionary) -> void:
+	var next_mode: int = int(data.get("map_mode", 0))
+	if next_mode != _map_mode:
+		_map_mode = next_mode
+		queue_redraw()
+
+func _on_supply_overlay_updated(frontlines: Array, rails: Array, hubs: Array) -> void:
+	_frontlines = frontlines
+	_rails = rails
+	_hubs = hubs
+	queue_redraw()
 
 func _on_battles_updated(battles: Array, _alerts: Array, _version: int) -> void:
 	_battles = battles
@@ -129,9 +157,17 @@ func _draw() -> void:
 		return
 
 	var alt: float = float(_cam.call("get_altitude")) if _cam.has_method("get_altitude") else 9.5
-	if alt <= MAX_VISIBLE_ALTITUDE and not _corps.is_empty():
+	if alt <= MAX_VISIBLE_ALTITUDE:
 		var alpha := 1.0 - smoothstep(FADE_START_ALTITUDE, MAX_VISIBLE_ALTITUDE, alt)
 		if alpha > 0.03:
+			# Pass 0a: Map Mode 3 (Supply) strategic rail corridors & hub diamonds (`tokens.json`).
+			if _map_mode == 2:
+				_draw_supply_network(alpha)
+
+			# Pass 0b: Contested war frontline ribbons (`#4E9AD6` friendly / `#EB6C63` hostile).
+			if not _frontlines.is_empty():
+				_draw_frontline_ribbons(alpha)
+
 			var compact := alt > 11.0
 			var w: float = 40.0 if compact else 50.0
 			var h: float = 26.0 if compact else 32.0
@@ -192,15 +228,82 @@ func _draw() -> void:
 				draw_rect(Rect2(brect.position.x + 2.0, brect.end.y - 4.0, brect.size.x - 4.0, 2.5), COL_TROUGH, true)
 				draw_rect(Rect2(brect.position.x + 2.0, brect.end.y - 4.0, (brect.size.x - 4.0) * pfrac, 2.5), COL_STR if pfrac >= 0.5 else Color(0.922, 0.424, 0.388, alpha), true)
 
-	# Selected Corps compact tactical banner above bottom hint bar (zero viewport clutter).
-	if not _selected_lookup.is_empty():
-		_draw_selected_banner()
-
 	# Drag-box marquee selection rectangle.
 	if _marquee_active:
 		var mrect := Rect2(_marquee_start, _marquee_end - _marquee_start).abs()
 		draw_rect(mrect, COL_BRASS_WASH, true)
 		draw_rect(mrect, COL_BRASS, false, 1.5)
+
+func _draw_supply_network(alpha: float) -> void:
+	for raw_r in _rails:
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r
+		var pa := _project_geo(float(r.get("lon_a", -102.0)), float(r.get("lat_a", 23.5)))
+		var pb := _project_geo(float(r.get("lon_b", -102.0)), float(r.get("lat_b", 23.5)))
+		if not bool(pa["ok"]) or not bool(pb["ok"]):
+			continue
+		var a: Vector2 = pa["pos"]
+		var b: Vector2 = pb["pos"]
+		if bool(r.get("intact", true)):
+			draw_line(a, b, Color(COL_CASING.r, COL_CASING.g, COL_CASING.b, 0.72 * alpha), 4.2, true)
+			draw_line(a, b, Color(COL_RAIL_INTACT.r, COL_RAIL_INTACT.g, COL_RAIL_INTACT.b, 0.90 * alpha), 2.1, true)
+		else:
+			draw_dashed_line(a, b, Color(COL_RAIL_CUT.r, COL_RAIL_CUT.g, COL_RAIL_CUT.b, 0.95 * alpha), 2.4, 7.0, true, true)
+
+	for raw_h in _hubs:
+		if not (raw_h is Dictionary):
+			continue
+		var h: Dictionary = raw_h
+		var ph := _project_geo(float(h.get("lon", -102.0)), float(h.get("lat", 23.5)))
+		if not bool(ph["ok"]):
+			continue
+		var p: Vector2 = ph["pos"]
+		var is_cap: bool = bool(h.get("is_national_capital", false))
+		var rad: float = 6.5 if is_cap else 4.5
+		var diamond := PackedVector2Array([
+			p + Vector2(0.0, -rad),
+			p + Vector2(rad, 0.0),
+			p + Vector2(0.0, rad),
+			p + Vector2(-rad, 0.0),
+		])
+		var outer := PackedVector2Array([
+			p + Vector2(0.0, -(rad + 2.0)),
+			p + Vector2(rad + 2.0, 0.0),
+			p + Vector2(0.0, rad + 2.0),
+			p + Vector2(-(rad + 2.0), 0.0),
+		])
+		draw_colored_polygon(outer, Color(COL_CASING.r, COL_CASING.g, COL_CASING.b, 0.85 * alpha))
+		var fill := Color(COL_BRASS.r, COL_BRASS.g, COL_BRASS.b, alpha) if is_cap else Color(COL_HUB_MARKER.r, COL_HUB_MARKER.g, COL_HUB_MARKER.b, alpha)
+		draw_colored_polygon(diamond, fill)
+
+func _draw_frontline_ribbons(alpha: float) -> void:
+	for raw_f in _frontlines:
+		if not (raw_f is Dictionary):
+			continue
+		var f: Dictionary = raw_f
+		var pa := _project_geo(float(f.get("lon_a", -102.0)), float(f.get("lat_a", 23.5)))
+		var pb := _project_geo(float(f.get("lon_b", -102.0)), float(f.get("lat_b", 23.5)))
+		if not bool(pa["ok"]) or not bool(pb["ok"]):
+			continue
+		var a: Vector2 = pa["pos"]
+		var b: Vector2 = pb["pos"]
+		var delta := b - a
+		var dist := delta.length()
+		if dist < 4.0:
+			continue
+		var dir := delta / dist
+		var perp := Vector2(-dir.y, dir.x) * clampf(dist * 0.44, 14.0, 44.0)
+		var mid := (a + b) * 0.5
+		var off_a := -dir * 2.4
+		var off_b := dir * 2.4
+		var na: int = int(f.get("nation_a", -1))
+		var nb: int = int(f.get("nation_b", -1))
+		var col_a := COL_FRONT_FRIENDLY if na == 0 else (COL_FRONT_HOSTILE if nb == 0 else COL_FRONT_FRIENDLY)
+		var col_b := COL_FRONT_FRIENDLY if nb == 0 else COL_FRONT_HOSTILE
+		draw_line(mid - perp, mid + perp, Color(COL_CASING.r, COL_CASING.g, COL_CASING.b, 0.72 * alpha), 7.5, true)
+		draw_line(mid + off_a - perp, mid + off_a + perp, Color(col_a.r, col_a.g, col_a.b, 0.92 * alpha), 2.8, true)
+		draw_line(mid + off_b - perp, mid + off_b + perp, Color(col_b.r, col_b.g, col_b.b, 0.92 * alpha), 2.8, true)
 
 func _draw_route(origin: Vector2, route_geo: PackedFloat32Array, selected: bool, alpha: float) -> void:
 	var pts := PackedVector2Array()
@@ -243,9 +346,16 @@ func _draw_counter(c: Dictionary, cid: int, center: Vector2, w: float, h: float,
 	draw_rect(rect, Color(COL_BG.r, COL_BG.g, COL_BG.b, COL_BG.a * alpha), true)
 	# Left 4px faction banner stripe.
 	draw_rect(Rect2(rect.position.x + 1.0, rect.position.y + 1.0, 4.0, rect.size.y - 2.0), faction_col, true)
-	# Outer chamfer-like hairline border (brass when selected).
-	var bcol := Color(COL_BRASS.r, COL_BRASS.g, COL_BRASS.b, alpha) if selected else Color(COL_BORDER.r, COL_BORDER.g, COL_BORDER.b, COL_BORDER.a * alpha)
-	draw_rect(rect, bcol, false, 2.0 if selected else 1.2)
+	# Outer chamfer-like hairline border (brass when selected, crimson warning if starving supply < 25%).
+	var low_sup: bool = int(c.get("supply_bp", 10000)) < 2500
+	var bcol := Color(COL_BRASS.r, COL_BRASS.g, COL_BRASS.b, alpha) if selected else (Color(COL_FRONT_HOSTILE.r, COL_FRONT_HOSTILE.g, COL_FRONT_HOSTILE.b, alpha) if low_sup else Color(COL_BORDER.r, COL_BORDER.g, COL_BORDER.b, COL_BORDER.a * alpha))
+	draw_rect(rect, bcol, false, 2.0 if (selected or low_sup) else 1.2)
+
+	# Assisted Frontline posture micro-badge on top-right corner (`1=Defend` blue, `2=Attack` crimson).
+	var fl_order: int = int(c.get("frontline_order", 0))
+	if fl_order > 0:
+		var badge_col := Color(COL_FRONT_FRIENDLY.r, COL_FRONT_FRIENDLY.g, COL_FRONT_FRIENDLY.b, alpha) if fl_order == 1 else Color(COL_FRONT_HOSTILE.r, COL_FRONT_HOSTILE.g, COL_FRONT_HOSTILE.b, alpha)
+		draw_rect(Rect2(rect.end.x - 6.0, rect.position.y + 1.5, 4.5, 4.5), badge_col, true)
 
 	# Official Brand Kit brigade icon.
 	var icon_sz := 16.0 if h < 28.0 else 19.0
@@ -271,35 +381,3 @@ func _draw_counter(c: Dictionary, cid: int, center: Vector2, w: float, h: float,
 	draw_rect(Rect2(bar_x, bar_y, bar_w * org_frac, 2.0), Color(COL_ORG.r, COL_ORG.g, COL_ORG.b, alpha), true)
 	draw_rect(Rect2(bar_x, bar_y + 2.5, bar_w, 2.0), Color(COL_TROUGH.r, COL_TROUGH.g, COL_TROUGH.b, alpha), true)
 	draw_rect(Rect2(bar_x, bar_y + 2.5, bar_w * str_frac, 2.0), Color(COL_STR.r, COL_STR.g, COL_STR.b, alpha), true)
-
-func _draw_selected_banner() -> void:
-	var font := ThemeDB.fallback_font
-	if font == null:
-		return
-	var vp := get_viewport_rect().size
-	var sel_count := _selected_lookup.size()
-	var line := ""
-	if sel_count == 1:
-		for raw in _corps:
-			if raw is Dictionary and _selected_lookup.has(int((raw as Dictionary).get("corps_id", -1))):
-				var c: Dictionary = raw
-				var title := UiStore.tr_key("ui_corps_title_fmt") \
-					.replace("{ord}", str(int(c.get("ordinal", 1)))) \
-					.replace("{bloc}", UiStore.tr_key(str(c.get("owner_key", ""))))
-				var brigs := UiStore.tr_key("ui_corps_brigades_fmt") \
-					.replace("{inf}", str(int(c.get("infantry", 0)))) \
-					.replace("{art}", str(int(c.get("artillery", 0)))) \
-					.replace("{arm}", str(int(c.get("armor", 0))))
-				var status := UiStore.tr_key("ui_corps_marching").replace("{pct}", str(int(round(float(c.get("move_progress", 0.0)) * 100.0)))) if bool(c.get("is_moving", false)) \
-					else UiStore.tr_key("ui_corps_entrenched").replace("{pct}", str(int(c.get("entrench_bp", 0)) / 100))
-				line = "%s  |  %s  |  %s" % [title, brigs, status]
-				break
-	if line.is_empty():
-		line = UiStore.tr_key("ui_corps_selected_count").replace("{count}", str(sel_count))
-
-	var text_w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	var box_w := clampf(text_w + 28.0, 260.0, vp.x * 0.6)
-	var box := Rect2((vp.x - box_w) * 0.5, 56.0, box_w, 28.0)
-	draw_rect(box, COL_BG, true)
-	draw_rect(box, COL_BRASS, false, 1.5)
-	draw_string(font, Vector2(box.position.x + 14.0, box.position.y + 19.0), line, HORIZONTAL_ALIGNMENT_LEFT, box_w - 24.0, 13, COL_TEXT)
