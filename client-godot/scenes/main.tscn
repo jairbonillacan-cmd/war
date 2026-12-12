@@ -1,37 +1,47 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_root.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/debug_console.tscn" id="3_dbg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/location_inspector.tscn" id="4_insp"]
+[ext_resource type="Script" path="res://scripts/map/map_renderer.gd" id="5_map"]
+[ext_resource type="Script" path="res://scripts/map/strategic_camera.gd" id="6_cam"]
+
+[sub_resource type="Environment" id="Environment_kuro"]
+background_mode = 1
+background_color = Color(0.05, 0.09, 0.145, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.84, 0.92, 1)
+ambient_light_energy = 0.65
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
 
-[node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 14, 14)
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_kuro")
+
+[node name="MapRenderer" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_map")
+
+[node name="StrategicCamera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+fov = 45.0
+near = 0.2
+far = 120.0
+script = ExtResource("6_cam")
+map_renderer_path = NodePath("../MapRenderer")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 20, 0)
+transform = Transform3D(0.848, -0.374, 0.375, 0.0, 0.708, 0.706, -0.530, -0.599, 0.600, 0, 24, 0)
+light_energy = 1.15
 
 [node name="UiLayer" type="CanvasLayer" parent="."]
 
-[node name="CenterInfo" type="CenterContainer" parent="UiLayer"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Phase0StatusLabel" type="Label" parent="UiLayer/CenterInfo"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.81, 0.89, 0.85)
-theme_override_font_sizes/font_size = 18
-text = "TOTAL HORIZON — Kuro Engine Phase 0"
-horizontal_alignment = 1
-
 [node name="HudRoot" parent="UiLayer" instance=ExtResource("2_hud")]
+unique_name_in_owner = true
+
+[node name="LocationInspector" parent="UiLayer" instance=ExtResource("4_insp")]
 unique_name_in_owner = true
 
 [node name="DebugConsole" parent="UiLayer" instance=ExtResource("3_dbg")]

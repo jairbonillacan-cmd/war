@@ -15,8 +15,9 @@ use arc_swap::ArcSwap;
 use crossbeam_channel::{bounded, Sender};
 use kuro_core::{ConsoleLog, SimSessionState, WorldState};
 use kuro_data::DataCatalog;
-use kuro_map::MapStaticData;
+use kuro_map::{find_mexico_map_dir, MapStaticData};
 use kuro_types::{FrameSnapshot, LocationId, RuntimeControl, RuntimeMessage, SimCommand};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use worker::{build_snapshot, SimWorker, SnapshotCache};
@@ -28,28 +29,44 @@ pub struct SimRuntime {
     cmd_tx: Sender<RuntimeMessage>,
     snapshot: Arc<ArcSwap<FrameSnapshot>>,
     map_static: Arc<MapStaticData>,
+    map_dir: String,
     data_catalog: Arc<ArcSwap<DataCatalog>>,
     worker: Option<JoinHandle<()>>,
 }
 
 impl SimRuntime {
     pub fn start_phase0() -> Self {
-        let map_static = Arc::new(MapStaticData::synthetic_mexico_placeholder());
+        let map_dir = find_mexico_map_dir()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default();
+        let map_static = Arc::new(MapStaticData::load_mexico_or_synthetic());
         let initial_catalog = Arc::new(DataCatalog::load_default());
         let data_catalog = Arc::new(ArcSwap::from(Arc::clone(&initial_catalog)));
-        let world = WorldState::new_phase0_demo(&map_static);
+        let world = WorldState::new_from_scenario(&map_static, &initial_catalog);
         let session = SimSessionState::default();
         let mut console = ConsoleLog::default();
-        console.push("Kuro Engine v0.1 (Phase 0) initialized — Total Horizon / Devand");
+        console.push(format!(
+            "Kuro Engine v0.1 (Phase 2) initialized — Mexico ({} states, {} locs)",
+            map_static.state_count, map_static.location_count
+        ));
         console.push("Type 'help' in the F1 debug console to list available commands.");
 
-        let mut cache = SnapshotCache::new(&world, &session, &console);
-        let initial_snapshot = build_snapshot(&world, &session, &console, &mut cache);
+        let mut cache =
+            SnapshotCache::new(&world, &map_static, &initial_catalog, &session, &console);
+        let initial_snapshot = build_snapshot(
+            &world,
+            &map_static,
+            &initial_catalog,
+            &session,
+            &console,
+            &mut cache,
+        );
         let snapshot = Arc::new(ArcSwap::from_pointee(initial_snapshot));
         let (cmd_tx, cmd_rx) = bounded::<RuntimeMessage>(COMMAND_CHANNEL_CAPACITY);
 
         let worker_state = SimWorker {
             world,
+            map_static: Arc::clone(&map_static),
             session,
             console,
             cache,
@@ -67,6 +84,7 @@ impl SimRuntime {
             cmd_tx,
             snapshot,
             map_static,
+            map_dir,
             data_catalog,
             worker,
         }
@@ -95,6 +113,21 @@ impl SimRuntime {
     /// Lock-free read of the current immutable `DataCatalog`.
     pub fn load_data_catalog(&self) -> Arc<DataCatalog> {
         self.data_catalog.load_full()
+    }
+
+    /// Returns static map raster dimensions `(width, height, location_count)` and resolved asset dir.
+    pub fn map_info(&self) -> (u32, u32, u32, &str) {
+        (
+            self.map_static.width,
+            self.map_static.height,
+            self.map_static.location_count,
+            &self.map_dir,
+        )
+    }
+
+    /// Returns cloned localization key-value map for `"en"` or `"es"` without touching the worker.
+    pub fn localization_map(&self, lang: &str) -> BTreeMap<String, String> {
+        self.data_catalog.load().localization_for(lang).clone()
     }
 
     /// O(1) lock-free location picking reading immutable `MapStaticData` without touching the worker.
@@ -206,15 +239,15 @@ mod tests {
     }
 
     #[test]
-    fn snapshot_caches_lut_console_and_defers_checksum_until_requested() {
+    fn snapshot_caches_lut_labels_console_and_defers_checksum_until_requested() {
         let mut rt = SimRuntime::start_phase0();
         let snap0 = rt.load_snapshot();
         let initial_checksum = snap0.checksum_short.clone();
 
-        // Focus update changes neither map_lut nor console_lines: Arc pointers must be reused.
+        // Tab-only focus update without changing selected_location reuses LUT, labels, and console Arcs.
         assert!(rt.enqueue_control(RuntimeControl::SetUiFocus {
             tab: UiTab::Country,
-            selected_location: Some(LocationId(3)),
+            selected_location: None,
             selected_state: None,
         }));
         let snap1 = wait_until(&rt, Duration::from_millis(200), |s| {
@@ -223,8 +256,25 @@ mod tests {
         assert!(snap1.is_some(), "SetUiFocus was not applied");
         if let Some(s1) = snap1 {
             assert!(Arc::ptr_eq(&snap0.map_lut, &s1.map_lut));
+            assert!(Arc::ptr_eq(&snap0.map_labels, &s1.map_labels));
             assert!(Arc::ptr_eq(&snap0.console_lines, &s1.console_lines));
             assert_eq!(s1.checksum_short, initial_checksum);
+
+            // Selecting CDMX (or location 6) populates selected_location_view and updates LUT Row 2.
+            assert!(rt.enqueue_control(RuntimeControl::SetUiFocus {
+                tab: UiTab::Country,
+                selected_location: Some(LocationId(6)),
+                selected_state: None,
+            }));
+            let snap_sel = wait_until(&rt, Duration::from_millis(200), |s| {
+                s.selected_location == Some(LocationId(6))
+            });
+            assert!(snap_sel.is_some());
+            if let Some(ss) = snap_sel {
+                assert!(ss.selected_location_view.is_some());
+                assert!(!Arc::ptr_eq(&s1.map_lut, &ss.map_lut));
+                assert!(Arc::ptr_eq(&s1.map_labels, &ss.map_labels));
+            }
 
             // Mutating resources must NOT hash checksum until DumpChecksum is requested.
             assert!(rt.enqueue_sim(SimCommand::GiveResources {
@@ -236,21 +286,18 @@ mod tests {
             });
             assert!(snap2.is_some(), "GiveResources was not applied");
             if let Some(s2) = snap2 {
-                assert!(Arc::ptr_eq(&s1.map_lut, &s2.map_lut));
                 assert!(!Arc::ptr_eq(&s1.console_lines, &s2.console_lines));
                 assert_eq!(
                     s2.checksum_short, initial_checksum,
                     "Checksum should remain cached until explicit DumpChecksum"
                 );
 
-                // DumpChecksum refreshes checksum_short on demand.
                 assert!(rt.enqueue_control(RuntimeControl::DumpChecksum));
                 let snap3 = wait_until(&rt, Duration::from_millis(200), |s| {
                     s.checksum_short != initial_checksum
                 });
                 assert!(snap3.is_some(), "DumpChecksum did not refresh checksum");
 
-                // Changing map_mode bumps lut_version and allocates a fresh Arc<Vec<u8>>.
                 assert!(rt.enqueue_control(RuntimeControl::SetMapMode { mode: 2 }));
                 let snap4 = wait_until(&rt, Duration::from_millis(200), |s| {
                     s.map_mode == MapMode::Supply
@@ -269,14 +316,11 @@ mod tests {
         let mut rt = SimRuntime::start_phase0();
         assert!(rt.enqueue_control(RuntimeControl::SetSpeed { speed: 4 }));
 
-        // Continuously fire UI commands every 5 ms for 220 ms (faster than Speed4's 60 ms interval).
         let end = Instant::now() + Duration::from_millis(220);
         let mut loc_idx: u32 = 0;
         while Instant::now() < end {
-            let _ = rt.enqueue_control(RuntimeControl::SetUiFocus {
-                tab: UiTab::Army,
-                selected_location: Some(LocationId(loc_idx % 80)),
-                selected_state: None,
+            let _ = rt.enqueue_control(RuntimeControl::SetHoverLocation {
+                location: Some(LocationId(loc_idx % 80)),
             });
             loc_idx = loc_idx.saturating_add(1);
             thread::sleep(Duration::from_millis(5));
@@ -298,7 +342,6 @@ mod tests {
     #[test]
     fn speed5_batches_many_ticks_per_frame_budget_and_handles_debug_commands() {
         let mut rt = SimRuntime::start_phase0();
-        assert_eq!(rt.pick_location_bp(0, 0), Some(LocationId(0)));
         let _ = rt.exec_debug_command("observe");
         let _ = rt.exec_debug_command("reload_data");
         assert!(rt.enqueue_control(RuntimeControl::SetSpeed { speed: 5 }));

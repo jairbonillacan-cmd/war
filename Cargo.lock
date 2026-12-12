@@ -273,7 +273,9 @@ name = "kuro-map"
 version = "0.1.0"
 dependencies = [
  "kuro-types",
+ "ron",
  "serde",
+ "thiserror",
 ]
 
 [[package]]

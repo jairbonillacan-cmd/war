@@ -2,21 +2,21 @@ extends Node3D
 
 @onready var hud_root: Control = %HudRoot
 @onready var debug_console: PanelContainer = %DebugConsole
-@onready var status_label: Label = %Phase0StatusLabel
+@onready var strategic_camera: Camera3D = %StrategicCamera
 
 func _ready() -> void:
-	hud_root.toggle_console_requested.connect(debug_console.toggle_console)
-	UiStore.top_bar_updated.connect(_on_top_bar_updated)
-	if not UiStore.is_bridge_ready():
-		status_label.text = "TOTAL HORIZON — KuroBridge not loaded (run tools/dev-build.ps1)"
-	else:
-		status_label.text = "TOTAL HORIZON — Kuro Engine Phase 0 Active\n[Space] Pause  |  [1-5] Speed  |  [F1] Debug Console"
+	hud_root.toggle_console_requested.connect(_toggle_console)
+
+func _toggle_console() -> void:
+	debug_console.toggle_console()
+	if strategic_camera != null and strategic_camera.has_method("set_console_open"):
+		strategic_camera.call("set_console_open", debug_console.visible)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_F1:
-		debug_console.toggle_console()
+		_toggle_console()
 		get_viewport().set_input_as_handled()
 		return
 	if debug_console.visible:
@@ -26,31 +26,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_SPACE:
 			UiStore.toggle_pause()
 			get_viewport().set_input_as_handled()
-		KEY_0:
-			UiStore.set_paused(true)
+		KEY_ESCAPE:
+			UiStore.select_location(-1)
 			get_viewport().set_input_as_handled()
 		KEY_1:
-			UiStore.set_speed(1)
+			UiStore.set_map_mode(0)
 			get_viewport().set_input_as_handled()
 		KEY_2:
-			UiStore.set_speed(2)
+			UiStore.set_map_mode(1)
 			get_viewport().set_input_as_handled()
 		KEY_3:
-			UiStore.set_speed(3)
+			UiStore.set_map_mode(2)
 			get_viewport().set_input_as_handled()
-		KEY_4:
-			UiStore.set_speed(4)
+		KEY_EQUAL, KEY_KP_ADD:
+			UiStore.adjust_speed(1)
 			get_viewport().set_input_as_handled()
-		KEY_5:
-			UiStore.set_speed(5)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			UiStore.adjust_speed(-1)
 			get_viewport().set_input_as_handled()
-
-func _on_top_bar_updated(data: Dictionary) -> void:
-	if data.is_empty():
-		return
-	var state_str := "PAUSED" if bool(data.get("paused", true)) else "SPEED %d" % int(data.get("speed", 0))
-	status_label.text = "TOTAL HORIZON · DEVAND · KURO ENGINE\n%s  |  %s  |  Ticks: %d\n[Space] Pause  |  [1-5] Speed  |  [F1] Debug Console" % [
-		str(data.get("date", "1900-01-01")),
-		state_str,
-		int(data.get("tick_count", 0)),
-	]

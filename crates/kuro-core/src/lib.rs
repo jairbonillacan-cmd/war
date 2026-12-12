@@ -11,12 +11,14 @@
 pub mod economy;
 mod invariants;
 pub mod logistics;
+pub mod lut;
 pub mod modifiers;
 pub mod session;
 pub mod tables;
 
 pub use economy::{step_economy, EconomyView};
 pub use logistics::{step_logistics, LogisticsView};
+pub use lut::{build_color_lut_rgba8, build_map_labels, build_selected_location_view};
 pub use modifiers::{flush_dirty_modifiers, ModifierCacheView};
 pub use session::{ConsoleLog, SimSessionState};
 pub use tables::{
@@ -63,6 +65,66 @@ impl WorldState {
     /// and recovering states so `rayon` Gather-Compute-Scatter runs across multiple threads.
     pub fn new_world_benchmark(map: &MapStaticData) -> Self {
         Self::new_from_map(map, 32, true)
+    }
+
+    /// Initializes the *Fragmented Mexico* 8-Bloc scenario from `MapStaticData` and `DataCatalog` (`T-12`).
+    pub fn new_from_scenario(map: &MapStaticData, catalog: &DataCatalog) -> Self {
+        let Some(scenario) = catalog.scenarios.first() else {
+            return Self::new_phase0_demo(map);
+        };
+        let n_count = scenario.factions.len().max(1) as u16;
+        let mut world = Self::new_from_map(map, n_count, false);
+        world.date = SimDate::new(scenario.start_day_index);
+
+        for f in &scenario.factions {
+            let n = f.nation_id.0 as usize;
+            if n < world.nations.len() {
+                world.nations.money[n] = f.starting_money;
+                world.nations.material[n] = f.starting_material;
+                world.nations.manpower[n] = f.starting_manpower;
+                world.nations.stability_bp[n] = f.stability_bp.min(MAX_BP);
+            }
+            for st_key in &f.state_keys {
+                if let Some(sid) = map.find_state_by_key(st_key) {
+                    let s = sid.0 as usize;
+                    if s < world.states.len() {
+                        world.states.owner[s] = f.nation_id;
+                    }
+                }
+            }
+        }
+
+        // Propagate scenario state ownership and realistic baseline supply to all locations.
+        for i in 0..world.locations.len() {
+            let s_idx = world.locations.state_id[i].0 as usize;
+            let owner = world.states.owner[s_idx];
+            world.locations.owner[i] = owner;
+            world.locations.controller[i] = owner;
+
+            let loc_id = LocationId(i as u32);
+            if map.graph.is_node_impassable(loc_id) {
+                world.locations.supply_bp[i] = 0;
+            } else {
+                let is_cap = map.loc_is_capital.get(i).copied().unwrap_or(false);
+                let terrain = map.loc_terrain.get(i).copied().map_or(0, |t| t.0);
+                let base_supply: u16 = if is_cap {
+                    9_800
+                } else {
+                    match terrain {
+                        4 => 9_400, // Urban hub
+                        0 => 8_600, // Plains
+                        1 => 8_000, // Hills
+                        2 => 7_600, // Forest
+                        3 => 6_800, // Jungle
+                        5 => 6_200, // Mountain
+                        _ => 7_500,
+                    }
+                };
+                world.locations.supply_bp[i] = base_supply;
+            }
+        }
+        world.mark_all_modifiers_dirty();
+        world
     }
 
     /// Initializes deterministic SoA tables from immutable `MapStaticData`.
@@ -267,35 +329,31 @@ impl WorldState {
         }
     }
 
-    /// Builds the 3-row RGBA8 `Color LUT` (`N x 3`) following Imperator/Intel indirection (ADR-004).
-    /// Row 0: Primary color | Row 1: Secondary occupation color | Row 2: Border/highlight mask.
+    /// Convenience LUT wrapper for headless benchmarks (`kuro-headless --bench-module lut`).
     pub fn build_color_lut_rgba8(&self, map_mode: MapMode) -> Vec<u8> {
         let n = self.locations.len();
         let mut lut = vec![0u8; n * 3 * 4];
+        let fallback_catalog = DataCatalog::default();
         for i in 0..n {
             let primary_rgb = match map_mode {
-                MapMode::Political => nation_demo_color(self.locations.owner[i]),
-                MapMode::Terrain => terrain_demo_color(i),
-                MapMode::Supply => supply_demo_color(self.locations.supply_bp[i]),
+                MapMode::Political => {
+                    lut::faction_color_rgb(&fallback_catalog, self.locations.owner[i])
+                }
+                MapMode::Terrain => [150, 165, 110],
+                MapMode::Supply => [72, 168, 96],
             };
-            let ctrl_rgb = nation_demo_color(self.locations.controller[i]);
-
+            let ctrl_rgb = lut::faction_color_rgb(&fallback_catalog, self.locations.controller[i]);
             let p0 = i * 4;
             lut[p0] = primary_rgb[0];
             lut[p0 + 1] = primary_rgb[1];
             lut[p0 + 2] = primary_rgb[2];
             lut[p0 + 3] = 255;
-
             let p1 = (n + i) * 4;
             lut[p1] = ctrl_rgb[0];
             lut[p1 + 1] = ctrl_rgb[1];
             lut[p1 + 2] = ctrl_rgb[2];
             lut[p1 + 3] = 255;
-
             let p2 = (2 * n + i) * 4;
-            lut[p2] = 0;
-            lut[p2 + 1] = 0;
-            lut[p2 + 2] = 0;
             lut[p2 + 3] = 255;
         }
         lut
@@ -359,40 +417,6 @@ pub struct SimCommandOutcome {
     pub log_message: Option<String>,
     pub lut_dirty: bool,
     pub labels_dirty: bool,
-}
-
-const fn nation_demo_color(nation: NationId) -> [u8; 3] {
-    match nation.0 % 8 {
-        0 => [186, 74, 62],  // Northeast
-        1 => [46, 125, 92],  // Central Highlands
-        2 => [56, 114, 170], // Gulf and South
-        3 => [198, 146, 58], // North
-        4 => [138, 86, 168], // West
-        5 => [72, 158, 152], // Bajio
-        6 => [182, 108, 66], // Northwest
-        _ => [94, 154, 78],  // Yucatan Peninsula
-    }
-}
-
-const fn terrain_demo_color(loc_idx: usize) -> [u8; 3] {
-    match loc_idx % 6 {
-        0 => [174, 194, 118], // Plains
-        1 => [166, 148, 108], // Hills
-        2 => [82, 134, 86],   // Forest
-        3 => [52, 116, 72],   // Jungle
-        4 => [142, 142, 150], // Urban
-        _ => [132, 122, 114], // Mountain
-    }
-}
-
-const fn supply_demo_color(supply_bp: u16) -> [u8; 3] {
-    if supply_bp >= 8_000 {
-        [64, 168, 96]
-    } else if supply_bp >= 5_000 {
-        [204, 166, 62]
-    } else {
-        [192, 68, 58]
-    }
 }
 
 /// Validates and applies a deterministic gameplay `SimCommand` from a human player, AI actor, or debug tool.

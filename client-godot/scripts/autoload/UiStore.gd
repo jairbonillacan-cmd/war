@@ -4,13 +4,28 @@ extends Node
 ## Zero simulation logic lives here: dispatches commands and emits signals only on snapshot changes.
 
 signal top_bar_updated(data: Dictionary)
+signal lut_updated(lut_bytes: PackedByteArray, location_count: int, lut_version: int)
+signal labels_updated(labels: Array, labels_version: int)
+signal selected_location_updated(info: Dictionary)
 signal console_updated(lines: PackedStringArray)
+signal language_changed(lang: String)
 signal debug_ids_toggled(enabled: bool)
 
 var bridge: Node = null
 var last_snapshot_version: int = -1
+var last_lut_version: int = -1
+var last_labels_version: int = -1
+var last_selected_location: int = -2
+
 var top_bar_cache: Dictionary = {}
+var selected_location_cache: Dictionary = {}
+var map_labels_cache: Array = []
+var map_lut_cache: PackedByteArray = PackedByteArray()
 var console_lines_cache: PackedStringArray = PackedStringArray()
+var map_info_cache: Dictionary = {}
+
+var current_lang: String = "en"
+var l10n_dict: Dictionary = {}
 var debug_ids_enabled: bool = false
 
 func _ready() -> void:
@@ -18,6 +33,8 @@ func _ready() -> void:
 		bridge = ClassDB.instantiate("KuroBridge")
 		bridge.name = "KuroBridge"
 		add_child(bridge)
+		map_info_cache = bridge.call("get_map_info_dict")
+		_reload_localization(current_lang)
 		_poll_now(true)
 	else:
 		push_error("KuroBridge GDExtension not found. Run tools/dev-build.ps1 first.")
@@ -36,6 +53,55 @@ func _poll_now(force: bool) -> void:
 		top_bar_updated.emit(top_bar_cache)
 		console_updated.emit(console_lines_cache)
 
+		var lut_ver: int = int(top_bar_cache.get("lut_version", 0))
+		if force or lut_ver != last_lut_version:
+			last_lut_version = lut_ver
+			map_lut_cache = bridge.call("get_map_lut_bytes")
+			var loc_count: int = int(top_bar_cache.get("location_count", 84))
+			lut_updated.emit(map_lut_cache, loc_count, lut_ver)
+
+		var labels_ver: int = int(top_bar_cache.get("labels_version", 0))
+		if force or labels_ver != last_labels_version:
+			last_labels_version = labels_ver
+			map_labels_cache = bridge.call("get_map_labels_array")
+			labels_updated.emit(map_labels_cache, labels_ver)
+
+		var sel_id: int = int(top_bar_cache.get("selected_location", -1))
+		if force or sel_id != last_selected_location or sel_id >= 0:
+			last_selected_location = sel_id
+			selected_location_cache = bridge.call("get_selected_location_dict")
+			selected_location_updated.emit(selected_location_cache)
+
+func tr_key(key: String) -> String:
+	if l10n_dict.has(key):
+		return str(l10n_dict[key])
+	return key
+
+func toggle_language() -> void:
+	var next_lang := "es" if current_lang == "en" else "en"
+	set_language(next_lang)
+
+func set_language(lang: String) -> void:
+	var normalized := "es" if lang.to_lower() == "es" else "en"
+	if normalized == current_lang and not l10n_dict.is_empty():
+		return
+	current_lang = normalized
+	_reload_localization(current_lang)
+	language_changed.emit(current_lang)
+	if not top_bar_cache.is_empty():
+		top_bar_updated.emit(top_bar_cache)
+	selected_location_updated.emit(selected_location_cache)
+	if not map_labels_cache.is_empty():
+		labels_updated.emit(map_labels_cache, last_labels_version)
+
+func _reload_localization(lang: String) -> void:
+	if bridge == null:
+		return
+	l10n_dict = bridge.call("get_localization_dict", lang)
+
+func get_map_info() -> Dictionary:
+	return map_info_cache
+
 func toggle_pause() -> void:
 	if bridge != null:
 		bridge.call("toggle_pause")
@@ -46,11 +112,26 @@ func set_paused(paused: bool) -> void:
 
 func set_speed(speed: int) -> void:
 	if bridge != null:
-		bridge.call("set_speed", speed)
+		bridge.call("set_speed", clampi(speed, 0, 5))
+
+func adjust_speed(delta: int) -> void:
+	var cur: int = int(top_bar_cache.get("speed", 1))
+	if bool(top_bar_cache.get("paused", true)) and delta > 0:
+		set_speed(maxi(1, cur))
+		return
+	set_speed(clampi(cur + delta, 1, 5))
 
 func set_map_mode(mode: int) -> void:
 	if bridge != null:
-		bridge.call("set_map_mode", mode)
+		bridge.call("set_map_mode", clampi(mode, 0, 2))
+
+func set_hover_location(loc_id: int) -> void:
+	if bridge != null:
+		bridge.call("set_hover_location", loc_id)
+
+func select_location(loc_id: int) -> void:
+	if bridge != null:
+		bridge.call("select_location", loc_id)
 
 func pick_location_at_uv(u: float, v: float) -> int:
 	if bridge == null:

@@ -53,6 +53,7 @@ Godot_v4.7.2-stable_win64.exe --path client-godot
 
 ## Current Progress
 
-- **Phase 0 (`T-01`..`T-04`):** Complete and verified (`kuro-types` ABI, decoupled `kuro-runtime`, thin 152-LOC `kuro-godot` adapter, read-only `kuro-ai`, Split Borrow Views, DAG/HashMap gates, Godot 4.7 HUD + `F1` console).
+- **Phase 0 (`T-01`..`T-04`):** Complete and verified (`kuro-types` ABI, decoupled `kuro-runtime`, thin `kuro-godot` adapter, read-only `kuro-ai`, Split Borrow Views, DAG/HashMap gates, Godot 4.7 HUD + `F1` console).
 - **Phase 1 (`T-05`..`T-08`):** Complete and verified (full `Fx64` + `DeterministicRng`, `MapGraphCsr` + ALT A\* `< 0.04 ms` on 15k nodes, Hot/Warm SoA tables + lazy dirty modifiers + sleep states + `rayon` Gather-Compute-Scatter, validated `.ron` loaders, and multi-core `RAYON_NUM_THREADS=1==2==4==8` determinism gate).
-- **Next Up — Phase 2 (`T-09`..`T-12`):** Mexico GIS compiler (`tools/map-compiler`, Constrained Voronoi + Lloyd), hybrid 3D ↔ 2D Godot 4 map shader, strategic camera + 3 map modes, and *Fragmented Mexico* 8-bloc scenario.
+- **Phase 2 (`T-09`..`T-12`) — Visual Milestone #1:** Complete and verified (real 32-state / 84-location Mexico GIS compiler with 4 Sierra Madre impassables, hybrid 3D ↔ 2D `map_surface.gdshader` + 2-texture LUT + 3-channel SDF, `strategic_camera.gd` + 2-step 3D peak raymarch picking, 3 map modes, cached 8-bloc `Label3D` map labels, `location_inspector.tscn`, and `EN / ES` localization toggle with 162 parity-checked keys).
+- **Next Up — Phase 3 (`T-13`..`T-17`):** Land warfare (`CorpsTable`, combat engine + hover Combat Forecast, encirclements, EU5 State Capital auto-capture), supply corridors, 3-axis Weapon Designer, and Military Production Lines.

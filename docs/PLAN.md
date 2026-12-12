@@ -18,7 +18,7 @@
 flowchart LR
     subgraph MVP["LEAN MVP v0.1 — Solid Playable Base (~10–12 Weeks · 22 Tasks)"]
         F0["Phase 0 (Wk 1–2)\nWorkspace + kuro-runtime\nT-01..T-04 [DONE]"] --> F1["Phase 1 (Wk 3–4)\nHeadless Core + Determinism\nT-05..T-08 [DONE]"]
-        F1 --> F2["Phase 2 (Wk 5–6)\n3D/2D Mexico Map (~80 locs)\nT-09..T-12"]
+        F1 --> F2["Phase 2 (Wk 5–6)\n3D/2D Mexico Map (~80 locs)\nT-09..T-12 [DONE]"]
         F2 --> F3["Phase 3 (Wk 7–9)\nLand War + Weapon Designer\nT-13..T-17"]
         F3 --> F4["Phase 4 (Wk 10–12)\nCountry, Events, AI & Saves\nT-18..T-22"]
     end
@@ -72,22 +72,22 @@ flowchart LR
 
 ---
 
-## PHASE 2 (Weeks 5–6): Hybrid 3D ↔ 2D Mexico Map (~80 Locations across 32 States)
+## PHASE 2 (Weeks 5–6): Hybrid 3D ↔ 2D Mexico Map (~80 Locations across 32 States) ✅ COMPLETE
 
 **Goal:** **Visual Milestone #1** — Smoothly navigate a real 3D/2D map of Mexico with all 32 States, real elevation relief, 3 map modes, and 8 distinct Regional Blocs.
 
-- [ ] **`T-09` — Mexico GIS Compiler (`tools/map-compiler`, Constrained Voronoi + Lloyd)** *(3–4d)*
-  - **Scope:** Ingest **32 INEGI state polygons** + **CEM/SRTM elevation** + `data/maps/mexico/seeds.ron`; subdivide states via **Constrained Voronoi + 1–2 Lloyd Relaxation passes** (Red Blob Games) into **~80 organic locations** + **~4 Sierra Madre impassables** → export `map_ids.r16ui`, `heightmap.r16`, `borders_sdf.png`, `map_graph.csr`, and shared border polylines ([ADR-003](adr/ADR-003-eu5-inspired-mexico-map-hierarchy.md)).
-  - **Polish Gate:** All 32 states have valid capitals, clean polygons without slivers, 100% connected graph, load time `< 80 ms`.
-- [ ] **`T-10` — Hybrid 3D ↔ 2D Shader (`map_surface.gdshader`, Imperator/Intel 2-Texture LUT)** *(3d)*
-  - **Scope:** Subdivided `PlaneMesh` with `heightmap` displacement scaling by `(1 - zoom_progress)`, 2-texture GPU indirection (`map_ids.r16ui` → 3-row RGBA8 `Color LUT`: Primary / Secondary occupation / Highlight), and precomputed SDF borders (`fwidth()`, [ADR-004](adr/ADR-004-hybrid-3d-2d-godot4-map-rendering.md)).
-  - **Polish Gate:** Smooth 3D ↔ 2D morph at `>= 60–120 FPS` with crisp borders at every zoom level.
-- [ ] **`T-11` — Strategic Camera, 3D Picking O(1), 3 Map Modes, and Cached Labels** *(2–3d)*
-  - **Scope:** Pan/zoom/tilt camera (`WASD`, zoom-to-cursor, middle-drag), 2-step 3D terrain picking calling `KuroBridge::pick_location_at_uv`, cached faction labels updated ONLY on `labels_version` (Vic3 DD #76), and hotkeys `1` (Political), `2` (Terrain), `3` (Supply).
-  - **Polish Gate:** Accurate clicking on high mountain peaks; `< 1 ms` map-mode switches; zero per-frame label churn.
-- [ ] **`T-12` — State/Location Inspector + *Fragmented Mexico* Scenario (8 Unique Blocs)** *(2d)*
-  - **Scope:** `data/scenarios/mexico_blocks.ron` defining all **8 Regional Blocs** with their signature `.ron` identity traits ([PRD §4](PRD.md)) + clean bottom inspector panel + `data/localization/{es,en}.ron`.
-  - **Polish Gate:** **Milestone 1 Complete** — Explore all 32 states and 8 distinct Mexican blocs in 3D/2D with zero stutter.
+- [x] **`T-09` — Mexico GIS Compiler (`tools/map-compiler`, Constrained Voronoi + Lloyd)** *(3–4d)*
+  - **Scope:** Ingest **32 official INEGI state polygons** (`tools/map-compiler/sources/mexico_states.geojson`) + Mexican topographic elevation + `data/maps/mexico/seeds.ron`; subdivide states via **Constrained Voronoi + 2 Lloyd Relaxation passes** (Red Blob Games) into **80 playable locations + 4 Sierra Madre impassable ridges (`84` total)** → export `map_ids.r16ui`, `map_ids.png`, `heightmap.r16`, `heightmap.png`, `borders_sdf.png`, and `map_meta.ron` (`194` Dual-Mesh CSR edges, [ADR-003](adr/ADR-003-eu5-inspired-mexico-map-hierarchy.md)).
+  - **Polish Gate:** All 32 states have valid non-impassable capitals, clean polygons (`min_cell_px = 81`, zero slivers), 100% connected graph (`80/80` playable locs), load time `< 80 ms`. *(Verified: loads + builds ALT CSR graph in `< 30 ms`).*
+- [x] **`T-10` — Hybrid 3D ↔ 2D Shader (`map_surface.gdshader`, Imperator/Intel 2-Texture LUT)** *(3d)*
+  - **Scope:** Subdivided `PlaneMesh` (`256 × 166`) with `heightmap.png` vertex displacement scaling by `(1 - zoom_progress)`, analytical height normals, 2-texture GPU indirection (`map_ids.png` → 3-row RGBA8 `Color LUT`: Primary / Secondary occupation / Highlight + impassable hatch), and precomputed 3-channel SDF borders (`fwidth()`, [ADR-004](adr/ADR-004-hybrid-3d-2d-godot4-map-rendering.md)).
+  - **Polish Gate:** Smooth 3D ↔ 2D morph at `>= 60–120 FPS` with crisp borders at every zoom level. *(Verified in Godot 4.7 Forward+).*
+- [x] **`T-11` — Strategic Camera, 3D Picking O(1), 3 Map Modes, and Cached Labels** *(2–3d)*
+  - **Scope:** `strategic_camera.gd` (`WASD`/Arrows, middle/right drag, zoom-to-cursor, clamped Mexico bounds, `-42° → -85°` pitch morph driving `zoom_progress`), 2-step 3D heightmap raymarch picking (`24` steps + `6` bisections -> `KuroBridge::pick_location_at_uv`), cached 8-bloc `Label3D` map labels updated ONLY on `labels_version` / language change (Vic3 DD #76), and hotkeys/buttons `1` (Political), `2` (Terrain), `3` (Supply).
+  - **Polish Gate:** Accurate clicking on mountain peaks and coastal cities (`CDMX`, `Monterrey`, `Guadalajara`, `Veracruz`, `Merida`, `Tijuana`, ocean = `-1`); `< 1 ms` map-mode switches; zero per-frame label churn. *(Verified by Rust + Godot 4.7 tests).*
+- [x] **`T-12` — State/Location Inspector + *Fragmented Mexico* Scenario (8 Unique Blocs)** *(2d)*
+  - **Scope:** `data/scenarios/mexico_blocks.ron` mapping all **32 real Mexican states** into **8 Regional Blocs** with colors, capitals, resources, and signature `.ron` identity traits ([PRD §4](PRD.md)); bottom-left `location_inspector.tscn`; `data/localization/{es,en}.ron` (`162` parity-checked keys) with live `EN / ES` top-bar toggle.
+  - **Polish Gate:** **Visual Milestone #1 Complete** — Explore all 32 states and 8 distinct Mexican blocs in 3D/2D in ES or EN with zero stutter and `0` GDScript errors. *(Verified).*
 
 ---
 

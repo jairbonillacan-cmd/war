@@ -1,0 +1,173 @@
+(
+    lon_min: -118.5,
+    lon_max: -86.5,
+    lat_min: 14.0,
+    lat_max: 33.0,
+    width: 1024,
+    height: 664,
+    // All 32 official INEGI Mexican States grouped into the 8 PRD v3.2 Regional Blocs (macro_region_id 0..7)
+    states: [
+        // Bloc 0: Northeast (Monterrey)
+        (inegi_code: 19, key: "state_nuevo_leon", macro_region_id: 0, en: "Nuevo Leon", es: "Nuevo León"),
+        (inegi_code: 28, key: "state_tamaulipas", macro_region_id: 0, en: "Tamaulipas", es: "Tamaulipas"),
+        // Bloc 1: Central Highlands (CDMX)
+        (inegi_code: 9, key: "state_cdmx", macro_region_id: 1, en: "Mexico City", es: "Ciudad de México"),
+        (inegi_code: 15, key: "state_edomex", macro_region_id: 1, en: "State of Mexico", es: "Estado de México"),
+        (inegi_code: 21, key: "state_puebla", macro_region_id: 1, en: "Puebla", es: "Puebla"),
+        (inegi_code: 13, key: "state_hidalgo", macro_region_id: 1, en: "Hidalgo", es: "Hidalgo"),
+        (inegi_code: 17, key: "state_morelos", macro_region_id: 1, en: "Morelos", es: "Morelos"),
+        (inegi_code: 29, key: "state_tlaxcala", macro_region_id: 1, en: "Tlaxcala", es: "Tlaxcala"),
+        // Bloc 2: Gulf & South (Veracruz)
+        (inegi_code: 30, key: "state_veracruz", macro_region_id: 2, en: "Veracruz", es: "Veracruz"),
+        (inegi_code: 27, key: "state_tabasco", macro_region_id: 2, en: "Tabasco", es: "Tabasco"),
+        (inegi_code: 20, key: "state_oaxaca", macro_region_id: 2, en: "Oaxaca", es: "Oaxaca"),
+        (inegi_code: 12, key: "state_guerrero", macro_region_id: 2, en: "Guerrero", es: "Guerrero"),
+        (inegi_code: 7, key: "state_chiapas", macro_region_id: 2, en: "Chiapas", es: "Chiapas"),
+        // Bloc 3: North (Chihuahua)
+        (inegi_code: 8, key: "state_chihuahua", macro_region_id: 3, en: "Chihuahua", es: "Chihuahua"),
+        (inegi_code: 5, key: "state_coahuila", macro_region_id: 3, en: "Coahuila", es: "Coahuila"),
+        (inegi_code: 10, key: "state_durango", macro_region_id: 3, en: "Durango", es: "Durango"),
+        (inegi_code: 32, key: "state_zacatecas", macro_region_id: 3, en: "Zacatecas", es: "Zacatecas"),
+        // Bloc 4: West (Guadalajara)
+        (inegi_code: 14, key: "state_jalisco", macro_region_id: 4, en: "Jalisco", es: "Jalisco"),
+        (inegi_code: 18, key: "state_nayarit", macro_region_id: 4, en: "Nayarit", es: "Nayarit"),
+        (inegi_code: 6, key: "state_colima", macro_region_id: 4, en: "Colima", es: "Colima"),
+        (inegi_code: 16, key: "state_michoacan", macro_region_id: 4, en: "Michoacan", es: "Michoacán"),
+        // Bloc 5: Bajio (Queretaro / Leon)
+        (inegi_code: 11, key: "state_guanajuato", macro_region_id: 5, en: "Guanajuato", es: "Guanajuato"),
+        (inegi_code: 22, key: "state_queretaro", macro_region_id: 5, en: "Queretaro", es: "Querétaro"),
+        (inegi_code: 1, key: "state_aguascalientes", macro_region_id: 5, en: "Aguascalientes", es: "Aguascalientes"),
+        (inegi_code: 24, key: "state_slp", macro_region_id: 5, en: "San Luis Potosi", es: "San Luis Potosí"),
+        // Bloc 6: Northwest (Hermosillo / Tijuana)
+        (inegi_code: 2, key: "state_bc", macro_region_id: 6, en: "Baja California", es: "Baja California"),
+        (inegi_code: 3, key: "state_bcs", macro_region_id: 6, en: "Baja California Sur", es: "Baja California Sur"),
+        (inegi_code: 26, key: "state_sonora", macro_region_id: 6, en: "Sonora", es: "Sonora"),
+        (inegi_code: 25, key: "state_sinaloa", macro_region_id: 6, en: "Sinaloa", es: "Sinaloa"),
+        // Bloc 7: Yucatan Peninsula (Merida)
+        (inegi_code: 4, key: "state_campeche", macro_region_id: 7, en: "Campeche", es: "Campeche"),
+        (inegi_code: 31, key: "state_yucatan", macro_region_id: 7, en: "Yucatan", es: "Yucatán"),
+        (inegi_code: 23, key: "state_qroo", macro_region_id: 7, en: "Quintana Roo", es: "Quintana Roo"),
+    ],
+    // 80 organic tactical land locations seeded at real Mexican cities (terrain: 0=Plains,1=Hills,2=Forest,3=Jungle,4=Urban,5=Mountain)
+    locations: [
+        // Nuevo Leon (state 0)
+        (key: "loc_monterrey", state_key: "state_nuevo_leon", lon: -100.31, lat: 25.68, terrain: 4, capital: true, en: "Monterrey", es: "Monterrey"),
+        (key: "loc_linares", state_key: "state_nuevo_leon", lon: -99.57, lat: 24.55, terrain: 1, capital: false, en: "Linares", es: "Linares"),
+        (key: "loc_sabinas_hidalgo", state_key: "state_nuevo_leon", lon: -100.18, lat: 26.85, terrain: 0, capital: false, en: "Sabinas Hidalgo", es: "Sabinas Hidalgo"),
+        // Tamaulipas (state 1)
+        (key: "loc_cd_victoria", state_key: "state_tamaulipas", lon: -99.14, lat: 23.74, terrain: 1, capital: true, en: "Ciudad Victoria", es: "Ciudad Victoria"),
+        (key: "loc_reynosa", state_key: "state_tamaulipas", lon: -98.29, lat: 26.08, terrain: 0, capital: false, en: "Reynosa-Matamoros", es: "Reynosa-Matamoros"),
+        (key: "loc_tampico", state_key: "state_tamaulipas", lon: -97.86, lat: 22.30, terrain: 4, capital: false, en: "Tampico", es: "Tampico"),
+        // CDMX (state 2)
+        (key: "loc_cdmx", state_key: "state_cdmx", lon: -99.13, lat: 19.43, terrain: 4, capital: true, en: "Mexico City", es: "Ciudad de México"),
+        // Edomex (state 3)
+        (key: "loc_toluca", state_key: "state_edomex", lon: -99.65, lat: 19.29, terrain: 1, capital: true, en: "Toluca", es: "Toluca"),
+        (key: "loc_texcoco", state_key: "state_edomex", lon: -98.88, lat: 19.65, terrain: 4, capital: false, en: "Texcoco-Ecatepec", es: "Texcoco-Ecatepec"),
+        // Puebla (state 4)
+        (key: "loc_puebla", state_key: "state_puebla", lon: -98.20, lat: 19.04, terrain: 4, capital: true, en: "Puebla", es: "Puebla"),
+        (key: "loc_tehuacan", state_key: "state_puebla", lon: -97.39, lat: 18.46, terrain: 1, capital: false, en: "Tehuacan", es: "Tehuacán"),
+        (key: "loc_huauchinango", state_key: "state_puebla", lon: -97.95, lat: 20.18, terrain: 5, capital: false, en: "Sierra Norte", es: "Sierra Norte"),
+        // Hidalgo (state 5)
+        (key: "loc_pachuca", state_key: "state_hidalgo", lon: -98.76, lat: 20.10, terrain: 1, capital: true, en: "Pachuca", es: "Pachuca"),
+        (key: "loc_tula", state_key: "state_hidalgo", lon: -99.34, lat: 20.38, terrain: 1, capital: false, en: "Tula-Mezquital", es: "Tula-Mezquital"),
+        // Morelos (state 6)
+        (key: "loc_cuernavaca", state_key: "state_morelos", lon: -99.22, lat: 18.80, terrain: 1, capital: true, en: "Cuernavaca", es: "Cuernavaca"),
+        // Tlaxcala (state 7)
+        (key: "loc_tlaxcala", state_key: "state_tlaxcala", lon: -98.20, lat: 19.38, terrain: 1, capital: true, en: "Tlaxcala", es: "Tlaxcala"),
+        // Veracruz (state 8)
+        (key: "loc_xalapa", state_key: "state_veracruz", lon: -96.91, lat: 19.54, terrain: 2, capital: true, en: "Xalapa", es: "Xalapa"),
+        (key: "loc_veracruz", state_key: "state_veracruz", lon: -96.13, lat: 19.17, terrain: 4, capital: false, en: "Veracruz Port", es: "Puerto de Veracruz"),
+        (key: "loc_tuxpan", state_key: "state_veracruz", lon: -97.50, lat: 21.10, terrain: 0, capital: false, en: "Tuxpan-Poza Rica", es: "Tuxpan-Poza Rica"),
+        (key: "loc_coatzacoalcos", state_key: "state_veracruz", lon: -94.45, lat: 17.95, terrain: 3, capital: false, en: "Coatzacoalcos", es: "Coatzacoalcos"),
+        // Tabasco (state 9)
+        (key: "loc_villahermosa", state_key: "state_tabasco", lon: -92.93, lat: 17.99, terrain: 3, capital: true, en: "Villahermosa", es: "Villahermosa"),
+        (key: "loc_tenosique", state_key: "state_tabasco", lon: -91.60, lat: 17.65, terrain: 3, capital: false, en: "Usumacinta", es: "Usumacinta"),
+        // Oaxaca (state 10)
+        (key: "loc_oaxaca", state_key: "state_oaxaca", lon: -96.72, lat: 17.07, terrain: 5, capital: true, en: "Oaxaca", es: "Oaxaca"),
+        (key: "loc_salina_cruz", state_key: "state_oaxaca", lon: -95.00, lat: 16.40, terrain: 0, capital: false, en: "Isthmus-Salina Cruz", es: "Istmo-Salina Cruz"),
+        (key: "loc_tuxtepec", state_key: "state_oaxaca", lon: -96.25, lat: 18.00, terrain: 3, capital: false, en: "Tuxtepec", es: "Tuxtepec"),
+        (key: "loc_puerto_escondido", state_key: "state_oaxaca", lon: -97.40, lat: 16.30, terrain: 2, capital: false, en: "Oaxaca Coast", es: "Costa de Oaxaca"),
+        // Guerrero (state 11)
+        (key: "loc_chilpancingo", state_key: "state_guerrero", lon: -99.50, lat: 17.55, terrain: 5, capital: true, en: "Chilpancingo", es: "Chilpancingo"),
+        (key: "loc_acapulco", state_key: "state_guerrero", lon: -99.85, lat: 16.95, terrain: 4, capital: false, en: "Acapulco", es: "Acapulco"),
+        (key: "loc_iguala", state_key: "state_guerrero", lon: -100.80, lat: 18.05, terrain: 5, capital: false, en: "Tierra Caliente", es: "Tierra Caliente"),
+        // Chiapas (state 12)
+        (key: "loc_tuxtla", state_key: "state_chiapas", lon: -93.12, lat: 16.75, terrain: 2, capital: true, en: "Tuxtla Gutierrez", es: "Tuxtla Gutiérrez"),
+        (key: "loc_tapachula", state_key: "state_chiapas", lon: -92.30, lat: 15.10, terrain: 3, capital: false, en: "Tapachula-Soconusco", es: "Tapachula-Soconusco"),
+        (key: "loc_palenque", state_key: "state_chiapas", lon: -91.80, lat: 16.95, terrain: 3, capital: false, en: "Lacandon-Palenque", es: "Lacandona-Palenque"),
+        // Chihuahua (state 13)
+        (key: "loc_chihuahua", state_key: "state_chihuahua", lon: -106.08, lat: 28.63, terrain: 0, capital: true, en: "Chihuahua", es: "Chihuahua"),
+        (key: "loc_cd_juarez", state_key: "state_chihuahua", lon: -106.48, lat: 31.30, terrain: 4, capital: false, en: "Ciudad Juarez", es: "Ciudad Juárez"),
+        (key: "loc_parral", state_key: "state_chihuahua", lon: -105.66, lat: 26.93, terrain: 1, capital: false, en: "Parral-Delicias", es: "Parral-Delicias"),
+        (key: "loc_casas_grandes", state_key: "state_chihuahua", lon: -107.95, lat: 30.25, terrain: 1, capital: false, en: "Casas Grandes", es: "Casas Grandes"),
+        // Coahuila (state 14)
+        (key: "loc_saltillo", state_key: "state_coahuila", lon: -101.00, lat: 25.42, terrain: 1, capital: true, en: "Saltillo", es: "Saltillo"),
+        (key: "loc_torreon", state_key: "state_coahuila", lon: -103.10, lat: 26.20, terrain: 0, capital: false, en: "Torreon-Laguna", es: "Torreón-Laguna"),
+        (key: "loc_piedras_negras", state_key: "state_coahuila", lon: -101.30, lat: 28.40, terrain: 0, capital: false, en: "Monclova-Piedras Negras", es: "Monclova-Piedras Negras"),
+        // Durango (state 15)
+        (key: "loc_durango", state_key: "state_durango", lon: -104.65, lat: 24.02, terrain: 1, capital: true, en: "Durango", es: "Durango"),
+        (key: "loc_gomez_palacio", state_key: "state_durango", lon: -103.75, lat: 25.70, terrain: 0, capital: false, en: "Gomez Palacio", es: "Gómez Palacio"),
+        (key: "loc_papasquiaro", state_key: "state_durango", lon: -105.60, lat: 25.40, terrain: 5, capital: false, en: "Durango Highlands", es: "Sierra de Durango"),
+        // Zacatecas (state 16)
+        (key: "loc_zacatecas", state_key: "state_zacatecas", lon: -102.58, lat: 22.77, terrain: 1, capital: true, en: "Zacatecas", es: "Zacatecas"),
+        (key: "loc_fresnillo", state_key: "state_zacatecas", lon: -102.30, lat: 24.10, terrain: 0, capital: false, en: "Fresnillo-Mazapil", es: "Fresnillo-Mazapil"),
+        // Jalisco (state 17)
+        (key: "loc_guadalajara", state_key: "state_jalisco", lon: -103.35, lat: 20.67, terrain: 4, capital: true, en: "Guadalajara", es: "Guadalajara"),
+        (key: "loc_puerto_vallarta", state_key: "state_jalisco", lon: -104.80, lat: 19.95, terrain: 2, capital: false, en: "Puerto Vallarta", es: "Puerto Vallarta"),
+        (key: "loc_lagos_moreno", state_key: "state_jalisco", lon: -102.30, lat: 21.35, terrain: 0, capital: false, en: "Altos de Jalisco", es: "Altos de Jalisco"),
+        // Nayarit (state 18)
+        (key: "loc_tepic", state_key: "state_nayarit", lon: -104.89, lat: 21.51, terrain: 1, capital: true, en: "Tepic", es: "Tepic"),
+        (key: "loc_acaponeta", state_key: "state_nayarit", lon: -105.30, lat: 22.40, terrain: 0, capital: false, en: "North Nayarit", es: "Norte de Nayarit"),
+        // Colima (state 19)
+        (key: "loc_colima", state_key: "state_colima", lon: -103.90, lat: 19.15, terrain: 1, capital: true, en: "Colima-Manzanillo", es: "Colima-Manzanillo"),
+        // Michoacan (state 20)
+        (key: "loc_morelia", state_key: "state_michoacan", lon: -101.19, lat: 19.70, terrain: 2, capital: true, en: "Morelia", es: "Morelia"),
+        (key: "loc_uruapan", state_key: "state_michoacan", lon: -102.25, lat: 19.50, terrain: 2, capital: false, en: "Uruapan-Zamora", es: "Uruapan-Zamora"),
+        (key: "loc_lazaro_cardenas", state_key: "state_michoacan", lon: -102.20, lat: 18.25, terrain: 1, capital: false, en: "Lazaro Cardenas", es: "Lázaro Cárdenas"),
+        // Guanajuato (state 21)
+        (key: "loc_guanajuato", state_key: "state_guanajuato", lon: -100.75, lat: 20.90, terrain: 1, capital: true, en: "Guanajuato-Celaya", es: "Guanajuato-Celaya"),
+        (key: "loc_leon", state_key: "state_guanajuato", lon: -101.68, lat: 21.12, terrain: 4, capital: false, en: "Leon", es: "León"),
+        // Queretaro (state 22)
+        (key: "loc_queretaro", state_key: "state_queretaro", lon: -100.10, lat: 20.75, terrain: 4, capital: true, en: "Queretaro", es: "Querétaro"),
+        // Aguascalientes (state 23)
+        (key: "loc_aguascalientes", state_key: "state_aguascalientes", lon: -102.29, lat: 21.88, terrain: 0, capital: true, en: "Aguascalientes", es: "Aguascalientes"),
+        // San Luis Potosi (state 24)
+        (key: "loc_slp", state_key: "state_slp", lon: -100.98, lat: 22.15, terrain: 1, capital: true, en: "San Luis Potosi", es: "San Luis Potosí"),
+        (key: "loc_cd_valles", state_key: "state_slp", lon: -99.01, lat: 21.98, terrain: 2, capital: false, en: "Huasteca Potosina", es: "Huasteca Potosina"),
+        (key: "loc_matehuala", state_key: "state_slp", lon: -100.80, lat: 23.65, terrain: 0, capital: false, en: "Matehuala", es: "Matehuala"),
+        // Baja California (state 25)
+        (key: "loc_mexicali", state_key: "state_bc", lon: -115.45, lat: 32.30, terrain: 0, capital: true, en: "Mexicali", es: "Mexicali"),
+        (key: "loc_tijuana", state_key: "state_bc", lon: -117.03, lat: 32.51, terrain: 4, capital: false, en: "Tijuana", es: "Tijuana"),
+        (key: "loc_ensenada", state_key: "state_bc", lon: -115.20, lat: 29.80, terrain: 1, capital: false, en: "Ensenada-San Quintin", es: "Ensenada-San Quintín"),
+        // Baja California Sur (state 26)
+        (key: "loc_la_paz", state_key: "state_bcs", lon: -110.31, lat: 24.14, terrain: 0, capital: true, en: "La Paz-Los Cabos", es: "La Paz-Los Cabos"),
+        (key: "loc_santa_rosalia", state_key: "state_bcs", lon: -112.80, lat: 26.80, terrain: 1, capital: false, en: "Loreto-Santa Rosalia", es: "Loreto-Santa Rosalía"),
+        // Sonora (state 27)
+        (key: "loc_hermosillo", state_key: "state_sonora", lon: -110.96, lat: 29.07, terrain: 4, capital: true, en: "Hermosillo", es: "Hermosillo"),
+        (key: "loc_nogales", state_key: "state_sonora", lon: -110.50, lat: 31.10, terrain: 1, capital: false, en: "Nogales-Cananea", es: "Nogales-Cananea"),
+        (key: "loc_cd_obregon", state_key: "state_sonora", lon: -109.75, lat: 27.48, terrain: 0, capital: false, en: "Ciudad Obregon", es: "Ciudad Obregón"),
+        (key: "loc_san_luis_rc", state_key: "state_sonora", lon: -113.40, lat: 31.50, terrain: 0, capital: false, en: "San Luis Rio Colorado", es: "San Luis Río Colorado"),
+        // Sinaloa (state 28)
+        (key: "loc_culiacan", state_key: "state_sinaloa", lon: -107.39, lat: 24.80, terrain: 0, capital: true, en: "Culiacan", es: "Culiacán"),
+        (key: "loc_mazatlan", state_key: "state_sinaloa", lon: -106.20, lat: 23.30, terrain: 4, capital: false, en: "Mazatlan", es: "Mazatlán"),
+        (key: "loc_los_mochis", state_key: "state_sinaloa", lon: -108.70, lat: 26.05, terrain: 0, capital: false, en: "Los Mochis", es: "Los Mochis"),
+        // Campeche (state 29)
+        (key: "loc_campeche", state_key: "state_campeche", lon: -90.35, lat: 19.85, terrain: 2, capital: true, en: "Campeche", es: "Campeche"),
+        (key: "loc_cd_carmen", state_key: "state_campeche", lon: -91.75, lat: 18.55, terrain: 3, capital: false, en: "Ciudad del Carmen", es: "Ciudad del Carmen"),
+        (key: "loc_escarcega", state_key: "state_campeche", lon: -90.00, lat: 18.45, terrain: 3, capital: false, en: "Calakmul-Escarcega", es: "Calakmul-Escárcega"),
+        // Yucatan (state 30)
+        (key: "loc_merida", state_key: "state_yucatan", lon: -89.62, lat: 20.97, terrain: 4, capital: true, en: "Merida", es: "Mérida"),
+        (key: "loc_valladolid", state_key: "state_yucatan", lon: -88.25, lat: 20.65, terrain: 2, capital: false, en: "Valladolid", es: "Valladolid"),
+        // Quintana Roo (state 31)
+        (key: "loc_chetumal", state_key: "state_qroo", lon: -88.50, lat: 18.60, terrain: 3, capital: true, en: "Chetumal", es: "Chetumal"),
+        (key: "loc_cancun", state_key: "state_qroo", lon: -87.05, lat: 21.05, terrain: 4, capital: false, en: "Cancun-Riviera", es: "Cancún-Riviera"),
+        (key: "loc_carrillo_puerto", state_key: "state_qroo", lon: -88.10, lat: 19.65, terrain: 3, capital: false, en: "Carrillo Puerto", es: "Carrillo Puerto"),
+    ],
+    // 4 Sierra Madre impassable ridge locations (IDs 80..83)
+    impassables: [
+        (key: "loc_sierra_occidental_n", state_key: "state_chihuahua", lon: -107.70, lat: 27.60, radius_px: 7, en: "Sierra Madre Occidental (North)", es: "Sierra Madre Occidental (Norte)"),
+        (key: "loc_sierra_occidental_s", state_key: "state_durango", lon: -105.60, lat: 23.95, radius_px: 6, en: "Sierra Madre Occidental (South)", es: "Sierra Madre Occidental (Sur)"),
+        (key: "loc_sierra_oriental", state_key: "state_nuevo_leon", lon: -99.90, lat: 24.10, radius_px: 5, en: "Sierra Madre Oriental", es: "Sierra Madre Oriental"),
+        (key: "loc_sierra_sur", state_key: "state_guerrero", lon: -100.35, lat: 17.55, radius_px: 6, en: "Sierra Madre del Sur", es: "Sierra Madre del Sur"),
+    ],
+)

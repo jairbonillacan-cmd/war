@@ -1,12 +1,14 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
-//! Immutable map static data, CSR spatial graph, and deterministic A* pathfinding for Kuro Engine.
+//! Immutable map static data, CSR spatial graph, binary GIS loader, and A* pathfinding.
 //! Shared lock-free via `Arc<MapStaticData>` between `kuro-runtime` and any presentation adapter.
 
 pub mod graph;
+pub mod loader;
 pub mod pathfind;
 
 pub use graph::{MapGraphCsr, BIT_IMPASSABLE, BIT_RAIL, BIT_RIVER, BIT_STRAIT};
+pub use loader::{find_mexico_map_dir, MapLoadError};
 pub use pathfind::{PathResult, PathfindWorkspace};
 
 use kuro_types::{LocationId, MacroRegionId, StateId, TerrainId};
@@ -23,22 +25,36 @@ pub struct MapStaticData {
     pub location_count: u32,
     pub state_count: u16,
     pub macro_region_count: u8,
-    /// Flat `width * height` location ID buffer (`u16::MAX` = no location).
+    /// Flat `width * height` location ID buffer (`u16::MAX` = no location / ocean).
     pub ids: Vec<u16>,
     /// Parent `StateId` for each location (`len == location_count`).
     pub loc_state: Vec<StateId>,
     /// Static `TerrainId` for each location (`len == location_count`).
     pub loc_terrain: Vec<TerrainId>,
+    /// Localization/identifier keys per location (`len == location_count`).
+    pub loc_keys: Vec<String>,
+    /// Whether each location is its State's capital (`len == location_count`).
+    pub loc_is_capital: Vec<bool>,
+    /// Location centroid U coordinate in basis points (`0..=10_000`).
+    pub loc_centroid_u_bp: Vec<u32>,
+    /// Location centroid V coordinate in basis points (`0..=10_000`).
+    pub loc_centroid_v_bp: Vec<u32>,
     /// Capital `LocationId` for each State (`len == state_count`).
     pub state_capital: Vec<LocationId>,
     /// Parent `MacroRegionId` for each State (`len == state_count`).
     pub state_macro_region: Vec<MacroRegionId>,
+    /// Localization/identifier keys per State (`len == state_count`).
+    pub state_keys: Vec<String>,
+    /// State centroid U coordinate in basis points (`0..=10_000`).
+    pub state_centroid_u_bp: Vec<u32>,
+    /// State centroid V coordinate in basis points (`0..=10_000`).
+    pub state_centroid_v_bp: Vec<u32>,
     /// Contiguous CSR adjacency graph for pathfinding and supply propagation.
     pub graph: MapGraphCsr,
 }
 
 impl MapStaticData {
-    /// Synthetic 10x8 (`80`-location, `32`-state, `8`-macro-region) Mexico MVP placeholder.
+    /// Synthetic 10x8 (`80`-location, `32`-state, `8`-macro-region) Mexico placeholder for headless unit tests.
     pub fn synthetic_mexico_placeholder() -> Self {
         Self::synthetic_grid(10, 8, 32, 8)
     }
@@ -64,29 +80,54 @@ impl MapStaticData {
         let mut ids = Vec::with_capacity(n);
         let mut loc_state = Vec::with_capacity(n);
         let mut loc_terrain = Vec::with_capacity(n);
+        let mut loc_keys = Vec::with_capacity(n);
+        let mut loc_is_capital = Vec::with_capacity(n);
+        let mut loc_centroid_u_bp = Vec::with_capacity(n);
+        let mut loc_centroid_v_bp = Vec::with_capacity(n);
         let mut state_capital = vec![LocationId(0); sc];
         let mut state_has_capital = vec![false; sc];
+        let mut state_centroid_u_bp = vec![5_000u32; sc];
+        let mut state_centroid_v_bp = vec![5_000u32; sc];
+
+        let w_denom = width.max(1);
+        let h_denom = height.max(1);
 
         for idx in 0..n {
             ids.push(idx as u16);
             let s_id = ((idx * sc) / n.max(1)).min(sc - 1);
             loc_state.push(StateId(s_id as u16));
+            loc_keys.push(format!("loc_synth_{idx}"));
+
+            let x = (idx as u32) % w_denom;
+            let y = (idx as u32) / w_denom;
+            let u_bp = ((u64::from(x) * 10_000) / u64::from(w_denom)) as u32;
+            let v_bp = ((u64::from(y) * 10_000) / u64::from(h_denom)) as u32;
+            loc_centroid_u_bp.push(u_bp);
+            loc_centroid_v_bp.push(v_bp);
 
             if graph.is_node_impassable(LocationId(idx as u32)) {
-                loc_terrain.push(TerrainId(6)); // Impassable Ridge
+                loc_terrain.push(TerrainId(6));
+                loc_is_capital.push(false);
             } else {
                 loc_terrain.push(TerrainId((idx % 6) as u8));
                 if !state_has_capital[s_id] {
                     state_capital[s_id] = LocationId(idx as u32);
                     state_has_capital[s_id] = true;
+                    loc_is_capital.push(true);
+                    state_centroid_u_bp[s_id] = u_bp;
+                    state_centroid_v_bp[s_id] = v_bp;
+                } else {
+                    loc_is_capital.push(false);
                 }
             }
         }
 
         let mut state_macro_region = Vec::with_capacity(sc);
+        let mut state_keys = Vec::with_capacity(sc);
         for s in 0..sc {
             let m = ((s * mc) / sc).min(mc - 1);
             state_macro_region.push(MacroRegionId(m as u8));
+            state_keys.push(format!("state_synth_{s}"));
         }
 
         Self {
@@ -98,8 +139,15 @@ impl MapStaticData {
             ids,
             loc_state,
             loc_terrain,
+            loc_keys,
+            loc_is_capital,
+            loc_centroid_u_bp,
+            loc_centroid_v_bp,
             state_capital,
             state_macro_region,
+            state_keys,
+            state_centroid_u_bp,
+            state_centroid_v_bp,
             graph,
         }
     }
@@ -123,11 +171,22 @@ impl MapStaticData {
             Some(LocationId(u32::from(raw_id)))
         }
     }
+
+    /// Looks up a `StateId` by its declarative `.ron` key (`O(states)` on 32 states).
+    pub fn find_state_by_key(&self, key: &str) -> Option<StateId> {
+        self.state_keys
+            .iter()
+            .position(|k| k == key)
+            .map(|idx| StateId(idx as u16))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::VecDeque;
+    use std::path::PathBuf;
+    use std::time::Instant;
 
     #[test]
     fn pick_location_bp_is_o1_and_bounds_safe() {
@@ -138,6 +197,80 @@ mod tests {
         for (s, &cap) in map.state_capital.iter().enumerate() {
             assert_eq!(map.loc_state[cap.0 as usize], StateId(s as u16));
             assert!(!map.graph.is_node_impassable(cap));
+        }
+    }
+
+    #[test]
+    fn compiled_mexico_map_loads_fast_connects_all_32_states_and_picks_real_cities() {
+        let map_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("data")
+            .join("maps")
+            .join("mexico");
+
+        let t0 = Instant::now();
+        let res = MapStaticData::load_compiled_dir(&map_dir);
+        let load_ms = t0.elapsed().as_millis();
+        assert!(res.is_ok(), "Failed to load compiled Mexico map: {res:?}");
+        assert!(
+            load_ms < 80,
+            "T-09 Polish Gate exceeded: map loaded in {load_ms} ms (limit < 80 ms)"
+        );
+
+        if let Ok(map) = res {
+            assert_eq!(map.state_count, 32);
+            assert_eq!(map.location_count, 84);
+            assert_eq!(map.macro_region_count, 8);
+
+            // All 32 states have valid non-impassable capitals belonging to their state.
+            for (s, &cap) in map.state_capital.iter().enumerate() {
+                assert_eq!(map.loc_state[cap.0 as usize], StateId(s as u16));
+                assert!(!map.graph.is_node_impassable(cap));
+            }
+
+            // 100% BFS connectivity across all 80 playable land locations.
+            let mut visited = vec![false; map.location_count as usize];
+            let mut q = VecDeque::new();
+            visited[0] = true;
+            q.push_back(LocationId(0));
+            while let Some(u) = q.pop_front() {
+                for edge_idx in map.graph.neighbor_range(u) {
+                    if (map.graph.edge_flags[edge_idx] & BIT_IMPASSABLE) != 0 {
+                        continue;
+                    }
+                    let v = map.graph.neighbors[edge_idx];
+                    let vi = v.0 as usize;
+                    if !visited[vi] && !map.graph.is_node_impassable(v) {
+                        visited[vi] = true;
+                        q.push_back(v);
+                    }
+                }
+            }
+            let playable_visited = visited.iter().take(80).filter(|&&v| v).count();
+            assert_eq!(
+                playable_visited, 80,
+                "Playable Mexico graph is not 100% connected"
+            );
+
+            // Picking real Mexican city UVs hits their exact expected locations.
+            let city_checks = [
+                (6_053u32, 7_142u32, "loc_cdmx"),
+                (5_684, 3_853, "loc_monterrey"),
+                (4_734, 6_489, "loc_guadalajara"),
+                (6_991, 7_279, "loc_veracruz"),
+                (9_025, 6_332, "loc_merida"),
+                (459, 258, "loc_tijuana"),
+            ];
+            for (u_bp, v_bp, expected_key) in city_checks {
+                let picked = map.pick_location_bp(u_bp, v_bp);
+                assert!(picked.is_some(), "Expected land pick for {expected_key}");
+                if let Some(loc) = picked {
+                    assert_eq!(map.loc_keys[loc.0 as usize], expected_key);
+                }
+            }
+            // Open Pacific Ocean returns None.
+            assert_eq!(map.pick_location_bp(2_000, 8_000), None);
         }
     }
 
@@ -158,20 +291,17 @@ mod tests {
                     loc.0
                 );
             }
-            // Repeated query is bit-identical (deterministic tie-breaking).
             let res2 = map.graph.find_path(start, goal, |_, _| true);
             assert_eq!(Some(r), res2);
         }
 
-        // Direct path to an impassable node MUST return None.
-        let impassable_loc = LocationId(15); // x=5, y=1 on 10x8
+        let impassable_loc = LocationId(15);
         assert!(map.graph.is_node_impassable(impassable_loc));
         assert_eq!(
             map.graph.find_path(start, impassable_loc, |_, _| true),
             None
         );
 
-        // Blocking column x=2 completely disconnects start (x=0) from goal (x=9).
         let blocked = map.graph.find_path(start, goal, |loc, _| (loc.0 % 10) != 2);
         assert_eq!(blocked, None);
     }
@@ -196,7 +326,6 @@ mod tests {
             for &loc in &r.path {
                 assert!(!world.graph.is_node_impassable(loc));
             }
-            // Verify ALT landmark heuristic yields exact optimal cost matching unguided Dijkstra.
             let mut no_lm = world.graph.clone();
             no_lm.landmark_dist.clear();
             let baseline = no_lm.find_path(start, goal, |_, _| true);

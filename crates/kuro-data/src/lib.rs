@@ -1,14 +1,14 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
-//! Declarative `.ron` content loader and strict schema validator for Kuro Engine (`T-08`).
+//! Declarative `.ron` content loader and strict schema validator for Kuro Engine (`T-08`, `T-12`).
 //!
 //! All syntax and validation errors report exact file paths and line/column locations.
 
 use kuro_types::{NationId, StateId, TerrainId};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use thiserror::Error;
 
 const MAX_BP: u16 = 10_000;
@@ -73,6 +73,8 @@ pub struct ScenarioFactionDef {
     pub starting_manpower: i64,
     pub stability_bp: u16,
     pub trait_key: String,
+    #[serde(default)]
+    pub state_keys: Vec<String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -83,6 +85,12 @@ pub struct ScenarioDef {
     pub factions: Vec<ScenarioFactionDef>,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LocalizationFile {
+    pub language: String,
+    pub entries: BTreeMap<String, String>,
+}
+
 /// Validated, immutable content catalog shared lock-free across runtime and simulation (`Arc<DataCatalog>`).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct DataCatalog {
@@ -90,14 +98,22 @@ pub struct DataCatalog {
     pub terrains: Vec<TerrainDef>,
     pub eras: Vec<EraDef>,
     pub scenarios: Vec<ScenarioDef>,
+    pub l10n_en: BTreeMap<String, String>,
+    pub l10n_es: BTreeMap<String, String>,
+}
+
+/// Resolves the `data/` directory whether launched from repo root or `client-godot/`.
+pub fn find_data_dir() -> Option<PathBuf> {
+    [PathBuf::from("data"), PathBuf::from("..").join("data")]
+        .into_iter()
+        .find(|cand| cand.join("terrain").join("terrains.ron").is_file())
 }
 
 impl DataCatalog {
-    /// Loads the default starter catalog (uses `data/` when available, or built-in validated defaults).
+    /// Loads the default starter catalog (uses `data/` or `../data/` when available, else built-in fallback).
     pub fn load_default() -> Self {
-        let local_data = Path::new("data");
-        if local_data.is_dir() {
-            if let Ok(cat) = Self::load_from_dir(local_data) {
+        if let Some(dir) = find_data_dir() {
+            if let Ok(cat) = Self::load_from_dir(&dir) {
                 return cat;
             }
         }
@@ -107,9 +123,8 @@ impl DataCatalog {
     /// Loads a fresh immutable catalog snapshot with an incremented reload generation.
     pub fn load_reloaded(prev_generation: u32) -> Self {
         let next_gen = prev_generation.saturating_add(1);
-        let local_data = Path::new("data");
-        if local_data.is_dir() {
-            if let Ok(mut cat) = Self::load_from_dir(local_data) {
+        if let Some(dir) = find_data_dir() {
+            if let Ok(mut cat) = Self::load_from_dir(&dir) {
                 cat.reload_generation = next_gen;
                 return cat;
             }
@@ -117,26 +132,63 @@ impl DataCatalog {
         Self::built_in_fallback(next_gen)
     }
 
-    /// Loads and strictly validates terrain, era, and starter scenario `.ron` files from `data_root`.
+    /// Returns the localization map for `"es"` or `"en"` (defaults to English).
+    pub fn localization_for(&self, lang: &str) -> &BTreeMap<String, String> {
+        if lang.eq_ignore_ascii_case("es") {
+            &self.l10n_es
+        } else {
+            &self.l10n_en
+        }
+    }
+
+    /// Loads and strictly validates terrain, era, starter scenario, and `en`/`es` localization `.ron` files.
     pub fn load_from_dir(data_root: &Path) -> Result<Self, KuroDataError> {
         let terrains_path = data_root.join("terrain").join("terrains.ron");
         let eras_path = data_root.join("eras").join("eras.ron");
         let scenario_path = data_root.join("scenarios").join("mexico_blocks.ron");
 
-        let terrains_raw = read_file_to_string(&terrains_path)?;
-        let eras_raw = read_file_to_string(&eras_path)?;
-        let scenario_raw = read_file_to_string(&scenario_path)?;
+        let terrains = parse_terrains_str(
+            &terrains_path.display().to_string(),
+            &read_file_to_string(&terrains_path)?,
+        )?;
+        let eras = parse_eras_str(
+            &eras_path.display().to_string(),
+            &read_file_to_string(&eras_path)?,
+        )?;
+        let scenario = parse_scenario_str(
+            &scenario_path.display().to_string(),
+            &read_file_to_string(&scenario_path)?,
+            &eras,
+        )?;
 
-        let terrains = parse_terrains_str(&terrains_path.display().to_string(), &terrains_raw)?;
-        let eras = parse_eras_str(&eras_path.display().to_string(), &eras_raw)?;
-        let scenario =
-            parse_scenario_str(&scenario_path.display().to_string(), &scenario_raw, &eras)?;
+        let en_path = data_root.join("localization").join("en.ron");
+        let es_path = data_root.join("localization").join("es.ron");
+        let l10n_en = if en_path.is_file() {
+            parse_localization_str(
+                &en_path.display().to_string(),
+                &read_file_to_string(&en_path)?,
+            )?
+            .entries
+        } else {
+            BTreeMap::new()
+        };
+        let l10n_es = if es_path.is_file() {
+            parse_localization_str(
+                &es_path.display().to_string(),
+                &read_file_to_string(&es_path)?,
+            )?
+            .entries
+        } else {
+            BTreeMap::new()
+        };
 
         Ok(Self {
             reload_generation: 1,
             terrains,
             eras,
             scenarios: vec![scenario],
+            l10n_en,
+            l10n_es,
         })
     }
 
@@ -159,6 +211,8 @@ impl DataCatalog {
                 research_cost_scale_bp: 10_000,
             }],
             scenarios: Vec::new(),
+            l10n_en: BTreeMap::new(),
+            l10n_es: BTreeMap::new(),
         }
     }
 }
@@ -177,6 +231,21 @@ fn map_ron_err(path: &str, err: ron::error::SpannedError) -> KuroDataError {
         col: err.span.start.col,
         message: err.code.to_string(),
     }
+}
+
+/// Parses and validates a localization `.ron` table (`data/localization/{en,es}.ron`).
+pub fn parse_localization_str(
+    path: &str,
+    content: &str,
+) -> Result<LocalizationFile, KuroDataError> {
+    let file: LocalizationFile = ron::from_str(content).map_err(|e| map_ron_err(path, e))?;
+    if file.language.trim().is_empty() || file.entries.is_empty() {
+        return Err(KuroDataError::Validation {
+            path: path.to_string(),
+            message: "localization table requires non-empty language and entries".to_string(),
+        });
+    }
+    Ok(file)
 }
 
 /// Parses and validates a terrains `.ron` document.
@@ -315,6 +384,7 @@ pub fn parse_scenario_str(
 
     let mut seen_nations = BTreeSet::new();
     let mut seen_keys = BTreeSet::new();
+    let mut seen_states = BTreeSet::new();
     for f in &scenario.factions {
         if f.key.trim().is_empty() {
             return Err(KuroDataError::Validation {
@@ -349,84 +419,17 @@ pub fn parse_scenario_str(
                 ),
             });
         }
+        for st_key in &f.state_keys {
+            if !seen_states.insert(st_key.as_str()) {
+                return Err(KuroDataError::Validation {
+                    path: path.to_string(),
+                    message: format!("duplicate state assignment '{st_key}' across factions"),
+                });
+            }
+        }
     }
     Ok(scenario)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::path::PathBuf;
-
-    #[test]
-    fn loads_starter_mexico_data_directory_cleanly() {
-        let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join("..")
-            .join("data");
-        let res = DataCatalog::load_from_dir(&data_dir);
-        assert!(res.is_ok(), "Failed to load starter data/: {res:?}");
-        if let Ok(catalog) = res {
-            assert_eq!(catalog.terrains.len(), 7);
-            assert_eq!(catalog.eras.len(), 6);
-            assert!(
-                catalog.eras.iter().any(|e| e.end_year.is_none()),
-                "Expected unbounded 2100+ frontier era"
-            );
-            assert_eq!(catalog.scenarios.len(), 1);
-            assert_eq!(catalog.scenarios[0].factions.len(), 8);
-        }
-    }
-
-    #[test]
-    fn malformed_ron_reports_file_path_and_line_number() {
-        let bad_ron = "(\n    terrains: [\n        (\n            id: TerrainId(0),\n            move_cost: NOT_A_NUMBER,\n        ),\n    ],\n)\n";
-        let err = parse_terrains_str("data/terrain/bad.ron", bad_ron);
-        assert!(err.is_err());
-        if let Err(e) = err {
-            let msg = e.to_string();
-            assert!(
-                msg.contains("data/terrain/bad.ron"),
-                "Missing file path: {msg}"
-            );
-            assert!(
-                msg.contains("line 5"),
-                "Missing accurate line number: {msg}"
-            );
-        }
-    }
-
-    #[test]
-    fn semantic_validation_rejects_invalid_terrains_eras_and_scenarios() {
-        let zero_move = r#"(terrains: [(id: TerrainId(0), key: "plains", move_cost: 0, defense_bonus_bp: 0, supply_penalty_bp: 0, impassable: false)])"#;
-        assert!(matches!(
-            parse_terrains_str("zero.ron", zero_move),
-            Err(KuroDataError::Validation { .. })
-        ));
-
-        let bad_era = r#"(eras: [(id: 0, key: "broken", start_year: 2050, end_year: Some(1990), research_cost_scale_bp: 10000)])"#;
-        assert!(matches!(
-            parse_eras_str("bad_era.ron", bad_era),
-            Err(KuroDataError::Validation { .. })
-        ));
-
-        let valid_eras = vec![EraDef {
-            id: 0,
-            key: "era0".to_string(),
-            start_year: 1900,
-            end_year: Some(1918),
-            research_cost_scale_bp: 10_000,
-        }];
-        let bad_scenario = r#"(id: "s1", start_day_index: 0, era_id: 99, factions: [(nation_id: NationId(0), key: "f0", capital_state: StateId(0), color_rgb: (1,2,3), starting_money: 10, starting_material: 10, starting_manpower: 10, stability_bp: 5000, trait_key: "t")])"#;
-        assert!(matches!(
-            parse_scenario_str("bad_scen.ron", bad_scenario, &valid_eras),
-            Err(KuroDataError::Validation { .. })
-        ));
-
-        let high_stab = r#"(id: "s1", start_day_index: 0, era_id: 0, factions: [(nation_id: NationId(0), key: "f0", capital_state: StateId(0), color_rgb: (1,2,3), starting_money: 10, starting_material: 10, starting_manpower: 10, stability_bp: 15000, trait_key: "t")])"#;
-        assert!(matches!(
-            parse_scenario_str("high_stab.ron", high_stab, &valid_eras),
-            Err(KuroDataError::Validation { .. })
-        ));
-    }
-}
+mod tests;

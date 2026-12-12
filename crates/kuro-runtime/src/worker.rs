@@ -2,29 +2,50 @@
 
 use arc_swap::ArcSwap;
 use crossbeam_channel::{Receiver, RecvTimeoutError};
-use kuro_core::{apply_sim_command, ConsoleLog, SimSessionState, WorldState};
+use kuro_core::{
+    apply_sim_command, build_color_lut_rgba8, build_map_labels, build_selected_location_view,
+    ConsoleLog, SimSessionState, WorldState,
+};
 use kuro_data::DataCatalog;
-use kuro_types::{FrameSnapshot, MapMode, RuntimeControl, RuntimeMessage, SimSpeed};
+use kuro_map::MapStaticData;
+use kuro_types::{FrameSnapshot, MapLabelView, MapMode, RuntimeControl, RuntimeMessage, SimSpeed};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const MAX_DRAIN_PER_ITER: usize = 64;
 const SPEED5_BATCH_BUDGET: Duration = Duration::from_millis(14);
 
-/// Worker-local cache eliminating per-snapshot LUT allocations, console clones, and BLAKE3 hashing.
+/// Worker-local cache eliminating per-snapshot LUT allocations, label rebuilds, console clones, and BLAKE3 hashing.
 pub(crate) struct SnapshotCache {
     lut_version: u64,
     map_lut: Arc<Vec<u8>>,
+    labels_version: u64,
+    map_labels: Arc<Vec<MapLabelView>>,
     console_version: u64,
     console_lines: Arc<Vec<String>>,
     checksum_short: String,
 }
 
 impl SnapshotCache {
-    pub(crate) fn new(world: &WorldState, session: &SimSessionState, console: &ConsoleLog) -> Self {
+    pub(crate) fn new(
+        world: &WorldState,
+        map: &MapStaticData,
+        catalog: &DataCatalog,
+        session: &SimSessionState,
+        console: &ConsoleLog,
+    ) -> Self {
         Self {
             lut_version: session.lut_version,
-            map_lut: Arc::new(world.build_color_lut_rgba8(session.map_mode)),
+            map_lut: Arc::new(build_color_lut_rgba8(
+                world,
+                map,
+                catalog,
+                session.map_mode,
+                session.selected_location,
+                session.hovered_location,
+            )),
+            labels_version: session.labels_version,
+            map_labels: Arc::new(build_map_labels(world, map, catalog)),
             console_version: console.version(),
             console_lines: Arc::new(console.to_vec()),
             checksum_short: world.compute_checksum_short_hex(),
@@ -39,21 +60,39 @@ impl SnapshotCache {
 
 pub(crate) fn build_snapshot(
     world: &WorldState,
+    map: &MapStaticData,
+    catalog: &DataCatalog,
     session: &SimSessionState,
     console: &ConsoleLog,
     cache: &mut SnapshotCache,
 ) -> FrameSnapshot {
     if cache.lut_version != session.lut_version {
-        cache.map_lut = Arc::new(world.build_color_lut_rgba8(session.map_mode));
+        cache.map_lut = Arc::new(build_color_lut_rgba8(
+            world,
+            map,
+            catalog,
+            session.map_mode,
+            session.selected_location,
+            session.hovered_location,
+        ));
         cache.lut_version = session.lut_version;
+    }
+    if cache.labels_version != session.labels_version {
+        cache.map_labels = Arc::new(build_map_labels(world, map, catalog));
+        cache.labels_version = session.labels_version;
     }
     if cache.console_version != console.version() {
         cache.console_lines = Arc::new(console.to_vec());
         cache.console_version = console.version();
     }
 
+    let selected_location_view = session
+        .selected_location
+        .and_then(|loc| build_selected_location_view(world, map, catalog, loc));
+
     FrameSnapshot {
         snapshot_version: session.snapshot_version,
+        location_count: map.location_count,
         date: world.date,
         date_text: world.date.to_string(),
         tick_count: world.tick_count,
@@ -66,14 +105,17 @@ pub(crate) fn build_snapshot(
         lut_version: session.lut_version,
         map_lut: Arc::clone(&cache.map_lut),
         labels_version: session.labels_version,
+        map_labels: Arc::clone(&cache.map_labels),
         player_money: world.player_money(),
         player_material: world.player_material(),
         player_manpower: world.player_manpower(),
         player_stability: world.player_stability_pct(),
         player_political_power: world.player_political_power(),
         active_tab: session.active_tab,
+        hovered_location: session.hovered_location,
         selected_location: session.selected_location,
         selected_state: session.selected_state,
+        selected_location_view,
         ping_nonce: session.ping_nonce,
         console_lines: Arc::clone(&cache.console_lines),
     }
@@ -87,6 +129,7 @@ struct ApplyOutcome {
 
 pub(crate) struct SimWorker {
     pub(crate) world: WorldState,
+    pub(crate) map_static: Arc<MapStaticData>,
     pub(crate) session: SimSessionState,
     pub(crate) console: ConsoleLog,
     pub(crate) cache: SnapshotCache,
@@ -164,9 +207,23 @@ impl SimWorker {
                 selected_location,
                 selected_state,
             } => {
+                let prev_sel = self.session.selected_location;
                 self.session.active_tab = tab;
                 self.session.selected_location = selected_location;
-                self.session.selected_state = selected_state;
+                self.session.selected_state = selected_state.or_else(|| {
+                    selected_location
+                        .and_then(|loc| self.map_static.loc_state.get(loc.0 as usize).copied())
+                });
+                if prev_sel != self.session.selected_location {
+                    self.session.lut_version = self.session.lut_version.saturating_add(1);
+                }
+                ApplyOutcome::default()
+            }
+            RuntimeControl::SetHoverLocation { location } => {
+                if self.session.hovered_location != location {
+                    self.session.hovered_location = location;
+                    self.session.lut_version = self.session.lut_version.saturating_add(1);
+                }
                 ApplyOutcome::default()
             }
             RuntimeControl::Ping { nonce } => {
@@ -196,6 +253,7 @@ impl SimWorker {
                 self.data_catalog = next;
                 self.world.mark_all_modifiers_dirty();
                 self.session.lut_version = self.session.lut_version.saturating_add(1);
+                self.session.labels_version = self.session.labels_version.saturating_add(1);
                 self.console
                     .push(format!("[kuro] data reloaded (gen {gen})"));
                 ApplyOutcome::default()
@@ -249,7 +307,14 @@ impl SimWorker {
 
     fn publish_snapshot(&mut self) {
         self.session.snapshot_version = self.session.snapshot_version.saturating_add(1);
-        let snap = build_snapshot(&self.world, &self.session, &self.console, &mut self.cache);
+        let snap = build_snapshot(
+            &self.world,
+            &self.map_static,
+            &self.data_catalog,
+            &self.session,
+            &self.console,
+            &mut self.cache,
+        );
         self.snapshot_slot.store(Arc::new(snap));
     }
 
@@ -257,7 +322,6 @@ impl SimWorker {
         let mut next_tick_deadline: Option<Instant> = None;
 
         loop {
-            // Case 1: Paused — block on `recv()` for 0% idle CPU usage (ADR-009).
             if self.session.paused || self.session.speed == SimSpeed::Paused {
                 next_tick_deadline = None;
                 let Ok(msg) = self.cmd_rx.recv() else {
@@ -278,7 +342,6 @@ impl SimWorker {
                 continue;
             }
 
-            // Case 2: Speed 5 — run a tight batch for ~14 ms before publishing 1 snapshot.
             if self.session.speed == SimSpeed::Speed5 {
                 next_tick_deadline = None;
                 let batch_start = Instant::now();
@@ -299,7 +362,6 @@ impl SimWorker {
                 continue;
             }
 
-            // Case 3: Speeds 1–4 — fixed deadline wait prevents UI commands from starving ticks.
             let interval = Duration::from_millis(self.session.speed.ms_per_day().unwrap_or(60));
             let deadline = *next_tick_deadline.get_or_insert_with(|| Instant::now() + interval);
             let mut dirty = false;

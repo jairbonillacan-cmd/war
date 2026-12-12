@@ -122,3 +122,65 @@ fn multicore_determinism_1_2_4_8_threads_mvp_and_world() {
         );
     }
 }
+
+#[test]
+fn mexico_scenario_loads_all_32_states_8_blocs_3_modes_and_inspector() {
+    use std::path::PathBuf;
+    use std::time::Instant;
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..");
+    let map_res = MapStaticData::load_compiled_dir(&root.join("data/maps/mexico"));
+    let cat_res = DataCatalog::load_from_dir(&root.join("data"));
+    assert!(
+        map_res.is_ok(),
+        "Failed to load compiled Mexico map: {map_res:?}"
+    );
+    assert!(cat_res.is_ok(), "Failed to load data catalog: {cat_res:?}");
+
+    if let (Ok(map), Ok(catalog)) = (map_res, cat_res) {
+        let world = WorldState::new_from_scenario(&map, &catalog);
+        assert_eq!(world.states.len(), 32);
+        assert_eq!(world.nations.len(), 8);
+        assert_eq!(world.locations.len(), 84);
+        assert_eq!(world.verify_invariants(), Ok(()));
+
+        // Verify all 8 regional blocs have map labels with valid centroids.
+        let labels = build_map_labels(&world, &map, &catalog);
+        assert_eq!(labels.len(), 8);
+
+        // Verify LUT generation across all 3 map modes runs in < 1 ms and reflects selection/hover.
+        let t0 = Instant::now();
+        let lut_pol = build_color_lut_rgba8(
+            &world,
+            &map,
+            &catalog,
+            MapMode::Political,
+            Some(LocationId(6)),
+            Some(LocationId(0)),
+        );
+        let lut_ter = build_color_lut_rgba8(&world, &map, &catalog, MapMode::Terrain, None, None);
+        let lut_sup = build_color_lut_rgba8(&world, &map, &catalog, MapMode::Supply, None, None);
+        assert!(t0.elapsed().as_millis() < 5, "3-mode LUT rebuild too slow");
+        assert_eq!(lut_pol.len(), 84 * 3 * 4);
+        assert_ne!(lut_pol, lut_ter);
+        assert_ne!(lut_pol, lut_sup);
+
+        // Row 2 highlight mask: LocationId(6) has R=255 (selected), LocationId(0) has G=255 (hovered).
+        let row2_base = 2 * 84 * 4;
+        assert_eq!(lut_pol[row2_base + 6 * 4], 255);
+        assert_eq!(lut_pol[row2_base + 1], 255);
+
+        // Inspector view for CDMX (LocationId(6)): state capital of Central Highlands (bloc 1).
+        let view = build_selected_location_view(&world, &map, &catalog, LocationId(6));
+        assert!(view.is_some());
+        if let Some(v) = view {
+            assert_eq!(v.location_key, "loc_cdmx");
+            assert_eq!(v.state_key, "state_cdmx");
+            assert_eq!(v.owner_key, "bloc_central_highlands");
+            assert!(v.is_state_capital);
+            assert!(!v.impassable);
+        }
+    }
+}

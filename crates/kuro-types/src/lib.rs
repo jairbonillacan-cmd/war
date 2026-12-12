@@ -217,6 +217,9 @@ pub enum RuntimeControl {
         selected_location: Option<LocationId>,
         selected_state: Option<StateId>,
     },
+    SetHoverLocation {
+        location: Option<LocationId>,
+    },
     Ping {
         nonce: u64,
     },
@@ -246,11 +249,43 @@ impl From<RuntimeControl> for RuntimeMessage {
     }
 }
 
+/// Pre-computed bottom-left Inspector payload for the currently selected location (ADR-009/011).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct SelectedLocationView {
+    pub location_id: LocationId,
+    pub location_key: String,
+    pub state_id: StateId,
+    pub state_key: String,
+    pub terrain_id: TerrainId,
+    pub terrain_key: String,
+    pub defense_bonus_bp: i32,
+    pub is_state_capital: bool,
+    pub impassable: bool,
+    pub owner_nation: NationId,
+    pub owner_key: String,
+    pub owner_trait_key: String,
+    pub owner_color_rgb: [u8; 3],
+    pub control_bp: u16,
+    pub supply_bp: u16,
+}
+
+/// Cached map label anchored at a nation's weighted UV centroid (recomputed ONLY on `labels_version`).
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct MapLabelView {
+    pub nation_id: NationId,
+    pub text_key: String,
+    pub u_bp: u32,
+    pub v_bp: u32,
+    pub color_rgb: [u8; 3],
+    pub location_count: u32,
+}
+
 /// Immutable, client-agnostic snapshot published lock-free by `kuro-runtime` (`ArcSwap`).
-/// Shared buffers (`map_lut`, `console_lines`) are `Arc`-cached to avoid per-snapshot reallocations.
+/// Shared buffers (`map_lut`, `console_lines`, `map_labels`) are `Arc`-cached to avoid reallocations.
 #[derive(Clone, Debug)]
 pub struct FrameSnapshot {
     pub snapshot_version: u64,
+    pub location_count: u32,
     pub date: SimDate,
     pub date_text: String,
     pub tick_count: u64,
@@ -263,14 +298,17 @@ pub struct FrameSnapshot {
     pub lut_version: u64,
     pub map_lut: Arc<Vec<u8>>,
     pub labels_version: u64,
+    pub map_labels: Arc<Vec<MapLabelView>>,
     pub player_money: i64,
     pub player_material: i64,
     pub player_manpower: i64,
     pub player_stability: i32,
     pub player_political_power: i32,
     pub active_tab: UiTab,
+    pub hovered_location: Option<LocationId>,
     pub selected_location: Option<LocationId>,
     pub selected_state: Option<StateId>,
+    pub selected_location_view: Option<SelectedLocationView>,
     pub ping_nonce: u64,
     pub console_lines: Arc<Vec<String>>,
 }
