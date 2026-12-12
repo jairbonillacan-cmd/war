@@ -41,9 +41,9 @@ flowchart LR
 - [ ] **`T-03` — Hilo de Simulación Lock-Free (`SimWorkerThread` + `ArcSwap`)** *(2–3 días)*
   - **Qué hacer:** Implementar en `kuro-godot` el canal de comandos (`Pause`, `SetSpeed`, `Ping`) y publicación inmutable `ArcSwap<FrameSnapshot>` ([ADR-009](adr/ADR-009-concurrencia-hilo-simulacion-y-kurobridge.md)).
   - **Polish Gate:** 0% CPU en pausa; latencia de comando < 5 ms.
-- [ ] **`T-04` — HUD mínimo conectado al reloj en vivo** *(1–2 días)*
-  - **Qué hacer:** Escena principal mostrando fecha simulada (1900+), pausa con `Espacio`, velocidades `1–5`, FPS y microsegundos del último tick.
-  - **Polish Gate:** 120 FPS estables cambiando velocidades de 1 a 5 en caliente.
+- [ ] **`T-04` — HUD mínimo conectado al reloj en vivo + Consola Debug `F1`** *(1–2 días)*
+  - **Qué hacer:** Escena principal mostrando fecha simulada (1900+), pausa con `Espacio`, velocidades `1–5`, FPS, microsegundos del último tick y panel debug `F1` mínimo (`observe`, `reload_data`, `dump_checksum`, estilo Jomini).
+  - **Polish Gate:** 120 FPS estables cambiando velocidades de 1 a 5 en caliente y comandos `F1` respondiendo al instante.
 
 ---
 
@@ -57,12 +57,12 @@ flowchart LR
 - [ ] **`T-06` — Grafo CSR (`kuro-map`) y Pathfinding A\*** *(2–3 días)*
   - **Qué hacer:** Implementar `MapGraphCsr` contiguo con flags (`BIT_IMPASSABLE`, `BIT_RIVER`, `BIT_RAIL`) y pathfinding A\* respetando acceso militar y terreno impasable.
   - **Polish Gate:** Ruta válida en grafo de prueba de 15,000 nodos en < 0.2 ms; 0 rutas por impasables.
-- [ ] **`T-07` — `WorldState` SoA + Scheduler Multi-Frecuencia (`rayon`)** *(3 días)*
-  - **Qué hacer:** Tablas SoA base (`LocationHot`, `StateTable`, `NationTable`) en `kuro-core` + tick Diario y Mensual con paralelismo determinista *Gather-Compute-Scatter* ([ADR-002](adr/ADR-002-motor-dod-soa-y-determinismo-fx64.md)).
-  - **Polish Gate:** Test de invariantes post-tick pasa sin errores tras 10 años simulados.
-- [ ] **`T-08` — Cargador `.ron` (`kuro-data`) + Benchmark/Determinismo (`kuro-headless`)** *(2–3 días)*
-  - **Qué hacer:** Esquemas `.ron` validados con errores claros + CLI `kuro-headless` probando determinismo (`1 hilo == N hilos` vía `BLAKE3`) y velocidad en 80 nodos (MVP) y 15,000 nodos (Mundo futuro).
-  - **Polish Gate:** `< 0.20 ms/día` en MVP y `< 1.5 ms/día` en escala mundial; checksum idéntico bit a bit.
+- [ ] **`T-07` — `WorldState` SoA + Scheduler Multi-Frecuencia (`rayon`) + Sleep States** *(3 días)*
+  - **Qué hacer:** Tablas SoA base (`LocationHot`, `StateTable`, `NationTable`) + `NationModifiers`/`StateModifiers` con *dirty flags* (Vic3 DD #76) + listas activas / *sleep states* (Factorio) + `mimalloc` global allocator + scheduler Diario y Mensual con `PAR_THRESHOLD` ([ADR-002](adr/ADR-002-motor-dod-soa-y-determinismo-fx64.md)).
+  - **Polish Gate:** Test de invariantes post-tick pasa sin errores tras 10 años simulados; regiones sin cambios no consumen ciclos diarios.
+- [ ] **`T-08` — Cargador `.ron` (`kuro-data`) + Benchmark/Determinismo Multi-Núcleo (`kuro-headless`)** *(2–3 días)*
+  - **Qué hacer:** Esquemas `.ron` validados con errores claros + CLI `kuro-headless` probando determinismo multi-núcleo (`RAYON_NUM_THREADS=1 == 2 == 4 == 8`, Factorio FFF #415) con `BLAKE3` y velocidad en 80 nodos (MVP) y 15,000 nodos (Mundo futuro).
+  - **Polish Gate:** `< 0.20 ms/día` en MVP y `< 1.5 ms/día` en escala mundial; checksum idéntico bit a bit con cualquier número de hilos.
 
 ---
 
@@ -70,11 +70,11 @@ flowchart LR
 
 **Meta:** **Hito Visual #1** — Volar sobre un mapa 3D/2D bonito, rápido y claro de México con sus 32 estados, relieve real y 3 modos de mapa.
 
-- [ ] **`T-09` — Compilador de Mapa México (`tools/map-compiler`)** *(3–4 días)*
-  - **Qué hacer:** Compilar desde **INEGI** (32 Estados) + **CEM/SRTM** (relieve) un mapa limpio de **~80 localizaciones tácticas** (1–4 por estado) + ~4 crestas impasables de Sierra Madre → genera `map_ids.r16ui`, `heightmap.r16`, `borders_sdf.png` y `map_graph.csr` ([ADR-003](adr/ADR-003-jerarquia-mapa-estilo-eu5-mexico-simplificado.md)).
-  - **Polish Gate:** Los 32 estados tienen capital válida, el grafo es 100% conexo y carga en < 80 ms.
-- [ ] **`T-10` — Shader Híbrido 3D ↔ 2D (`map_surface.gdshader`)** *(3 días)*
-  - **Qué hacer:** Terreno 3D con relieve suave que se aplana a mapa cartográfico 2D con `zoom_progress`, coloreado en GPU mediante `ID Map + LUT` desde Rust y bordes SDF anti-aliased (distinguiendo frontera de facción y de Estado) ([ADR-004](adr/ADR-004-mapa-hibrido-3d-2d-godot4-shaders.md)).
+- [ ] **`T-09` — Compilador de Mapa México (`tools/map-compiler` con Voronoi + Lloyd)** *(3–4 días)*
+  - **Qué hacer:** Cargar los **32 polígonos estatales INEGI** + **CEM/SRTM** (relieve) y subdividir cada estado con **Voronoi con semillas de ciudades reales + 1–2 pasadas de *Lloyd Relaxation*** (Red Blob Games) en **~80 localizaciones tácticas orgánicas** + ~4 crestas impasables de Sierra Madre → genera `map_ids.r16ui`, `heightmap.r16`, `borders_sdf.png` y `map_graph.csr` ([ADR-003](adr/ADR-003-jerarquia-mapa-estilo-eu5-mexico-simplificado.md)).
+  - **Polish Gate:** Los 32 estados tienen capital válida, polígonos limpios sin astillas, grafo 100% conexo y carga en < 80 ms.
+- [ ] **`T-10` — Shader Híbrido 3D ↔ 2D (`map_surface.gdshader` estilo Imperator/EU5)** *(3 días)*
+  - **Qué hacer:** Terreno 3D con relieve suave que se aplana a mapa cartográfico 2D con `zoom_progress`, indirección de 2 texturas en GPU (`map_ids.r16ui` → `Color LUT` con primario/secundario/resaltado) y bordes SDF precalculados con `fwidth()` ([ADR-004](adr/ADR-004-mapa-hibrido-3d-2d-godot4-shaders.md)).
   - **Polish Gate:** Transición 3D ↔ 2D suave a >= 60–120 FPS y fronteras nítidas a cualquier zoom.
 - [ ] **`T-11` — Cámara Estratégica Pulida + Selección Precisa + 3 Modos de Mapa** *(2–3 días)*
   - **Qué hacer:** Cámara (`WASD`, rueda hacia cursor, arrastre medio, inclinación automática), *picking* preciso de localización bajo el cursor, etiquetas de facciones y teclas `1` (Político), `2` (Terreno), `3` (Suministro).
@@ -120,9 +120,9 @@ flowchart LR
 - [ ] **`T-20` — Motor de Eventos `.ron` (Bytecode) + 15–20 Eventos de México** *(3–4 días)*
   - **Qué hacer:** Compilador de triggers en `kuro-script`, cooldowns, soporte de cadenas `ScheduleEvent`, `event_modal.tscn` y **15–20 eventos variados de México** (Políticos, Militares, Económicos, Desastres Naturales como Sismo/Huracán, Infraestructura y Diplomáticos).
   - **Polish Gate:** Los eventos saltan de forma natural durante la partida, muestran efectos claros antes de elegir y cambian realmente tu país.
-- [ ] **`T-21` — Utility AI Funcional de 2 Niveles (`kuro-ai`)** *(4 días)*
-  - **Qué hacer:** IA estratégica mensual (construye fábricas, investiga, actualiza armas, entrena Cuerpos, negocia paz/guerra) + IA táctica diaria (cubre fronteras con enemigos, ataca puntos débiles y defiende su capital).
-  - **Polish Gate:** Corrida *headless* de 20 años en *México Fragmentado* muestra guerras reales, conquistas y paz sin crashes ni quiebras absurdas.
+- [ ] **`T-21` — Utility AI Funcional de 2 Niveles (`kuro-ai`, Patrón Dave Mark)** *(4 días)*
+  - **Qué hacer:** Motor `utility.rs` (~120 LOC en `Fx64`: consideraciones con veto `0`, 4 curvas de respuesta, factor de compensación y **Momentum `+12%`** anti-*strobing*, [ADR-008](adr/ADR-008-ia-jerarquica-y-arquitectura-para-solo-dev-con-ia.md)) alimentando IA estratégica mensual (fábricas, armas, tech, guerra/paz) e IA táctica diaria (cubre fronteras, ataca con ventaja y defiende capital).
+  - **Polish Gate:** Corrida *headless* de 20 años en *México Fragmentado* muestra guerras reales, conquistas y paz sin ejércitos oscilando ni quiebras absurdas.
 - [ ] **`T-22` — Guardado/Carga `.kurosave`, Test 150 Años y Pulido Final MVP v0.1** *(3–4 días)*
   - **Qué hacer:** Implementar `kuro-save` (`postcard + zstd` atómico < 40 ms + 1 autosave anual), menú principal (*Nueva Partida / Cargar*), prueba automática de 150 años (`1900 → 2050+` sin *overflow*), revisión de bugs y publicación del tag `v0.1.0-mvp-mexico` en GitHub.
   - **Polish Gate:** **MVP v0.1 COMPLETO Y PULIDO** — Base rock-solid, divertida, rápida y lista para enchufar expansiones una por una.

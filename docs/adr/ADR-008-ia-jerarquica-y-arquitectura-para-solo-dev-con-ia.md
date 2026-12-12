@@ -32,10 +32,16 @@ El proyecto será desarrollado por **1 desarrollador humano colaborando intensiv
 
 ## Decisión
 
-1. **Arquitectura de IA de 3 Niveles (`crates/kuro-ai`):**
-   - **Nivel 1 — Estratega Nacional (Mensual, escalonado por cubetas):** Calcula puntuaciones utilitarias deterministas (`0..10_000` en `i32`) para presupuesto, leyes, construcción en estados, líneas de producción armamentística, investigación y diplomacia (evaluando solo Actores Relevantes `O(N * k)`, nunca `O(N^2)`).
-   - **Nivel 2 — Planificador de Teatros y Frentes (Semanal / reactivo a guerra):** Construye un **Mapa de Influencia** plano (`Vec<i32>` por localización: amenaza enemiga, valor de capital estatal, hubs logísticos, riesgo de embolsamiento) y asigna Cuerpos a frentes.
-   - **Nivel 3 — Ejecutor Táctico (Diario solo en guerra activa):** Decide ataques donde la proporción de combate + terreno + suministro sea favorable, cubre huecos en el frente y ordena retirada antes de quedar embolsado.
+1. **Arquitectura de Utility AI en `crates/kuro-ai` (Patrón Dave Mark en Punto Fijo `Fx64`):**
+   - **Motor Matemático `utility.rs` (~120 líneas en `Fx64`):**
+     - **Consideraciones Normalizadas (`0..=10_000`) con Regla de Veto (`0` = acción inválida).**
+     - **4 Curvas de Respuesta predefinidas** (lineal, cuadrática `x²`, raíz y escalón) configurables desde `.ron` para moldear urgencia sin `if/else` espagueti.
+     - **Factor de Compensación (*Compensation Factor*):** `score + (1 - score) * (1 - 1/N) * score` para que decisiones multi-criterio compitan de forma justa contra decisiones simples.
+     - **Momentum / Inercia (`+12%` al objetivo activo):** Elimina el *strobing* (ejércitos oscilando ida y vuelta entre dos provincias cada día).
+   - **Niveles Jerárquicos:**
+     - **Nivel 1 — Estratega Nacional (Mensual, escalonado por cubetas):** Evalúa presupuesto, leyes, construcción, armamento, investigación y diplomacia sobre Actores Relevantes `O(N * k)`, nunca `O(N^2)`.
+     - **Nivel 2 — Planificador de Teatros y Frentes (Semanal en `v0.2+`):** Construye un **Mapa de Influencia** plano (`Vec<i32>` estilo *Red Blob Games*) para asignar Cuerpos a frentes.
+     - **Nivel 3 — Ejecutor Táctico (Diario solo en guerra activa):** Decide ataques donde la proporción de combate + terreno + suministro sea favorable, cubre huecos en el frente y ordena retirada antes de quedar embolsado.
    - **Cero trampas invisibles en dificultad Normal:** La IA juega con exactamente las mismas reglas de logística, armamento y presupuesto que el jugador (los niveles de dificultad solo aplican modificadores transparentes configurables).
 2. **Convenciones de Repositorio Optimizadas para 1 Dev + Agentes de IA:**
    - **Crates pequeños y con responsabilidades únicas:** Ningún archivo fuente debe superar ~500 líneas; cada subsistema (`combat.rs`, `logistics.rs`, `weapons.rs`, `politics.rs`, `events.rs`, `diplomacy.rs`) vive aislado para que los agentes de IA trabajen con contexto mínimo y precisión máxima.

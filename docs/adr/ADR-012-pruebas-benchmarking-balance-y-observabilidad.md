@@ -37,7 +37,7 @@ Implementamos una **Pirámide de Calidad de 4 Niveles** ejecutable con un único
    - Tests unitarios para fórmulas de combate, suministro/embolsamiento, aritmética saturada `Fx64`, carga y validación de todos los `.ron` de `data/`, y evaluación del bytecode de eventos.
    - **Test de Invariantes Post-Tick:** Ninguna población < 0, ningún `Control` fuera de `0..=10_000`, ningún Cuerpo apuntando a localización impasable o inválida, ninguna referencia huérfana en `WorldState`.
 2. **Nivel 2 — Gate de Determinismo y Persistencia (`cargo test --test determinism`):**
-   - Corre el mismo escenario con **1 hilo vs. N hilos** → exige checksum `BLAKE3` idéntico.
+   - **Test Multi-Núcleo estilo *Factorio FFF #415*:** Corre el mismo escenario forzando **`RAYON_NUM_THREADS=1`, `2`, `4` y `8`** → exige checksum `BLAKE3` idéntico bit a bit (detecta bugs de orden de finalización dependientes del conteo de núcleos).
    - Corre **100 días seguidos vs. 50 días + save + load + 50 días** → exige checksum `BLAKE3` idéntico.
 3. **Nivel 3 — Suite de Balance *Observer Mode* (`kuro-headless --audit`):**
    - Corre automáticamente 20 años del escenario principal (*México Fragmentado*) en < 2 segundos y verifica aserciones de salud:
@@ -45,9 +45,10 @@ Implementamos una **Pirámide de Calidad de 4 Niveles** ejecutable con un único
      - Las facciones IA produjeron armamento, investigaron tecnologías y construyeron edificios.
      - La deuda y la población permanecen dentro de bandas razonables (sin explosiones ni colapsos totales).
    - **Test de Resistencia 250 Años (1900 → 2150):** Corre en CI nocturna o al cerrar fase para validar `NFR-05` (cero *overflow*, memoria estable, rendimiento plano).
-4. **Nivel 4 — Presupuesto de Rendimiento y Profiling (`kuro-headless --bench` + `tracy`):**
-   - Mide `p50` y `p99` en microsegundos de cada fase del tick (Combate, Logística, Economía, POPs, Eventos, IA) tanto en mapa de México (~195 locs) como en mapa sintético mundial (15,000 locs).
-   - Alerta si se excede el presupuesto (`0.25 ms/día` México; `1.5 ms/día` Mundo).
+4. **Nivel 4 — Presupuesto de Rendimiento, Profiling y Consola Debug `F1` (Estilo Jomini):**
+   - Mide `p50` y `p99` en microsegundos de cada fase del tick (Combate, Logística, Economía, POPs, Eventos, IA) tanto en mapa de México como en mapa sintético mundial (15,000 locs).
+   - Alerta si se excede el presupuesto (`0.20 ms/día` México `v0.1`; `1.5 ms/día` Mundo `v1.0`).
+   - **Consola Debug Ultraligera (`F1`, desde `v0.1`):** ~6 comandos rápidos en `KuroCommand` (`observe`, `reload_data`, `fire_event <id>`, `give_resources`, `toggle_debug_ids`, `dump_checksum`) + tooltips debug con `loc_id`/`state_id`/`ai_score` para iterar 5x más rápido siendo 1 persona + IA.
    - Feature flag opcional `--features tracy` para inspeccionar *flamegraphs* en vivo cuando se optimice un cuello de botella.
 
 ---

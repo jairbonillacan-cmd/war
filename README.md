@@ -12,9 +12,10 @@
 | Documento | Propósito |
 | :--- | :--- |
 | **[PROPUESTA.md](docs/PROPUESTA.md)** | **Propuesta Integral de Total Horizon:** Visión accesible, mapa de México estilo **EU5** simplificado, los 6 pilares y ruta de expansión desde el Lean MVP `v0.1` hasta el mapa mundial. |
-| **[PRD.md](docs/PRD.md)** | **Product Requirements Document (v3.0 — Lean MVP):** Frontera estricta de qué **SÍ entra** en `v0.1` vs. qué pasa a `v0.2`/`v0.3`/`v1.0`, `FR-01` a `FR-08`, `NFR-01` a `NFR-07` y *Definition of Done*. |
+| **[PRD.md](docs/PRD.md)** | **Product Requirements Document (v3.0 — Lean MVP):** Frontera estricta de qué **SÍ entra** en `v0.1` vs. qué pasa a `v0.2`/`v0.3`/`v1.0`, `FR-01` a `FR-08`, `NFR-01` a `NFR-08` y *Definition of Done*. |
 | **[PLAN-FASES-Y-TAREAS.md](docs/PLAN-FASES-Y-TAREAS.md)** | **Plan Maestro Realista (`v0.1`: 5 Fases · ~10–12 Semanas · 22 Tareas Pulibles):** Checklist interactivo `T-01` a `T-22` para **1 Dev + IA**, cada tarea con *Polish Gate* obligatorio, más backlog modular `v0.2 → v0.3 → v1.0+`. |
 | **[docs/adr/README.md](docs/adr/README.md)** | **12 Architecture Decision Records (`ADR-001` a `ADR-012`):** Decisiones técnicas de **Kuro Engine**, cada una indicando exactamente su implementación base en `v0.1` y su evolución sin reescritura. |
+| **[09-analisis-referencias-y-mejoras-kuro.md](docs/09-analisis-referencias-y-mejoras-kuro.md)** | **Auditoría de 15 Referencias Reales vs. Kuro Engine:** Análisis de OpenVic, Project Alice, Imperator/Intel, Vic3 DD #76, Factorio FFF #204/#415, EU5, Godot GSG, HOPE, OWB México, AoH3, Terra Invicta, Dave Mark AI, Acton/Fabian DOD, Red Blob Games y Jomini Tooling + Matriz de Decisiones y Alertas de Sobre-Ingeniería. |
 
 ---
 
@@ -49,6 +50,7 @@
 | **06** | [Estructura del Proyecto, GIS, Extensibilidad y Modding](docs/06-estructura-proyecto-datos-y-modding.md) | Árbol completo del monorepo `war`, esquemas `.ron`, pipeline GIS (INEGI / CShapes 2.1) y saves `zstd`. |
 | **07** | [Roadmap Global y Gestión de Riesgos](docs/07-roadmap-y-plan-ejecucion.md) | Fases de largo plazo hacia la campaña mundial 1900–2100+ y mitigación de riesgos. |
 | **08** | [Análisis Inicial de Stack y Estrategia MVP México](docs/08-mvp-mexico-guerra-y-arquitectura.md) | Justificación del stack para 1 dev + IA (el plan oficial activo es [PLAN-FASES-Y-TAREAS.md](docs/PLAN-FASES-Y-TAREAS.md)). |
+| **09** | [Análisis de 15 Referencias y Mejoras para Kuro Engine](docs/09-analisis-referencias-y-mejoras-kuro.md) | Benchmark comparativo de 15 referentes (Nivel S/A/B/C), Matriz Maestra de Decisiones y 7 Alertas de Sobre-Ingeniería. |
 
 ---
 

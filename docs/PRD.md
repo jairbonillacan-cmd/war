@@ -140,11 +140,12 @@ Conservamos la **jerarquía exacta de 4 niveles** de *Kuro Engine* (`Location �
 | :--- | :--- |
 | **NFR-01** | **Rendimiento:** `< 0.20 ms/día` en MVP México (`~80` locs) y `< 1.5 ms/día` en benchmark sintético mundial (`15,000` locs) en 8 núcleos. |
 | **NFR-02** | **Fluidez:** `>= 60 FPS` (objetivo `120 FPS`) en Godot 4 con Velocidad 5 corriendo en `SimWorkerThread`. |
-| **NFR-03** | **Determinismo:** Checksum `BLAKE3` idéntico (`1 hilo == N hilos` y `correr seguido == save + load + continuar`). |
+| **NFR-03** | **Determinismo:** Checksum `BLAKE3` idéntico (`RAYON_NUM_THREADS=1 == 2 == 4 == 8` estilo *Factorio FFF #415*, y `correr seguido == save + load + continuar`). |
 | **NFR-04** | **Persistencia:** Guardar/cargar `.kurosave` atómico en `< 40 ms`. |
 | **NFR-05** | **Extensibilidad `1900 → ∞`:** Calendario `i64` ilimitado y prueba *headless* de 150 años sin *overflow* ni caída de rendimiento. |
 | **NFR-06** | **100% Data-Driven:** Mapa, escenario, armas, edificios, leyes, tech y eventos en `data/*.ron` sin lógica hardcodeada por país o año. |
 | **NFR-07** | **Calidad (1 Dev + IA):** `#![deny(clippy::unwrap_used, clippy::float_arithmetic)]` en `kuro-core`; 0 crashes en corridas de 20 años. |
+| **NFR-08** | **Herramientas de Iteración Rápida (Estilo Jomini):** Consola Debug ultraligera (`F1`) con `observe`, `reload_data`, `fire_event`, `give_resources`, `toggle_debug_ids` y `dump_checksum` desde `v0.1` (ver [09-analisis-referencias-y-mejoras-kuro.md](09-analisis-referencias-y-mejoras-kuro.md)). |
 
 ---
 

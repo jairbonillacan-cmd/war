@@ -45,10 +45,15 @@ Los motores tradicionales de Grand Strategy (HOI4 en Clausewitz, Victoria 3 y el
    - **Semanal:** Comercio/recursos, operaciones de Gabinete, evaluación diplomática táctica.
    - **Mensual:** Cohortes POP, presupuesto, Bloques de Poder, Control Territorial, Tecnología, Eventos, IA estratégica.
    - **Anual:** Compactación, estadísticas de *timelapse* y transiciones de Era.
-4. **Paralelismo Determinista (*Gather-Compute-Scatter*):**
+4. **Paralelismo Determinista (*Gather-Compute-Scatter*) con Umbral (`PAR_THRESHOLD`):**
    - Cada fase pesada lee `&WorldState` inmutable en paralelo con `rayon`, escribe deltas en ranuras indexadas por ID (`Vec<Delta>`), y una fase secuencial veloz aplica los deltas en orden ascendente `0..N`.
-5. **Verificación Automática:**
-   - Checksum `BLAKE3` sobre los arreglos calientes de `WorldState` verificado en tests automáticos (`1 hilo == N hilos`).
+   - Para evitar overhead de *fork-join* en mapas pequeños (`v0.1` ~80 locs), se usa un umbral `const PAR_THRESHOLD: usize = 256` (sobrescribible a `1` en tests de determinismo).
+5. **Optimizaciones de Alto Retorno (Lecciones de Factorio, Vic3 DD #76 y Mike Acton/Fabian):**
+   - **Sleep States / Active Lists (Existence-Based Processing):** `active_combats: Vec<ActiveCombat>` (`swap_remove`), `moving_corps: Vec<CorpsId>` y `dirty_supply_regions: BitSet` para que las localizaciones en paz o sin cambios duerman y consuman `0` ciclos en el tick diario.
+   - **Modificadores Cacheados con *Dirty Flags*:** `NationModifiers` y `StateModifiers` se almacenan precalculados y solo se recomputan cuando `dirty_modifiers[id]` se activa (cambio de ley, edificio, tecnología o evento), evitando sumar bonos cada día.
+   - **Asignador Global `mimalloc`:** Activado en 3 líneas (`#[global_allocator]`) para acelerar asignaciones de snapshots/carga en Windows (~3–5% extra gratis).
+6. **Verificación Automática:**
+   - Checksum `BLAKE3` sobre los arreglos calientes de `WorldState` verificado en tests automáticos con **`RAYON_NUM_THREADS=1 == 2 == 4 == 8`** (lección *Factorio FFF #415*).
 
 ---
 

@@ -43,8 +43,9 @@ En *Tinto Maps #29*, EU5 divide México/Mesoamérica con altísima granularidad 
    - **Conectividad Marítima y Cruces del Mar de Cortés (`BIT_STRAIT`):** Se incluyen rutas directas *La Paz ↔ Topolobampo/Mazatlán* y *Santa Rosalía ↔ Guaymas* (bloqueables por flotas enemigas en la zona marítima del Mar de Cortés) para que Baja California esté integrada estratégicamente y nunca quede aislada.
 3. **Proyección Cartográfica y Pipeline GIS Reproducible (`tools/map-compiler`):**
    - **Proyección Equirectangular Recortada (Plate Carrée con corrección de aspecto):** Recorte `lon -118.5° a -86.5°`, `lat 14.0° a 33.0°` con factor de escala horizontal `cos(23.5°) ≈ 0.917`. Evita deformación visual notable en México y **comparte exactamente la misma fórmula UV** que usará el futuro mapa mundial equirectangular en v1.0.
-   - Entrada: **INEGI Marco Geoestadístico** (Shapefile `.shp` estatal/municipal) + **INEGI CEM / SRTM** (`.tif` de elevación) + tabla declarativa `data/maps/mexico/regions_merge.ron` que agrupa municipios en las ~195 localizaciones estratégicas.
-   - Salida binaria: Textura `map_ids.r16ui` (`4096×2048` para MVP México; `8192×4096` para Mundo), `heightmap.r16`, `map_graph.csr` y `locations_meta.bin`.
+   - **Subdivisión Orgánica dentro de los 32 Estados (técnica Red Blob Games):** En lugar de agrupar 2,475 municipios a mano produciendo polígonos irregulares, `map-compiler` parte de los **32 polígonos estatales reales del INEGI**, coloca semillas en las ciudades/capitales reales de cada estado y aplica **Voronoi restringido + 1–2 pasadas de *Lloyd Relaxation*** recortado por el contorno estatal y respetando crestas impasables del CEM. El *Dual Mesh* resultante produce automáticamente tanto el grafo `map_graph.csr` como las aristas exactas de frontera para ríos y líneas de frente.
+   - Entrada: **INEGI Marco Geoestadístico** (Shapefile `.shp` de los 32 estados) + **INEGI CEM / SRTM** (`.tif` de elevación) + semillas declarativas `data/maps/mexico/seeds.ron`.
+   - Salida binaria: Textura `map_ids.r16ui` (`4096×2048` para México; `8192×4096` para Mundo), `heightmap.r16`, `borders_sdf.png`, `map_graph.csr` y `locations_meta.bin`.
 
 ---
 

@@ -33,10 +33,10 @@ El usuario desea un mapa visualmente atractivo que soporte **3D y 2D al estilo d
 1. **Superficie Híbrida 3D ↔ 2D (`map_surface.gdshader`):**
    - Una malla de terreno subdividida lee `heightmap.r16` (proveniente de INEGI CEM / SRTM) en el *vertex shader* y desplaza `VERTEX.y = h * height_scale * (1.0 - zoom_progress)`.
    - Al alejar la cámara (`zoom_progress` de `0.0 → 1.0`), el relieve 3D se aplana suavemente, el ángulo de cámara pasa de inclinado (~45°) a cenital (~85°), y el *fragment shader* hace `mix()` entre el terreno 3D sombreado (montañas, selva, desierto, relieve) y la textura cartográfica 2D limpia con colores políticos de alto contraste.
-2. **Coloreado y Modos de Mapa en GPU (Cero Trabajo de Geometría):**
-   - Textura estática `province_id_map` (`R16UI` / `RG8`, filtro `Nearest` obligatorio para evitar artefactos en bordes).
-   - Textura dinámica pequeña `map_lut` (`RGBA8`, `Nearest`) actualizada desde Rust vía `KuroBridge` solo cuando cambia el dueño, ocupación o modo de mapa (`1–6`).
-   - Textura **SDF de fronteras** (precalculada en `map-compiler` o en *Compute Shader* vía *Jump Flooding Algorithm*) para dibujar fronteras estatales, nacionales y franjas de ocupación con grosor constante en pantalla (`fwidth`) a cualquier zoom.
+2. **Indirección de 2 Texturas y Fronteras SDF/JFA en GPU (Estilo *Imperator: Rome / Intel Jomini*):**
+   - **Nivel 1 — Textura Estática `map_ids.r16ui`** (`Nearest` obligatorio para evitar artefactos en bordes): codifica el `LocationId` único por píxel.
+   - **Nivel 2 — `Color LUT` Dinámica** (`RGBA8`, `Nearest`, actualizada desde Rust vía `KuroBridge` solo cuando cambia dueño, ocupación o modo de mapa): guarda por cada localización su **color primario** (dueño), **color secundario** (ocupante para franjas diagonales) y **flags de borde/resaltado**.
+   - **Fronteras nítidas (SDF + JFA con *Dirty Regions*):** En `v0.1` usamos un **SDF precalculado** en `map-compiler` (0 ms de costo GPU en runtime, líneas nítidas con `fwidth()` y suavizado sin dientes de sierra). En `v0.2`/`v0.3` activamos un **Compute Shader JFA (*Jump Flooding Algorithm*) limitado a *Dirty Regions*** (solo los rectángulos donde cambió una frontera) para degradados nacionales dinámicos estilo *Imperator / EU5* sin micro-stutters.
 3. **Picking Preciso en Terreno 3D Inclinado (Algoritmo en 2 Pasos, O(1)):**
    - *Paso A:* Intersección del rayo de cámara con la caja delimitadora vertical del terreno (`Y ∈ [0, max_height * (1 - zoom_progress)]`).
    - *Paso B:* Si `zoom_progress > 0.85` (mapa casi plano), lectura directa de UV en `Y = 0`; si es vista 3D inclinada, *raymarch* rápido de 24 pasos + 4 iteraciones de bisección sobre el `heightmap` en memoria CPU (~microsegundos). La coordenada UV resultante lee el `LocationId` exacto del buffer `map_ids.r16ui` en RAM, sin colisionadores físicos por provincia.
