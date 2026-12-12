@@ -37,9 +37,13 @@ El usuario desea un mapa visualmente atractivo que soporte **3D y 2D al estilo d
    - Textura estática `province_id_map` (`R16UI` / `RG8`, filtro `Nearest` obligatorio para evitar artefactos en bordes).
    - Textura dinámica pequeña `map_lut` (`RGBA8`, `Nearest`) actualizada desde Rust vía `KuroBridge` solo cuando cambia el dueño, ocupación o modo de mapa (`1–6`).
    - Textura **SDF de fronteras** (precalculada en `map-compiler` o en *Compute Shader* vía *Jump Flooding Algorithm*) para dibujar fronteras estatales, nacionales y franjas de ocupación con grosor constante en pantalla (`fwidth`) a cualquier zoom.
-3. **Picking (Selección con el Mouse en O(1)):**
-   - Raycast matemático sobre el plano del mapa (o lookup directo sobre el buffer de IDs en RAM en Rust/Godot) usando las coordenadas UV del cursor → devuelve instantáneamente el `LocationId` exacto sin necesidad de colisionadores físicos por provincia.
-4. **Unidades y Edificios Visuales (`MultiMeshInstance3D` + LOD por Zoom):**
+3. **Picking Preciso en Terreno 3D Inclinado (Algoritmo en 2 Pasos, O(1)):**
+   - *Paso A:* Intersección del rayo de cámara con la caja delimitadora vertical del terreno (`Y ∈ [0, max_height * (1 - zoom_progress)]`).
+   - *Paso B:* Si `zoom_progress > 0.85` (mapa casi plano), lectura directa de UV en `Y = 0`; si es vista 3D inclinada, *raymarch* rápido de 24 pasos + 4 iteraciones de bisección sobre el `heightmap` en memoria CPU (~microsegundos). La coordenada UV resultante lee el `LocationId` exacto del buffer `map_ids.r16ui` en RAM, sin colisionadores físicos por provincia.
+4. **Renderizado de Líneas de Frente sobre Terreno 3D (`FrontlineRibbonMesh`):**
+   - `tools/map-compiler` precalcula la polilínea de frontera compartida de cada par de localizaciones adyacentes `(loc_a, loc_b)`.
+   - Cuando `owner[a]` está en guerra con `owner[b]`, Godot construye una cinta de frente (`ImmediateMesh` / malla dinámica solo regenerada cuando `frontlines_version` cambia) cuyo *vertex shader* muestrea el mismo `heightmap` + pequeño sesgo vertical (`+0.03`), logrando frentes nítidos estilo HOI4 pegados perfectamente a montañas y valles en 3D y 2D.
+5. **Unidades y Edificios Visuales (`MultiMeshInstance3D` + LOD por Zoom):**
    - Un `MultiMeshInstance3D` por categoría visual (Cuerpos Terrestres, Aviones, Barcos, Ciudades/Fuertes) lee el buffer de posiciones de Rust.
    - Cuando `zoom_progress < 0.65` muestra modelos 3D estilizados apoyados sobre la altura interpolada del terreno; cuando `zoom_progress >= 0.65` transiciona limpiamente a fichas/símbolos OTAN 2D y líneas de frente nítidas.
 

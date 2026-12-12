@@ -40,7 +40,9 @@ En *Tinto Maps #29*, EU5 divide México/Mesoamérica con altísima granularidad 
 2. **Mecánicas Geográficas Adoptadas de EU5 que Simplifican el Juego:**
    - **Auto-captura por Capital Estatal:** Al ocupar la capital de un Estado y eliminar cualquier localización fortificada dentro del mismo, las demás localizaciones desocupadas del Estado se rinden automáticamente tras 10–15 días.
    - **Impasables (*Wastelands*) y Corredores:** Cumbres abruptas de Sierra Madre Occidental/Oriental/Sur y zonas extremas del Desierto de Altar son impasables; los pasos clave actúan como corredores estratégicos. Al controlar todas las localizaciones vecinas de un impasable, éste adopta el color del dueño para mantener fronteras limpias.
-3. **Pipeline GIS Reproducible (`tools/map-compiler`):**
+   - **Conectividad Marítima y Cruces del Mar de Cortés (`BIT_STRAIT`):** Se incluyen rutas directas *La Paz ↔ Topolobampo/Mazatlán* y *Santa Rosalía ↔ Guaymas* (bloqueables por flotas enemigas en la zona marítima del Mar de Cortés) para que Baja California esté integrada estratégicamente y nunca quede aislada.
+3. **Proyección Cartográfica y Pipeline GIS Reproducible (`tools/map-compiler`):**
+   - **Proyección Equirectangular Recortada (Plate Carrée con corrección de aspecto):** Recorte `lon -118.5° a -86.5°`, `lat 14.0° a 33.0°` con factor de escala horizontal `cos(23.5°) ≈ 0.917`. Evita deformación visual notable en México y **comparte exactamente la misma fórmula UV** que usará el futuro mapa mundial equirectangular en v1.0.
    - Entrada: **INEGI Marco Geoestadístico** (Shapefile `.shp` estatal/municipal) + **INEGI CEM / SRTM** (`.tif` de elevación) + tabla declarativa `data/maps/mexico/regions_merge.ron` que agrupa municipios en las ~195 localizaciones estratégicas.
    - Salida binaria: Textura `map_ids.r16ui` (`4096×2048` para MVP México; `8192×4096` para Mundo), `heightmap.r16`, `map_graph.csr` y `locations_meta.bin`.
 

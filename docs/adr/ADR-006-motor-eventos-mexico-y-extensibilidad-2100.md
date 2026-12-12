@@ -37,7 +37,44 @@ El proyecto tiene dos requisitos de contenido inseparables:
    - Ninguna mecánica pregunta `if year >= 1945`. Todas las capacidades (aviación, blindados, drones, misiles, energía nuclear/fusión, dominios futuros) se activan por **`CapabilityFlags`** desbloqueadas desde `data/tech/*.ron` y `data/eras/*.ron`.
 2. **Esquema Declarativo Unificado de Eventos (`data/events/mexico/*.ron`):**
    - Cada evento declara: `id`, `category` (una de las 8 categorías del PRD), `era_min / era_max` (opcional), `cooldown_days`, `weight` (probabilidad base ponderada), `trigger` (árbol booleano declarativo sobre estado de nación/estado/era), `options` (2 a 4 elecciones con efectos explícitos y `next_event_chain` opcional).
-   - Al cargar, `kuro-data` resuelve todos los nombres (`"nuevo_leon"`, `"oil"`, `"military_bloc"`) a índices numéricos densos (`u16`/`u32`) y compila cada `trigger` a una secuencia corta de opcodes (`Op::NationHasTech(u16)`, `Op::StateControlBelow(u16, u16)`, `Op::AtWar`, `Op::ExternalRelBelow(u8, i16)`).
+   - **Ejemplo de contrato real `.ron` (Evento de México):**
+     ```ron
+     EventDef(
+         id: "mx_corredor_istmo_propuesta",
+         category: InfrastructureMegaproject,
+         era_min: Some("era_01_1900"),
+         era_max: None, // Válido hasta 2100+
+         cooldown_days: 3650,
+         weight: 40,
+         trigger: AllOf([
+             ControlsState("veracruz"),
+             ControlsState("oaxaca"),
+             TreasuryAtLeast(500),
+             Not(HasFlag("istmo_corredor_activo")),
+         ]),
+         options: [
+             EventOption(
+                 label_key: "evt_istmo_opt_construir",
+                 effects: [
+                     AddTreasury(-450),
+                     SetFlag("istmo_corredor_activo"),
+                     AddStateInfra("veracruz", 2),
+                     AddStateInfra("oaxaca", 2),
+                     AddBlocApproval(Industry, 12),
+                     ScheduleEvent(id: "mx_corredor_istmo_inauguracion", delay_days: 360),
+                 ],
+             ),
+             EventOption(
+                 label_key: "evt_istmo_opt_posponer",
+                 effects: [
+                     AddPoliticalPower(25),
+                     AddBlocApproval(Regions, -6),
+                 ],
+             ),
+         ],
+     )
+     ```
+   - Al cargar, `kuro-data` resuelve todos los nombres (`"veracruz"`, `"oaxaca"`, `"Industry"`) a índices numéricos densos (`u16`/`u32`) y compila cada `trigger` a una secuencia corta de opcodes (`Op::ControlsState(u16)`, `Op::TreasuryAtLeast(i64)`, `Op::AtWar`, `Op::ExternalRelBelow(u8, i16)`).
 3. **Evaluación Escalonada sin Lag:**
    - Los eventos se evalúan **mensualmente** (y de forma reactiva solo ante hooks discretos como `OnWarDeclared`, `OnCapitalCaptured`, `OnTechCompleted`), nunca en bucles diarios sobre texto.
    - Incluye un **Controlador de Ritmo (*Event Pacing Director*)** por nación para evitar tanto silencios largos como spam de 5 pop-ups el mismo día.

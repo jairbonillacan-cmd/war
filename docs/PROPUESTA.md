@@ -70,5 +70,6 @@ Para que disfrutes tanto **administrar y desarrollar México entero** como **lib
 
 ## 5. Documentos Formales Asociados
 
-- **[PRD.md](PRD.md):** Especificación completa de requisitos funcionales (`FR-01` a `FR-10`), diseño exacto de los 32 estados/~195 localizaciones, catálogo de eventos de México, desarrollo armamentístico, requisitos no funcionales (`NFR-01` a `NFR-08`) y criterios de aceptación del MVP.
-- **[adr/README.md](adr/README.md):** Conjunto de 8 **Architecture Decision Records (`ADR-001` a `ADR-008`)** que formalizan cada decisión de arquitectura del motor, mapa, gráficos 3D/2D, guerra, eventos, política internacional e IA.
+- **[PRD.md](PRD.md):** Especificación completa (v2.0) con alcance realista en 3 cortes (`v0.3 → v0.6 → v0.9`), fórmulas de combate/economía/warscore, tabla de los 32 estados/~195 localizaciones, requisitos `FR-01` a `FR-10`, `NFR-01` a `NFR-08` y criterios de aceptación.
+- **[PLAN-FASES-Y-TAREAS.md](PLAN-FASES-Y-TAREAS.md):** Plan maestro realista para **1 Dev + IA** dividido en **9 fases (~32 semanas)** y **48 tareas atómicas (`T-01` a `T-48`)** con *Polish Gate* obligatorio para pulir una por una.
+- **[adr/README.md](adr/README.md):** Conjunto de **12 Architecture Decision Records (`ADR-001` a `ADR-012`)** que formalizan cada decisión técnica de **Kuro Engine** (stack, SoA/`Fx64`, mapa EU5 México, shaders 3D/2D, guerra/armamento, eventos 2100+, diplomacia externa, IA, concurrencia `KuroBridge`, saves `.kurosave`, UI reactiva y QA/benchmarks).
