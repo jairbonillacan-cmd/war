@@ -1,0 +1,860 @@
+// Global Systemic Situations (1900 -> 2100+) for Total Horizon (Devand / Kuro Engine).
+// 11 Paradox-style multi-year situations spanning all 6 canonical eras (8 VerifiedHistorical, 3 Projected).
+(
+    schema_version: 1,
+    region_id: "global",
+    situations: [
+        SituationDef(
+            id: "sit_global_great_war_cascade",
+            title_key: "sit_global_great_war_cascade_title",
+            desc_key: "sit_global_great_war_cascade_desc",
+            era_keys: ["industrial_empires"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 1914,
+            reference_date: "1914-07-28",
+            verification_note: "Austria-Hungary declared war on Serbia on 1914-07-28, triggering Entente and Central Powers mobilizations through the 1918-11-11 Compiegne Armistice.",
+            primary_actors: [
+                "country:DEU",
+                "country:AUT",
+                "country:GBR",
+                "country:FRA",
+                "country:RUS",
+                "country:USA",
+                "country:TUR",
+            ],
+            trigger: AllOf([
+                EraIs("industrial_empires"),
+                WorldTensionAtLeast(6500),
+                HasCapability("cap_rail_mobilization"),
+            ]),
+            monthly_progress_bp: 220,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "military_mobilization_cost", value_bp: 1200, duration_days: 30),
+                AddGlobalModifier(stat: "maritime_trade_volume", value_bp: -800, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 2500,
+                    label_key: "sit_global_great_war_cascade_ms_outbreak",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_great_war_outbreak_1914"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 9000,
+                    label_key: "sit_global_great_war_cascade_ms_armistice",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_armistice_1918"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_gw_entente_victory",
+                    label_key: "res_global_gw_entente_victory_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_great_war_cascade", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_great_war_resolved"),
+                        AddTension(-2500),
+                        AddGlobalModifier(stat: "postwar_reconstruction_demand", value_bp: 1500, duration_days: 1095),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:GBR", target: "country:USA", relation: FinancialExposure, delta_bp: 1800),
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Rivalry, delta_bp: 1200),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_gw_negotiated_peace",
+                    label_key: "res_global_gw_negotiated_peace_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_great_war_cascade", value_bp: 6000),
+                        Not(WorldTensionAtLeast(5000)),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_great_war_resolved"),
+                        AddTension(-3000),
+                        AddGlobalModifier(stat: "maritime_trade_volume", value_bp: 600, duration_days: 730),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:DEU", target: "country:GBR", relation: DiplomaticAlignment, delta_bp: 900),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_great_depression",
+            title_key: "sit_global_great_depression_title",
+            desc_key: "sit_global_great_depression_desc",
+            era_keys: ["total_war"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 1929,
+            reference_date: "1929-10-29",
+            verification_note: "Wall Street Black Tuesday crash on 1929-10-29 and UK suspension of the gold standard on 1931-09-21 triggered global trade contraction.",
+            primary_actors: [
+                "country:USA",
+                "country:GBR",
+                "country:DEU",
+                "country:FRA",
+                "country:JPN",
+                "country:MEX",
+                "country:BRA",
+            ],
+            trigger: AllOf([
+                EraIs("total_war"),
+                DateAtLeast("1929-10-01"),
+            ]),
+            monthly_progress_bp: 160,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "global_trade_volume", value_bp: -1500, duration_days: 30),
+                AddGlobalModifier(stat: "industrial_tax_yield", value_bp: -1000, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 2500,
+                    label_key: "sit_global_great_depression_ms_crash",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_black_tuesday_1929"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 7000,
+                    label_key: "sit_global_great_depression_ms_gold_collapse",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_gold_standard_collapse_1931"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_dep_fiscal_recovery",
+                    label_key: "res_global_dep_fiscal_recovery_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_great_depression", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_depression_resolved"),
+                        AddGlobalModifier(stat: "industrial_tax_yield", value_bp: 800, duration_days: 1095),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: TradeDependency, delta_bp: 600),
+                        EdgeDelta(source: "country:USA", target: "country:GBR", relation: FinancialExposure, delta_bp: 500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_dep_autarky_blocs",
+                    label_key: "res_global_dep_autarky_blocs_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_great_depression", value_bp: 7500),
+                        WorldTensionAtLeast(5500),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_depression_resolved"),
+                        AddTension(1500),
+                        AddGlobalModifier(stat: "global_trade_volume", value_bp: -900, duration_days: 1095),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:DEU", target: "country:GBR", relation: Rivalry, delta_bp: 1400),
+                        EdgeDelta(source: "country:JPN", target: "country:USA", relation: Rivalry, delta_bp: 1400),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_wwii_atomic_dawn",
+            title_key: "sit_global_wwii_atomic_dawn_title",
+            desc_key: "sit_global_wwii_atomic_dawn_desc",
+            era_keys: ["total_war"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 1939,
+            reference_date: "1939-09-01",
+            verification_note: "German invasion of Poland on 1939-09-01 escalated into global total war through Bretton Woods (1944-07-22), atomic detonation, and UN entry into force (1945-10-24).",
+            primary_actors: [
+                "country:DEU",
+                "country:GBR",
+                "country:FRA",
+                "country:RUS",
+                "country:USA",
+                "country:JPN",
+                "country:CHN",
+                "country:ITA",
+            ],
+            trigger: AllOf([
+                EraIs("total_war"),
+                WorldTensionAtLeast(8000),
+                HasCapability("cap_mechanized_corps"),
+            ]),
+            monthly_progress_bp: 180,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "military_factory_output", value_bp: 2000, duration_days: 30),
+                AddGlobalModifier(stat: "civilian_infrastructure_damage", value_bp: -1000, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 2000,
+                    label_key: "sit_global_wwii_atomic_dawn_ms_outbreak",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_wwii_outbreak_1939"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 6500,
+                    label_key: "sit_global_wwii_atomic_dawn_ms_bretton_woods",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_bretton_woods_1944"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 9500,
+                    label_key: "sit_global_wwii_atomic_dawn_ms_atomic_un",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_atomic_un_charter_1945"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_wwii_un_bretton_woods",
+                    label_key: "res_global_wwii_un_bretton_woods_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_wwii_atomic_dawn", value_bp: 9800),
+                    effects: [
+                        SetGlobalFlag("global_un_order_established"),
+                        UnlockCapability("cap_fission_weapons"),
+                        AddTension(-2000),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "org:un", relation: Membership, delta_bp: 9000),
+                        EdgeDelta(source: "country:GBR", target: "country:USA", relation: EraTransition, delta_bp: 8500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_wwii_multipolar_armistice",
+                    label_key: "res_global_wwii_multipolar_armistice_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_wwii_atomic_dawn", value_bp: 7000),
+                        Not(WorldTensionAtLeast(5000)),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_un_order_established"),
+                        AddTension(-1500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:RUS", relation: Rivalry, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_cold_war_deterrence",
+            title_key: "sit_global_cold_war_deterrence_title",
+            desc_key: "sit_global_cold_war_deterrence_desc",
+            era_keys: ["cold_war"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 1947,
+            reference_date: "1947-03-12",
+            verification_note: "Truman Doctrine (1947-03-12), NATO (1949-04-04), Sputnik (1957-10-04), and Soviet dissolution (1991-12-26) framed bipolar nuclear deterrence.",
+            primary_actors: [
+                "country:USA",
+                "country:RUS",
+                "country:CHN",
+                "country:GBR",
+                "country:FRA",
+                "org:nato",
+                "org:un",
+            ],
+            trigger: AllOf([
+                EraIs("cold_war"),
+                HasCapability("cap_thermonuclear_triad"),
+            ]),
+            monthly_progress_bp: 90,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "nuclear_deterrence_floor", value_bp: 2500, duration_days: 30),
+                AddGlobalModifier(stat: "aerospace_research_speed", value_bp: 1200, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 2000,
+                    label_key: "sit_global_cold_war_deterrence_ms_truman",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_truman_doctrine_1947"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 5500,
+                    label_key: "sit_global_cold_war_deterrence_ms_sputnik",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_sputnik_space_race_1957"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 9500,
+                    label_key: "sit_global_cold_war_deterrence_ms_end",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_cold_war_end_1991"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_cw_soviet_dissolution",
+                    label_key: "res_global_cw_soviet_dissolution_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_cold_war_deterrence", value_bp: 9800),
+                    effects: [
+                        SetGlobalFlag("global_cold_war_ended"),
+                        AddTension(-3000),
+                        AddGlobalModifier(stat: "global_trade_integration", value_bp: 1800, duration_days: 1825),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:RUS", relation: Rivalry, delta_bp: -2500),
+                        EdgeDelta(source: "country:CHN", target: "country:USA", relation: TradeDependency, delta_bp: 1800),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_cw_detente_treaty",
+                    label_key: "res_global_cw_detente_treaty_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_cold_war_deterrence", value_bp: 7500),
+                        Not(WorldTensionAtLeast(3500)),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_cold_war_ended"),
+                        AddTension(-2000),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:RUS", relation: DiplomaticAlignment, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_decolonization_wave",
+            title_key: "sit_global_decolonization_wave_title",
+            desc_key: "sit_global_decolonization_wave_desc",
+            era_keys: ["cold_war"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 1960,
+            reference_date: "1960-12-14",
+            verification_note: "Bandung Conference (1955-04-18) and UNGA Resolution 1514 (1960-12-14) accelerated sovereign state formation across Asia and Africa through 1975.",
+            primary_actors: [
+                "country:GBR",
+                "country:FRA",
+                "country:IND",
+                "country:IDN",
+                "country:EGY",
+                "country:NGA",
+                "country:DZA",
+                "org:un",
+            ],
+            trigger: AllOf([
+                EraIs("cold_war"),
+                DateAtLeast("1947-08-15"),
+            ]),
+            monthly_progress_bp: 130,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "nonaligned_diplomatic_weight", value_bp: 900, duration_days: 30),
+                AddGlobalModifier(stat: "colonial_garrison_upkeep", value_bp: 1500, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3000,
+                    label_key: "sit_global_decolonization_wave_ms_bandung",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_bandung_nonaligned_1955"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 7500,
+                    label_key: "sit_global_decolonization_wave_ms_un1514",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_un_res_1514_1960"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_decol_sovereign_order",
+                    label_key: "res_global_decol_sovereign_order_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_decolonization_wave", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_decolonization_completed"),
+                        AddGlobalModifier(stat: "un_assembly_legitimacy", value_bp: 1200, duration_days: 1825),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "org:un", relation: Membership, delta_bp: 1500),
+                        EdgeDelta(source: "country:NGA", target: "org:au", relation: Membership, delta_bp: 1500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_decol_commonwealth_ties",
+                    label_key: "res_global_decol_commonwealth_ties_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_decolonization_wave", value_bp: 8000),
+                        EdgeWeightAtLeast(source: "country:IND", target: "org:commonwealth", kind: Membership, value_bp: 5000),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_decolonization_completed"),
+                        AddGlobalModifier(stat: "maritime_trade_efficiency", value_bp: 600, duration_days: 1825),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:GBR", target: "org:commonwealth", relation: CulturalHistoricalTie, delta_bp: 800),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_energy_shocks_1970s",
+            title_key: "sit_global_energy_shocks_1970s_title",
+            desc_key: "sit_global_energy_shocks_1970s_desc",
+            era_keys: ["cold_war"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 1973,
+            reference_date: "1973-10-17",
+            verification_note: "OAPEC announced its oil embargo on 1973-10-17 and the 1979 Iranian Revolution cut crude output, reshaping global energy security and strategic reserves.",
+            primary_actors: [
+                "org:opec",
+                "country:SAU",
+                "country:IRN",
+                "country:USA",
+                "country:JPN",
+                "country:DEU",
+                "country:MEX",
+            ],
+            trigger: AllOf([
+                EraIs("cold_war"),
+                DateAtLeast("1973-10-01"),
+            ]),
+            monthly_progress_bp: 190,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "energy_import_cost", value_bp: 2200, duration_days: 30),
+                AddGlobalModifier(stat: "inflation_pressure", value_bp: 1400, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3500,
+                    label_key: "sit_global_energy_shocks_1970s_ms_embargo",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_oapec_embargo_1973"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8000,
+                    label_key: "sit_global_energy_shocks_1970s_ms_1979",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_iran_oil_shock_1979"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_energy_strategic_reserves",
+                    label_key: "res_global_energy_strategic_reserves_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_energy_shocks_1970s", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_strategic_oil_reserves_active"),
+                        AddGlobalModifier(stat: "energy_shock_resilience", value_bp: 1500, duration_days: 3650),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:MEX", relation: EnergyDependency, delta_bp: 1000),
+                        EdgeDelta(source: "country:JPN", target: "chokepoint:strait_of_hormuz", relation: ChokepointExposure, delta_bp: -500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_energy_cartel_dominance",
+                    label_key: "res_global_energy_cartel_dominance_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_energy_shocks_1970s", value_bp: 8000),
+                        ChokepointDisrupted("chokepoint:strait_of_hormuz"),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_strategic_oil_reserves_active"),
+                        AddGlobalModifier(stat: "energy_import_cost", value_bp: 1200, duration_days: 1825),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:SAU", target: "org:opec", relation: Membership, delta_bp: 800),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_financial_contagion_2008",
+            title_key: "sit_global_financial_contagion_2008_title",
+            desc_key: "sit_global_financial_contagion_2008_desc",
+            era_keys: ["modern_era"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 2008,
+            reference_date: "2008-09-15",
+            verification_note: "Lehman Brothers filed Chapter 11 on 2008-09-15, triggering global credit freeze and the 2009-04-02 G20 London USD 1.1 trillion stabilization package.",
+            primary_actors: [
+                "country:USA",
+                "country:GBR",
+                "country:DEU",
+                "country:CHN",
+                "country:JPN",
+                "country:MEX",
+                "org:eu",
+                "org:g7",
+            ],
+            trigger: AllOf([
+                EraIs("modern_era"),
+                DateAtLeast("2008-09-01"),
+            ]),
+            monthly_progress_bp: 260,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "credit_liquidity", value_bp: -1800, duration_days: 30),
+                AddGlobalModifier(stat: "export_demand", value_bp: -1100, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3000,
+                    label_key: "sit_global_financial_contagion_2008_ms_lehman",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_lehman_collapse_2008"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8000,
+                    label_key: "sit_global_financial_contagion_2008_ms_g20",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_g20_stimulus_2009"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_fin_coordinated_bailout",
+                    label_key: "res_global_fin_coordinated_bailout_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_financial_contagion_2008", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_2008_crisis_contained"),
+                        AddGlobalModifier(stat: "credit_liquidity", value_bp: 1000, duration_days: 1095),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:CHN", target: "org:brics", relation: Membership, delta_bp: 1200),
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: FinancialExposure, delta_bp: 400),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_fin_sovereign_retrenchment",
+                    label_key: "res_global_fin_sovereign_retrenchment_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_financial_contagion_2008", value_bp: 7500),
+                        WorldTensionAtLeast(6000),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_2008_crisis_contained"),
+                        AddGlobalModifier(stat: "global_trade_integration", value_bp: -900, duration_days: 1460),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CHN", relation: Rivalry, delta_bp: 900),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_pandemic_supply_shock",
+            title_key: "sit_global_pandemic_supply_shock_title",
+            desc_key: "sit_global_pandemic_supply_shock_desc",
+            era_keys: ["modern_era"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 2020,
+            reference_date: "2020-03-11",
+            verification_note: "WHO declared COVID-19 a pandemic on 2020-03-11, followed by the 2021-03-23 Suez Ever Given blockage and 2023 Mexico becoming top US trade partner.",
+            primary_actors: [
+                "country:CHN",
+                "country:USA",
+                "country:DEU",
+                "country:IND",
+                "country:MEX",
+                "org:un",
+                "org:eu",
+            ],
+            trigger: AllOf([
+                EraIs("modern_era"),
+                DateAtLeast("2020-03-01"),
+            ]),
+            monthly_progress_bp: 240,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "supply_chain_throughput", value_bp: -1600, duration_days: 30),
+                AddGlobalModifier(stat: "semiconductor_lead_time", value_bp: 1800, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 2500,
+                    label_key: "sit_global_pandemic_supply_shock_ms_who",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_who_pandemic_2020"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 6500,
+                    label_key: "sit_global_pandemic_supply_shock_ms_suez",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_suez_ever_given_2021"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 9000,
+                    label_key: "sit_global_pandemic_supply_shock_ms_nearshoring",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_nearshoring_realignment_2023"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_pan_supply_diversification",
+                    label_key: "res_global_pan_supply_diversification_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_pandemic_supply_shock", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_nearshoring_shift_locked"),
+                        AddGlobalModifier(stat: "regional_manufacturing_output", value_bp: 1100, duration_days: 1825),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:MEX", relation: SupplyChainDependency, delta_bp: 1400),
+                        EdgeDelta(source: "country:USA", target: "country:IND", relation: SupplyChainDependency, delta_bp: 900),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_pan_bloc_fragmentation",
+                    label_key: "res_global_pan_bloc_fragmentation_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_pandemic_supply_shock", value_bp: 8000),
+                        WorldTensionAtLeast(7000),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_nearshoring_shift_locked"),
+                        AddTension(900),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CHN", relation: SanctionsPressure, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_energy_ai_semiconductor_transition",
+            title_key: "sit_global_energy_ai_semiconductor_transition_title",
+            desc_key: "sit_global_energy_ai_semiconductor_transition_desc",
+            era_keys: ["near_future"],
+            scope: World,
+            historical_status: Projected,
+            reference_year: 2028,
+            reference_date: "2028-01-15",
+            verification_note: "Projected 2026-2055 systemic transition modeling AI compute electricity demand, advanced lithography diversification, and clean baseload buildouts.",
+            primary_actors: [
+                "country:USA",
+                "country:CHN",
+                "country:TWN",
+                "country:NLD",
+                "country:KOR",
+                "country:JPN",
+                "country:IND",
+                "country:MEX",
+                "org:eu",
+            ],
+            trigger: AllOf([
+                EraIs("near_future"),
+                HasCapability("cap_ai_logistics_optimization"),
+            ]),
+            monthly_progress_bp: 110,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "grid_power_demand", value_bp: 1600, duration_days: 30),
+                AddGlobalModifier(stat: "semiconductor_capital_intensity", value_bp: 1400, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 4000,
+                    label_key: "sit_global_energy_ai_semiconductor_transition_ms_grid",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_ai_compute_grid_surge_2029"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8500,
+                    label_key: "sit_global_energy_ai_semiconductor_transition_ms_fabs",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_distributed_fab_architecture_2042"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_tech_federated_standards",
+                    label_key: "res_global_tech_federated_standards_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_energy_ai_semiconductor_transition", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_ai_energy_transition_settled"),
+                        UnlockCapability("cap_grid_scale_clean_baseload"),
+                        AddGlobalModifier(stat: "automated_industrial_output", value_bp: 1500, duration_days: 3650),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: SemiconductorDependency, delta_bp: 1000),
+                        EdgeDelta(source: "country:IND", target: "country:JPN", relation: SemiconductorDependency, delta_bp: 900),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_tech_bifurcated_stacks",
+                    label_key: "res_global_tech_bifurcated_stacks_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_energy_ai_semiconductor_transition", value_bp: 8000),
+                        WorldTensionAtLeast(7500),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_ai_energy_transition_settled"),
+                        AddTension(1000),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CHN", relation: SanctionsPressure, delta_bp: 1500),
+                        EdgeDelta(source: "country:CHN", target: "country:TWN", relation: Rivalry, delta_bp: 1000),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_climate_chokepoint_stress",
+            title_key: "sit_global_climate_chokepoint_stress_title",
+            desc_key: "sit_global_climate_chokepoint_stress_desc",
+            era_keys: ["near_future"],
+            scope: World,
+            historical_status: Projected,
+            reference_year: 2038,
+            reference_date: "2038-06-01",
+            verification_note: "Projected 2035-2080 systemic stress extrapolated from 2023 Panama drought restrictions, Red Sea rerouting, Arctic sea-ice retreat, and cross-border migration.",
+            primary_actors: [
+                "chokepoint:panama_canal",
+                "chokepoint:suez_canal",
+                "chokepoint:bab_el_mandeb",
+                "chokepoint:northern_sea_route",
+                "chokepoint:tehuantepec_isthmus",
+                "country:USA",
+                "country:CHN",
+                "country:MEX",
+                "country:IND",
+                "org:un",
+            ],
+            trigger: AllOf([
+                EraIs("near_future"),
+                HasCapability("cap_climate_adaptation_engineering"),
+            ]),
+            monthly_progress_bp: 100,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "maritime_insurance_cost", value_bp: 1400, duration_days: 30),
+                AddGlobalModifier(stat: "climate_infrastructure_upkeep", value_bp: -1100, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 4500,
+                    label_key: "sit_global_climate_chokepoint_stress_ms_dual_canal",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_dual_canal_bottleneck_2040"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8500,
+                    label_key: "sit_global_climate_chokepoint_stress_ms_bypass",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_arctic_isthmus_bypass_2058"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_clim_corridor_compact",
+                    label_key: "res_global_clim_corridor_compact_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_climate_chokepoint_stress", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_corridor_compact_signed"),
+                        AddGlobalModifier(stat: "chokepoint_reroute_cost", value_bp: -1000, duration_days: 3650),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "chokepoint:tehuantepec_isthmus", relation: InfrastructureLink, delta_bp: 1500),
+                        EdgeDelta(source: "country:CHN", target: "chokepoint:northern_sea_route", relation: ChokepointExposure, delta_bp: 1200),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_clim_fortress_watersheds",
+                    label_key: "res_global_clim_fortress_watersheds_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_climate_chokepoint_stress", value_bp: 8000),
+                        WorldTensionAtLeast(7000),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_corridor_compact_signed"),
+                        AddTension(1200),
+                        DisruptChokepoint(id: "chokepoint:panama_canal", severity_bp: 4500, duration_days: 365),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:EGY", target: "country:ETH", relation: Rivalry, delta_bp: 1100),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_global_orbital_frontier_regime",
+            title_key: "sit_global_orbital_frontier_regime_title",
+            desc_key: "sit_global_orbital_frontier_regime_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: World,
+            historical_status: Projected,
+            reference_year: 2075,
+            reference_date: "2075-03-01",
+            verification_note: "Projected 2070-2100+ regime modeling cislunar resource governance, orbital solar baseload treaties, and post-2100 supranational charters (ADR-006).",
+            primary_actors: [
+                "country:USA",
+                "country:CHN",
+                "country:IND",
+                "country:JPN",
+                "org:eu",
+                "org:un",
+            ],
+            trigger: AllOf([
+                EraAtLeast("near_future"),
+                HasCapability("cap_orbital_denial"),
+                DateAtLeast("2070-01-01"),
+            ]),
+            monthly_progress_bp: 95,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "orbital_launch_capacity", value_bp: 1500, duration_days: 30),
+                AddGlobalModifier(stat: "frontier_research_speed", value_bp: 1200, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 4000,
+                    label_key: "sit_global_orbital_frontier_regime_ms_cislunar",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_cislunar_extraction_charter_2078"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 9000,
+                    label_key: "sit_global_orbital_frontier_regime_ms_horizon",
+                    trigger_event_id: None,
+                    news_dispatch_id: Some("news_global_orbital_horizon_compact_2105"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_global_orb_common_charter",
+                    label_key: "res_global_orb_common_charter_label",
+                    trigger: SituationProgressAtLeast(id: "sit_global_orbital_frontier_regime", value_bp: 9500),
+                    effects: [
+                        SetGlobalFlag("global_orbital_charter_ratified"),
+                        UnlockCapability("cap_cislunar_industrial_logistics"),
+                        AddGlobalModifier(stat: "orbital_energy_surplus", value_bp: 1800, duration_days: 3650),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "org:un", relation: DiplomaticAlignment, delta_bp: 1000),
+                        EdgeDelta(source: "country:CHN", target: "org:un", relation: DiplomaticAlignment, delta_bp: 1000),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_global_orb_bloc_enclosures",
+                    label_key: "res_global_orb_bloc_enclosures_label",
+                    trigger: AllOf([
+                        SituationProgressAtLeast(id: "sit_global_orbital_frontier_regime", value_bp: 8500),
+                        WorldTensionAtLeast(7500),
+                    ]),
+                    effects: [
+                        SetGlobalFlag("global_orbital_charter_ratified"),
+                        AddTension(1400),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CHN", relation: Rivalry, delta_bp: 1500),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)

@@ -1,0 +1,421 @@
+(
+    schema_version: 1,
+    region_id: "south_se_asia",
+    situations: [
+        SituationDef(
+            id: "sit_sse_partition_kashmir",
+            title_key: "sit_sse_partition_kashmir_title",
+            desc_key: "sit_sse_partition_kashmir_desc",
+            era_keys: ["industrial_empires", "total_war", "cold_war", "modern_era", "near_future"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1947,
+            reference_date: "1947-08-15",
+            verification_note: "Verified against Indian Independence Act 1947 (1947-08-14/15), UN Kashmir ceasefire (1949-01-01), Dhaka surrender (1971-12-16), Pokhran-II/Chagai-I (May 1998), and Operation Sindoor (May 2025).",
+            primary_actors: ["country:IND", "country:PAK", "country:BGD", "country:CHN"],
+            trigger: AnyOf([IsActor("country:IND"), IsActor("country:PAK"), IsActor("country:BGD")]),
+            monthly_progress_bp: 120,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddTension(15),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3000,
+                    label_key: "sit_sse_partition_kashmir_ms1_label",
+                    trigger_event_id: Some("evt_sse_first_kashmir_war"),
+                    news_dispatch_id: Some("news_sse_kashmir_accession"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 6000,
+                    label_key: "sit_sse_partition_kashmir_ms2_label",
+                    trigger_event_id: Some("evt_sse_bangladesh_liberation_war"),
+                    news_dispatch_id: Some("news_sse_dhaka_surrender"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8500,
+                    label_key: "sit_sse_partition_kashmir_ms3_label",
+                    trigger_event_id: Some("evt_sse_nuclear_tests_1998"),
+                    news_dispatch_id: Some("news_sse_nuclear_tests"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sse_kashmir_loc_settlement",
+                    label_key: "res_sse_kashmir_loc_settlement_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_partition_kashmir", value_bp: 9000), HasGlobalFlag("sse_indus_treaty_signed")]),
+                    effects: [
+                        AddStability(500),
+                        AddTension(-600),
+                        SetGlobalFlag("sse_kashmir_stabilized"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "country:PAK", relation: Rivalry, delta_bp: -1200),
+                        EdgeDelta(source: "country:IND", target: "country:PAK", relation: TerritorialDispute, delta_bp: -800),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_kashmir_nuclear_detente",
+                    label_key: "res_sse_kashmir_nuclear_detente_label",
+                    trigger: AllOf([HasGlobalFlag("sse_south_asia_nuclear"), EraAtLeast("modern_era")]),
+                    effects: [
+                        AddPoliticalPower(60),
+                        AddTension(-250),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "country:PAK", relation: Rivalry, delta_bp: -300),
+                        EdgeDelta(source: "country:IND", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 400),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_kashmir_water_crisis",
+                    label_key: "res_sse_kashmir_water_crisis_label",
+                    trigger: AllOf([HasGlobalFlag("sse_indus_treaty_abeyance"), WorldTensionAtLeast(6000)]),
+                    effects: [
+                        AddStability(-600),
+                        AddTension(900),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "country:PAK", relation: Rivalry, delta_bp: 1500),
+                        EdgeDelta(source: "country:PAK", target: "country:CHN", relation: Alliance, delta_bp: 700),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sse_indochina_asean",
+            title_key: "sit_sse_indochina_asean_title",
+            desc_key: "sit_sse_indochina_asean_desc",
+            era_keys: ["cold_war", "modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1954,
+            reference_date: "1954-05-07",
+            verification_note: "Verified against Dien Bien Phu (1954-05-07), ASEAN Bangkok Declaration (1967-08-08), Fall of Saigon (1975-04-30), Paris Peace Agreements (1991-10-23), and Timor-Leste ASEAN admission (2025-10-26).",
+            primary_actors: ["country:VNM", "country:IDN", "country:THA", "country:SGP", "country:MYS", "country:PHL", "country:KHM", "country:LAO", "country:MMR", "country:BRN", "country:TLS"],
+            trigger: AnyOf([IsActor("country:VNM"), IsActor("country:IDN"), IsActor("country:THA"), IsActor("country:SGP")]),
+            monthly_progress_bp: 140,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddPoliticalPower(3),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3000,
+                    label_key: "sit_sse_indochina_asean_ms1_label",
+                    trigger_event_id: Some("evt_sse_asean_founding"),
+                    news_dispatch_id: Some("news_sse_asean_founded"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 6500,
+                    label_key: "sit_sse_indochina_asean_ms2_label",
+                    trigger_event_id: Some("evt_sse_fall_of_saigon"),
+                    news_dispatch_id: Some("news_sse_saigon_falls"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 9000,
+                    label_key: "sit_sse_indochina_asean_ms3_label",
+                    trigger_event_id: Some("evt_sse_cambodia_invasion"),
+                    news_dispatch_id: Some("news_sse_paris_cambodia"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sse_asean_eleven_unity",
+                    label_key: "res_sse_asean_eleven_unity_label",
+                    trigger: AllOf([HasGlobalFlag("sse_asean_founded"), EraAtLeast("modern_era")]),
+                    effects: [
+                        AddStability(500),
+                        AddMoney(250),
+                        SetGlobalFlag("sse_asean_centrality"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:VNM", target: "org:asean", relation: Membership, delta_bp: 1000),
+                        EdgeDelta(source: "country:TLS", target: "org:asean", relation: Membership, delta_bp: 1000),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_indochina_bloc_rift",
+                    label_key: "res_sse_indochina_bloc_rift_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_indochina_asean", value_bp: 7500), WorldTensionAtLeast(5500)]),
+                    effects: [
+                        AddStability(-350),
+                        AddTension(450),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:KHM", target: "country:CHN", relation: DiplomaticAlignment, delta_bp: 800),
+                        EdgeDelta(source: "country:PHL", target: "country:USA", relation: Alliance, delta_bp: 700),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sse_afghan_graveyard",
+            title_key: "sit_sse_afghan_graveyard_title",
+            desc_key: "sit_sse_afghan_graveyard_desc",
+            era_keys: ["cold_war", "modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1979,
+            reference_date: "1979-12-24",
+            verification_note: "Verified against Soviet intervention (1979-12-24), Soviet withdrawal (1989-02-15), Operation Enduring Freedom (2001-10-07), and Taliban capture of Kabul (2021-08-15).",
+            primary_actors: ["country:AFG", "country:PAK", "country:RUS", "country:USA", "country:IND"],
+            trigger: AnyOf([IsActor("country:AFG"), IsActor("country:PAK")]),
+            monthly_progress_bp: 150,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddTension(20),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3000,
+                    label_key: "sit_sse_afghan_graveyard_ms1_label",
+                    trigger_event_id: Some("evt_sse_soviet_withdrawal"),
+                    news_dispatch_id: Some("news_sse_soviet_troops_kabul"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 6500,
+                    label_key: "sit_sse_afghan_graveyard_ms2_label",
+                    trigger_event_id: Some("evt_sse_us_invasion_afghanistan"),
+                    news_dispatch_id: None,
+                ),
+                SituationMilestone(
+                    threshold_bp: 9000,
+                    label_key: "sit_sse_afghan_graveyard_ms3_label",
+                    trigger_event_id: Some("evt_sse_taliban_return"),
+                    news_dispatch_id: Some("news_sse_kabul_falls"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sse_afghan_emirate_isolation",
+                    label_key: "res_sse_afghan_emirate_isolation_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_afghan_graveyard", value_bp: 9000), EraAtLeast("modern_era")]),
+                    effects: [
+                        AddStability(-500),
+                        AddTension(400),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:AFG", target: "country:PAK", relation: TerritorialDispute, delta_bp: 900),
+                        EdgeDelta(source: "country:AFG", target: "country:USA", relation: Rivalry, delta_bp: 800),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_afghan_transit_corridor",
+                    label_key: "res_sse_afghan_transit_corridor_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_afghan_graveyard", value_bp: 8500), Not(AtWar)]),
+                    effects: [
+                        AddMoney(180),
+                        AddStability(250),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:CHN", target: "country:AFG", relation: CriticalMineralDependency, delta_bp: 700),
+                        EdgeDelta(source: "country:AFG", target: "country:IND", relation: DiplomaticAlignment, delta_bp: 300),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sse_scs_malacca",
+            title_key: "sit_sse_scs_malacca_title",
+            desc_key: "sit_sse_scs_malacca_desc",
+            era_keys: ["modern_era", "near_future"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 2016,
+            reference_date: "2016-07-12",
+            verification_note: "Verified against Philippines v. China UNCLOS arbitration award (2016-07-12) and US-Philippines EDCA expansion (2023); post-2026 milestones are Projected.",
+            primary_actors: ["country:PHL", "country:VNM", "country:MYS", "country:BRN", "country:IDN", "country:SGP", "country:IND", "country:CHN", "country:USA"],
+            trigger: AllOf([EraAtLeast("modern_era"), AnyOf([IsActor("country:PHL"), IsActor("country:VNM"), IsActor("country:SGP"), IsActor("country:IDN"), IsActor("country:MYS")])]),
+            monthly_progress_bp: 130,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddTension(10),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3500,
+                    label_key: "sit_sse_scs_malacca_ms1_label",
+                    trigger_event_id: Some("evt_sse_scs_arbitration"),
+                    news_dispatch_id: Some("news_sse_scs_ruling"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 7500,
+                    label_key: "sit_sse_scs_malacca_ms2_label",
+                    trigger_event_id: Some("evt_sse_malacca_blockade_scare"),
+                    news_dispatch_id: Some("news_sse_malacca_scare"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sse_scs_code_of_conduct",
+                    label_key: "res_sse_scs_code_of_conduct_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_scs_malacca", value_bp: 8000), Not(ChokepointDisrupted("chokepoint:strait_of_malacca"))]),
+                    effects: [
+                        AddStability(450),
+                        AddTension(-500),
+                        AddGlobalModifier(stat: "trade_volume", value_bp: 300, duration_days: 730),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:PHL", target: "country:CHN", relation: TerritorialDispute, delta_bp: -700),
+                        EdgeDelta(source: "country:VNM", target: "country:CHN", relation: TerritorialDispute, delta_bp: -600),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_malacca_bypass_order",
+                    label_key: "res_sse_malacca_bypass_order_label",
+                    trigger: HasGlobalFlag("sse_kra_landbridge"),
+                    effects: [
+                        AddMoney(300),
+                        AddMaterial(150),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IDN", target: "chokepoint:lombok_sunda_straits", relation: ChokepointControl, delta_bp: 900),
+                        EdgeDelta(source: "country:THA", target: "chokepoint:strait_of_malacca", relation: ChokepointExposure, delta_bp: -600),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_scs_deterrence_line",
+                    label_key: "res_sse_scs_deterrence_line_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_scs_malacca", value_bp: 8500), WorldTensionAtLeast(5000)]),
+                    effects: [
+                        AddTension(450),
+                        AddPoliticalPower(40),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:PHL", target: "country:USA", relation: Alliance, delta_bp: 900),
+                        EdgeDelta(source: "country:IND", target: "chokepoint:strait_of_malacca", relation: ChokepointControl, delta_bp: 700),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sse_himalayan_water",
+            title_key: "sit_sse_himalayan_water_title",
+            desc_key: "sit_sse_himalayan_water_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: Regional,
+            historical_status: Projected,
+            reference_year: 2030,
+            reference_date: "2030-06-01",
+            verification_note: "Projected: grounded in China's 2025 Yarlung Tsangpo project start, India's 2025 IWT abeyance, and IPCC Hindu Kush Himalaya hydrology projections.",
+            primary_actors: ["country:IND", "country:PAK", "country:BGD", "country:NPL", "country:BTN", "country:CHN", "country:MDV"],
+            trigger: AllOf([EraAtLeast("near_future"), AnyOf([IsActor("country:IND"), IsActor("country:PAK"), IsActor("country:BGD"), IsActor("country:NPL"), IsActor("country:BTN")])]),
+            monthly_progress_bp: 140,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "food_output", value_bp: -150, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 3500,
+                    label_key: "sit_sse_himalayan_water_ms1_label",
+                    trigger_event_id: Some("evt_sse_brahmaputra_dam_crisis"),
+                    news_dispatch_id: Some("news_sse_brahmaputra_crisis"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 7000,
+                    label_key: "sit_sse_himalayan_water_ms2_label",
+                    trigger_event_id: Some("evt_sse_indus_waters_collapse"),
+                    news_dispatch_id: Some("news_sse_indus_dry_alert"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 9000,
+                    label_key: "sit_sse_himalayan_water_ms3_label",
+                    trigger_event_id: Some("evt_sse_bay_of_bengal_exodus"),
+                    news_dispatch_id: None,
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sse_himalayan_basin_treaty",
+                    label_key: "res_sse_himalayan_basin_treaty_label",
+                    trigger: AnyOf([HasGlobalFlag("sse_indus_treaty_2"), HasGlobalFlag("sse_himalayan_basin_union")]),
+                    effects: [
+                        AddStability(600),
+                        AddTension(-700),
+                        AddGlobalModifier(stat: "food_output", value_bp: 350, duration_days: 1095),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "country:BGD", relation: DiplomaticAlignment, delta_bp: 700),
+                        EdgeDelta(source: "country:IND", target: "country:PAK", relation: Rivalry, delta_bp: -800),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_himalayan_hydro_rivalry",
+                    label_key: "res_sse_himalayan_hydro_rivalry_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_himalayan_water", value_bp: 9200), Not(HasGlobalFlag("sse_himalayan_basin_union"))]),
+                    effects: [
+                        AddStability(-700),
+                        AddTension(850),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "country:CHN", relation: Rivalry, delta_bp: 1100),
+                        EdgeDelta(source: "country:BGD", target: "country:IND", relation: MigrationCorridor, delta_bp: 1000),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_sse_indian_ocean_multipolar",
+            title_key: "sit_sse_indian_ocean_multipolar_title",
+            desc_key: "sit_sse_indian_ocean_multipolar_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: Regional,
+            historical_status: Projected,
+            reference_year: 2035,
+            reference_date: "2035-01-15",
+            verification_note: "Projected: extrapolates 2020-2025 Indo-ASEAN supply-chain diversification, Indonesia's nickel downstreaming and 2025 BRICS entry, and Indian Ocean shipping growth.",
+            primary_actors: ["country:IND", "country:IDN", "country:SGP", "country:VNM", "country:MYS", "country:THA", "country:LKA", "country:MDV"],
+            trigger: AllOf([EraAtLeast("near_future"), AnyOf([IsActor("country:IND"), IsActor("country:IDN"), IsActor("country:SGP"), IsActor("country:VNM")])]),
+            monthly_progress_bp: 125,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "industrial_output", value_bp: 120, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(
+                    threshold_bp: 4000,
+                    label_key: "sit_sse_indian_ocean_multipolar_ms1_label",
+                    trigger_event_id: Some("evt_sse_indian_ocean_compact"),
+                    news_dispatch_id: Some("news_sse_indian_ocean_compact"),
+                ),
+                SituationMilestone(
+                    threshold_bp: 8500,
+                    label_key: "sit_sse_indian_ocean_multipolar_ms2_label",
+                    trigger_event_id: Some("evt_sse_equatorial_orbital_port"),
+                    news_dispatch_id: Some("news_sse_orbital_port"),
+                ),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_sse_ior_maritime_concert",
+                    label_key: "res_sse_ior_maritime_concert_label",
+                    trigger: AllOf([HasGlobalFlag("sse_indian_ocean_compact"), SituationProgressAtLeast(id: "sit_sse_indian_ocean_multipolar", value_bp: 8500)]),
+                    effects: [
+                        AddMoney(450),
+                        AddStability(450),
+                        AddGlobalModifier(stat: "trade_volume", value_bp: 450, duration_days: 1460),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "country:IDN", relation: Alliance, delta_bp: 900),
+                        EdgeDelta(source: "country:IND", target: "country:SGP", relation: TradeDependency, delta_bp: 700),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_sse_ior_fragmented_spheres",
+                    label_key: "res_sse_ior_fragmented_spheres_label",
+                    trigger: AllOf([SituationProgressAtLeast(id: "sit_sse_indian_ocean_multipolar", value_bp: 8500), WorldTensionAtLeast(6000)]),
+                    effects: [
+                        AddTension(500),
+                        AddMaterial(200),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:IND", target: "country:CHN", relation: Rivalry, delta_bp: 900),
+                        EdgeDelta(source: "country:LKA", target: "country:CHN", relation: FinancialExposure, delta_bp: 600),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)

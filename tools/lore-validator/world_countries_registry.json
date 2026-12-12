@@ -1,0 +1,2147 @@
+{
+  "schema_version": 1,
+  "source": {
+    "world_meta": "Estrategia Guerra/data/maps/world_mvp/world_meta.ron",
+    "mexico_blocks": "data/scenarios/mexico_blocks.ron",
+    "eras": "data/eras/eras.ron"
+  },
+  "counts": {
+    "external_countries": 196,
+    "mexico": 1,
+    "blocs": 8,
+    "states": 32,
+    "eras": 6,
+    "orgs": 27,
+    "chokepoints": 19,
+    "total_required_nodes": 283
+  },
+  "mexico": {
+    "node_id": "country:MEX",
+    "iso_a3": "MEX",
+    "world_key": "country_mexico",
+    "owner_shard": "mexico_blocs"
+  },
+  "external_countries": [
+    {
+      "world_id": 84,
+      "iso_a3": "AFG",
+      "world_key": "country_afghanistan",
+      "continent_key": "continent_asia",
+      "node_id": "country:AFG",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 85,
+      "iso_a3": "AGO",
+      "world_key": "country_angola",
+      "continent_key": "continent_africa",
+      "node_id": "country:AGO",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 86,
+      "iso_a3": "ALB",
+      "world_key": "country_albania",
+      "continent_key": "continent_europe",
+      "node_id": "country:ALB",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 87,
+      "iso_a3": "AND",
+      "world_key": "country_andorra",
+      "continent_key": "continent_europe",
+      "node_id": "country:AND",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 88,
+      "iso_a3": "ARE",
+      "world_key": "country_united_arab_emirates",
+      "continent_key": "continent_asia",
+      "node_id": "country:ARE",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 89,
+      "iso_a3": "ARG",
+      "world_key": "country_argentina",
+      "continent_key": "continent_south_america",
+      "node_id": "country:ARG",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 90,
+      "iso_a3": "ARM",
+      "world_key": "country_armenia",
+      "continent_key": "continent_asia",
+      "node_id": "country:ARM",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 91,
+      "iso_a3": "ATA",
+      "world_key": "country_antarctica",
+      "continent_key": "continent_antarctica",
+      "node_id": "country:ATA",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 92,
+      "iso_a3": "ATG",
+      "world_key": "country_antigua_and_barbuda",
+      "continent_key": "continent_north_america",
+      "node_id": "country:ATG",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 93,
+      "iso_a3": "AUS",
+      "world_key": "country_australia",
+      "continent_key": "continent_oceania",
+      "node_id": "country:AUS",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 94,
+      "iso_a3": "AUT",
+      "world_key": "country_austria",
+      "continent_key": "continent_europe",
+      "node_id": "country:AUT",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 95,
+      "iso_a3": "AZE",
+      "world_key": "country_azerbaijan",
+      "continent_key": "continent_asia",
+      "node_id": "country:AZE",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 96,
+      "iso_a3": "BDI",
+      "world_key": "country_burundi",
+      "continent_key": "continent_africa",
+      "node_id": "country:BDI",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 97,
+      "iso_a3": "BEL",
+      "world_key": "country_belgium",
+      "continent_key": "continent_europe",
+      "node_id": "country:BEL",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 98,
+      "iso_a3": "BEN",
+      "world_key": "country_benin",
+      "continent_key": "continent_africa",
+      "node_id": "country:BEN",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 99,
+      "iso_a3": "BFA",
+      "world_key": "country_burkina_faso",
+      "continent_key": "continent_africa",
+      "node_id": "country:BFA",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 100,
+      "iso_a3": "BGD",
+      "world_key": "country_bangladesh",
+      "continent_key": "continent_asia",
+      "node_id": "country:BGD",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 101,
+      "iso_a3": "BGR",
+      "world_key": "country_bulgaria",
+      "continent_key": "continent_europe",
+      "node_id": "country:BGR",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 102,
+      "iso_a3": "BHR",
+      "world_key": "country_bahrain",
+      "continent_key": "continent_asia",
+      "node_id": "country:BHR",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 103,
+      "iso_a3": "BHS",
+      "world_key": "country_bahamas",
+      "continent_key": "continent_north_america",
+      "node_id": "country:BHS",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 104,
+      "iso_a3": "BIH",
+      "world_key": "country_bosnia_and_herzegovina",
+      "continent_key": "continent_europe",
+      "node_id": "country:BIH",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 105,
+      "iso_a3": "BLR",
+      "world_key": "country_belarus",
+      "continent_key": "continent_europe",
+      "node_id": "country:BLR",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 106,
+      "iso_a3": "BLZ",
+      "world_key": "country_belize",
+      "continent_key": "continent_north_america",
+      "node_id": "country:BLZ",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 107,
+      "iso_a3": "BOL",
+      "world_key": "country_bolivia",
+      "continent_key": "continent_south_america",
+      "node_id": "country:BOL",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 108,
+      "iso_a3": "BRA",
+      "world_key": "country_brazil",
+      "continent_key": "continent_south_america",
+      "node_id": "country:BRA",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 109,
+      "iso_a3": "BRB",
+      "world_key": "country_barbados",
+      "continent_key": "continent_north_america",
+      "node_id": "country:BRB",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 110,
+      "iso_a3": "BRN",
+      "world_key": "country_brunei",
+      "continent_key": "continent_asia",
+      "node_id": "country:BRN",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 111,
+      "iso_a3": "BTN",
+      "world_key": "country_bhutan",
+      "continent_key": "continent_asia",
+      "node_id": "country:BTN",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 112,
+      "iso_a3": "BWA",
+      "world_key": "country_botswana",
+      "continent_key": "continent_africa",
+      "node_id": "country:BWA",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 113,
+      "iso_a3": "CAF",
+      "world_key": "country_central_african_republic",
+      "continent_key": "continent_africa",
+      "node_id": "country:CAF",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 114,
+      "iso_a3": "CAN",
+      "world_key": "country_canada",
+      "continent_key": "continent_north_america",
+      "node_id": "country:CAN",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 115,
+      "iso_a3": "CHE",
+      "world_key": "country_switzerland",
+      "continent_key": "continent_europe",
+      "node_id": "country:CHE",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 116,
+      "iso_a3": "CHL",
+      "world_key": "country_chile",
+      "continent_key": "continent_south_america",
+      "node_id": "country:CHL",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 117,
+      "iso_a3": "CHN",
+      "world_key": "country_china",
+      "continent_key": "continent_asia",
+      "node_id": "country:CHN",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 118,
+      "iso_a3": "CIV",
+      "world_key": "country_ivory_coast",
+      "continent_key": "continent_africa",
+      "node_id": "country:CIV",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 119,
+      "iso_a3": "CMR",
+      "world_key": "country_cameroon",
+      "continent_key": "continent_africa",
+      "node_id": "country:CMR",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 120,
+      "iso_a3": "COD",
+      "world_key": "country_dr_congo",
+      "continent_key": "continent_africa",
+      "node_id": "country:COD",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 121,
+      "iso_a3": "COG",
+      "world_key": "country_republic_of_the_congo",
+      "continent_key": "continent_africa",
+      "node_id": "country:COG",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 122,
+      "iso_a3": "COL",
+      "world_key": "country_colombia",
+      "continent_key": "continent_south_america",
+      "node_id": "country:COL",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 123,
+      "iso_a3": "COM",
+      "world_key": "country_comoros",
+      "continent_key": "continent_africa",
+      "node_id": "country:COM",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 124,
+      "iso_a3": "CPV",
+      "world_key": "country_cabo_verde",
+      "continent_key": "continent_africa",
+      "node_id": "country:CPV",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 125,
+      "iso_a3": "CRI",
+      "world_key": "country_costa_rica",
+      "continent_key": "continent_north_america",
+      "node_id": "country:CRI",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 126,
+      "iso_a3": "CUB",
+      "world_key": "country_cuba",
+      "continent_key": "continent_north_america",
+      "node_id": "country:CUB",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 127,
+      "iso_a3": "CYP",
+      "world_key": "country_cyprus",
+      "continent_key": "continent_asia",
+      "node_id": "country:CYP",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 128,
+      "iso_a3": "CZE",
+      "world_key": "country_czechia",
+      "continent_key": "continent_europe",
+      "node_id": "country:CZE",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 129,
+      "iso_a3": "DEU",
+      "world_key": "country_germany",
+      "continent_key": "continent_europe",
+      "node_id": "country:DEU",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 130,
+      "iso_a3": "DJI",
+      "world_key": "country_djibouti",
+      "continent_key": "continent_africa",
+      "node_id": "country:DJI",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 131,
+      "iso_a3": "DMA",
+      "world_key": "country_dominica",
+      "continent_key": "continent_north_america",
+      "node_id": "country:DMA",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 132,
+      "iso_a3": "DNK",
+      "world_key": "country_denmark",
+      "continent_key": "continent_europe",
+      "node_id": "country:DNK",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 133,
+      "iso_a3": "DOM",
+      "world_key": "country_dominican_republic",
+      "continent_key": "continent_north_america",
+      "node_id": "country:DOM",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 134,
+      "iso_a3": "DZA",
+      "world_key": "country_algeria",
+      "continent_key": "continent_africa",
+      "node_id": "country:DZA",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 135,
+      "iso_a3": "ECU",
+      "world_key": "country_ecuador",
+      "continent_key": "continent_south_america",
+      "node_id": "country:ECU",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 136,
+      "iso_a3": "EGY",
+      "world_key": "country_egypt",
+      "continent_key": "continent_africa",
+      "node_id": "country:EGY",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 137,
+      "iso_a3": "ERI",
+      "world_key": "country_eritrea",
+      "continent_key": "continent_africa",
+      "node_id": "country:ERI",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 138,
+      "iso_a3": "ESP",
+      "world_key": "country_spain",
+      "continent_key": "continent_europe",
+      "node_id": "country:ESP",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 139,
+      "iso_a3": "EST",
+      "world_key": "country_estonia",
+      "continent_key": "continent_europe",
+      "node_id": "country:EST",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 140,
+      "iso_a3": "ETH",
+      "world_key": "country_ethiopia",
+      "continent_key": "continent_africa",
+      "node_id": "country:ETH",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 141,
+      "iso_a3": "FIN",
+      "world_key": "country_finland",
+      "continent_key": "continent_europe",
+      "node_id": "country:FIN",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 142,
+      "iso_a3": "FJI",
+      "world_key": "country_fiji",
+      "continent_key": "continent_oceania",
+      "node_id": "country:FJI",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 143,
+      "iso_a3": "FRA",
+      "world_key": "country_france",
+      "continent_key": "continent_europe",
+      "node_id": "country:FRA",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 144,
+      "iso_a3": "FSM",
+      "world_key": "country_micronesia",
+      "continent_key": "continent_oceania",
+      "node_id": "country:FSM",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 145,
+      "iso_a3": "GAB",
+      "world_key": "country_gabon",
+      "continent_key": "continent_africa",
+      "node_id": "country:GAB",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 146,
+      "iso_a3": "GBR",
+      "world_key": "country_united_kingdom",
+      "continent_key": "continent_europe",
+      "node_id": "country:GBR",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 147,
+      "iso_a3": "GEO",
+      "world_key": "country_georgia",
+      "continent_key": "continent_asia",
+      "node_id": "country:GEO",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 148,
+      "iso_a3": "GHA",
+      "world_key": "country_ghana",
+      "continent_key": "continent_africa",
+      "node_id": "country:GHA",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 149,
+      "iso_a3": "GIN",
+      "world_key": "country_guinea",
+      "continent_key": "continent_africa",
+      "node_id": "country:GIN",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 150,
+      "iso_a3": "GMB",
+      "world_key": "country_gambia",
+      "continent_key": "continent_africa",
+      "node_id": "country:GMB",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 151,
+      "iso_a3": "GNB",
+      "world_key": "country_guinea_bissau",
+      "continent_key": "continent_africa",
+      "node_id": "country:GNB",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 152,
+      "iso_a3": "GNQ",
+      "world_key": "country_equatorial_guinea",
+      "continent_key": "continent_africa",
+      "node_id": "country:GNQ",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 153,
+      "iso_a3": "GRC",
+      "world_key": "country_greece",
+      "continent_key": "continent_europe",
+      "node_id": "country:GRC",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 154,
+      "iso_a3": "GRD",
+      "world_key": "country_grenada",
+      "continent_key": "continent_north_america",
+      "node_id": "country:GRD",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 155,
+      "iso_a3": "GRL",
+      "world_key": "country_greenland",
+      "continent_key": "continent_north_america",
+      "node_id": "country:GRL",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 156,
+      "iso_a3": "GTM",
+      "world_key": "country_guatemala",
+      "continent_key": "continent_north_america",
+      "node_id": "country:GTM",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 157,
+      "iso_a3": "GUY",
+      "world_key": "country_guyana",
+      "continent_key": "continent_south_america",
+      "node_id": "country:GUY",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 158,
+      "iso_a3": "HND",
+      "world_key": "country_honduras",
+      "continent_key": "continent_north_america",
+      "node_id": "country:HND",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 159,
+      "iso_a3": "HRV",
+      "world_key": "country_croatia",
+      "continent_key": "continent_europe",
+      "node_id": "country:HRV",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 160,
+      "iso_a3": "HTI",
+      "world_key": "country_haiti",
+      "continent_key": "continent_north_america",
+      "node_id": "country:HTI",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 161,
+      "iso_a3": "HUN",
+      "world_key": "country_hungary",
+      "continent_key": "continent_europe",
+      "node_id": "country:HUN",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 162,
+      "iso_a3": "IDN",
+      "world_key": "country_indonesia",
+      "continent_key": "continent_asia",
+      "node_id": "country:IDN",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 163,
+      "iso_a3": "IND",
+      "world_key": "country_india",
+      "continent_key": "continent_asia",
+      "node_id": "country:IND",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 164,
+      "iso_a3": "IRL",
+      "world_key": "country_ireland",
+      "continent_key": "continent_europe",
+      "node_id": "country:IRL",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 165,
+      "iso_a3": "IRN",
+      "world_key": "country_iran",
+      "continent_key": "continent_asia",
+      "node_id": "country:IRN",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 166,
+      "iso_a3": "IRQ",
+      "world_key": "country_iraq",
+      "continent_key": "continent_asia",
+      "node_id": "country:IRQ",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 167,
+      "iso_a3": "ISL",
+      "world_key": "country_iceland",
+      "continent_key": "continent_europe",
+      "node_id": "country:ISL",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 168,
+      "iso_a3": "ISR",
+      "world_key": "country_israel",
+      "continent_key": "continent_asia",
+      "node_id": "country:ISR",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 169,
+      "iso_a3": "ITA",
+      "world_key": "country_italy",
+      "continent_key": "continent_europe",
+      "node_id": "country:ITA",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 170,
+      "iso_a3": "JAM",
+      "world_key": "country_jamaica",
+      "continent_key": "continent_north_america",
+      "node_id": "country:JAM",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 171,
+      "iso_a3": "JOR",
+      "world_key": "country_jordan",
+      "continent_key": "continent_asia",
+      "node_id": "country:JOR",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 172,
+      "iso_a3": "JPN",
+      "world_key": "country_japan",
+      "continent_key": "continent_asia",
+      "node_id": "country:JPN",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 173,
+      "iso_a3": "KAZ",
+      "world_key": "country_kazakhstan",
+      "continent_key": "continent_asia",
+      "node_id": "country:KAZ",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 174,
+      "iso_a3": "KEN",
+      "world_key": "country_kenya",
+      "continent_key": "continent_africa",
+      "node_id": "country:KEN",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 175,
+      "iso_a3": "KGZ",
+      "world_key": "country_kyrgyzstan",
+      "continent_key": "continent_asia",
+      "node_id": "country:KGZ",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 176,
+      "iso_a3": "KHM",
+      "world_key": "country_cambodia",
+      "continent_key": "continent_asia",
+      "node_id": "country:KHM",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 177,
+      "iso_a3": "KIR",
+      "world_key": "country_kiribati",
+      "continent_key": "continent_oceania",
+      "node_id": "country:KIR",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 178,
+      "iso_a3": "KNA",
+      "world_key": "country_saint_kitts_and_nevis",
+      "continent_key": "continent_north_america",
+      "node_id": "country:KNA",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 179,
+      "iso_a3": "KOR",
+      "world_key": "country_south_korea",
+      "continent_key": "continent_asia",
+      "node_id": "country:KOR",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 180,
+      "iso_a3": "KOS",
+      "world_key": "country_kosovo",
+      "continent_key": "continent_europe",
+      "node_id": "country:KOS",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 181,
+      "iso_a3": "KWT",
+      "world_key": "country_kuwait",
+      "continent_key": "continent_asia",
+      "node_id": "country:KWT",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 182,
+      "iso_a3": "LAO",
+      "world_key": "country_laos",
+      "continent_key": "continent_asia",
+      "node_id": "country:LAO",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 183,
+      "iso_a3": "LBN",
+      "world_key": "country_lebanon",
+      "continent_key": "continent_asia",
+      "node_id": "country:LBN",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 184,
+      "iso_a3": "LBR",
+      "world_key": "country_liberia",
+      "continent_key": "continent_africa",
+      "node_id": "country:LBR",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 185,
+      "iso_a3": "LBY",
+      "world_key": "country_libya",
+      "continent_key": "continent_africa",
+      "node_id": "country:LBY",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 186,
+      "iso_a3": "LCA",
+      "world_key": "country_saint_lucia",
+      "continent_key": "continent_north_america",
+      "node_id": "country:LCA",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 187,
+      "iso_a3": "LIE",
+      "world_key": "country_liechtenstein",
+      "continent_key": "continent_europe",
+      "node_id": "country:LIE",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 188,
+      "iso_a3": "LKA",
+      "world_key": "country_sri_lanka",
+      "continent_key": "continent_asia",
+      "node_id": "country:LKA",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 189,
+      "iso_a3": "LSO",
+      "world_key": "country_lesotho",
+      "continent_key": "continent_africa",
+      "node_id": "country:LSO",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 190,
+      "iso_a3": "LTU",
+      "world_key": "country_lithuania",
+      "continent_key": "continent_europe",
+      "node_id": "country:LTU",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 191,
+      "iso_a3": "LUX",
+      "world_key": "country_luxembourg",
+      "continent_key": "continent_europe",
+      "node_id": "country:LUX",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 192,
+      "iso_a3": "LVA",
+      "world_key": "country_latvia",
+      "continent_key": "continent_europe",
+      "node_id": "country:LVA",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 193,
+      "iso_a3": "MAR",
+      "world_key": "country_morocco",
+      "continent_key": "continent_africa",
+      "node_id": "country:MAR",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 194,
+      "iso_a3": "MDA",
+      "world_key": "country_moldova",
+      "continent_key": "continent_europe",
+      "node_id": "country:MDA",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 195,
+      "iso_a3": "MDG",
+      "world_key": "country_madagascar",
+      "continent_key": "continent_africa",
+      "node_id": "country:MDG",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 196,
+      "iso_a3": "MDV",
+      "world_key": "country_maldives",
+      "continent_key": "continent_asia",
+      "node_id": "country:MDV",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 197,
+      "iso_a3": "MHL",
+      "world_key": "country_marshall_islands",
+      "continent_key": "continent_oceania",
+      "node_id": "country:MHL",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 198,
+      "iso_a3": "MKD",
+      "world_key": "country_north_macedonia",
+      "continent_key": "continent_europe",
+      "node_id": "country:MKD",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 199,
+      "iso_a3": "MLI",
+      "world_key": "country_mali",
+      "continent_key": "continent_africa",
+      "node_id": "country:MLI",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 200,
+      "iso_a3": "MLT",
+      "world_key": "country_malta",
+      "continent_key": "continent_europe",
+      "node_id": "country:MLT",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 201,
+      "iso_a3": "MMR",
+      "world_key": "country_myanmar",
+      "continent_key": "continent_asia",
+      "node_id": "country:MMR",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 202,
+      "iso_a3": "MNE",
+      "world_key": "country_montenegro",
+      "continent_key": "continent_europe",
+      "node_id": "country:MNE",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 203,
+      "iso_a3": "MNG",
+      "world_key": "country_mongolia",
+      "continent_key": "continent_asia",
+      "node_id": "country:MNG",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 204,
+      "iso_a3": "MOZ",
+      "world_key": "country_mozambique",
+      "continent_key": "continent_africa",
+      "node_id": "country:MOZ",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 205,
+      "iso_a3": "MRT",
+      "world_key": "country_mauritania",
+      "continent_key": "continent_africa",
+      "node_id": "country:MRT",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 206,
+      "iso_a3": "MUS",
+      "world_key": "country_mauritius",
+      "continent_key": "continent_africa",
+      "node_id": "country:MUS",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 207,
+      "iso_a3": "MWI",
+      "world_key": "country_malawi",
+      "continent_key": "continent_africa",
+      "node_id": "country:MWI",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 208,
+      "iso_a3": "MYS",
+      "world_key": "country_malaysia",
+      "continent_key": "continent_asia",
+      "node_id": "country:MYS",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 209,
+      "iso_a3": "NAM",
+      "world_key": "country_namibia",
+      "continent_key": "continent_africa",
+      "node_id": "country:NAM",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 210,
+      "iso_a3": "NER",
+      "world_key": "country_niger",
+      "continent_key": "continent_africa",
+      "node_id": "country:NER",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 211,
+      "iso_a3": "NGA",
+      "world_key": "country_nigeria",
+      "continent_key": "continent_africa",
+      "node_id": "country:NGA",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 212,
+      "iso_a3": "NIC",
+      "world_key": "country_nicaragua",
+      "continent_key": "continent_north_america",
+      "node_id": "country:NIC",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 213,
+      "iso_a3": "NLD",
+      "world_key": "country_netherlands",
+      "continent_key": "continent_europe",
+      "node_id": "country:NLD",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 214,
+      "iso_a3": "NOR",
+      "world_key": "country_norway",
+      "continent_key": "continent_europe",
+      "node_id": "country:NOR",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 215,
+      "iso_a3": "NPL",
+      "world_key": "country_nepal",
+      "continent_key": "continent_asia",
+      "node_id": "country:NPL",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 216,
+      "iso_a3": "NZL",
+      "world_key": "country_new_zealand",
+      "continent_key": "continent_oceania",
+      "node_id": "country:NZL",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 217,
+      "iso_a3": "OMN",
+      "world_key": "country_oman",
+      "continent_key": "continent_asia",
+      "node_id": "country:OMN",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 218,
+      "iso_a3": "PAK",
+      "world_key": "country_pakistan",
+      "continent_key": "continent_asia",
+      "node_id": "country:PAK",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 219,
+      "iso_a3": "PAN",
+      "world_key": "country_panama",
+      "continent_key": "continent_north_america",
+      "node_id": "country:PAN",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 220,
+      "iso_a3": "PER",
+      "world_key": "country_peru",
+      "continent_key": "continent_south_america",
+      "node_id": "country:PER",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 221,
+      "iso_a3": "PHL",
+      "world_key": "country_philippines",
+      "continent_key": "continent_asia",
+      "node_id": "country:PHL",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 222,
+      "iso_a3": "PLW",
+      "world_key": "country_palau",
+      "continent_key": "continent_oceania",
+      "node_id": "country:PLW",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 223,
+      "iso_a3": "PNG",
+      "world_key": "country_papua_new_guinea",
+      "continent_key": "continent_oceania",
+      "node_id": "country:PNG",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 224,
+      "iso_a3": "POL",
+      "world_key": "country_poland",
+      "continent_key": "continent_europe",
+      "node_id": "country:POL",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 225,
+      "iso_a3": "PRK",
+      "world_key": "country_north_korea",
+      "continent_key": "continent_asia",
+      "node_id": "country:PRK",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 226,
+      "iso_a3": "PRT",
+      "world_key": "country_portugal",
+      "continent_key": "continent_europe",
+      "node_id": "country:PRT",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 227,
+      "iso_a3": "PRY",
+      "world_key": "country_paraguay",
+      "continent_key": "continent_south_america",
+      "node_id": "country:PRY",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 228,
+      "iso_a3": "PSX",
+      "world_key": "country_palestine",
+      "continent_key": "continent_asia",
+      "node_id": "country:PSX",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 229,
+      "iso_a3": "QAT",
+      "world_key": "country_qatar",
+      "continent_key": "continent_asia",
+      "node_id": "country:QAT",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 230,
+      "iso_a3": "ROU",
+      "world_key": "country_romania",
+      "continent_key": "continent_europe",
+      "node_id": "country:ROU",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 231,
+      "iso_a3": "RUS",
+      "world_key": "country_russia",
+      "continent_key": "continent_europe",
+      "node_id": "country:RUS",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 232,
+      "iso_a3": "RWA",
+      "world_key": "country_rwanda",
+      "continent_key": "continent_africa",
+      "node_id": "country:RWA",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 233,
+      "iso_a3": "SAH",
+      "world_key": "country_western_sahara",
+      "continent_key": "continent_africa",
+      "node_id": "country:SAH",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 234,
+      "iso_a3": "SAU",
+      "world_key": "country_saudi_arabia",
+      "continent_key": "continent_asia",
+      "node_id": "country:SAU",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 235,
+      "iso_a3": "SDN",
+      "world_key": "country_sudan",
+      "continent_key": "continent_africa",
+      "node_id": "country:SDN",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 236,
+      "iso_a3": "SDS",
+      "world_key": "country_south_sudan",
+      "continent_key": "continent_africa",
+      "node_id": "country:SDS",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 237,
+      "iso_a3": "SEN",
+      "world_key": "country_senegal",
+      "continent_key": "continent_africa",
+      "node_id": "country:SEN",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 238,
+      "iso_a3": "SGP",
+      "world_key": "country_singapore",
+      "continent_key": "continent_asia",
+      "node_id": "country:SGP",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 239,
+      "iso_a3": "SLB",
+      "world_key": "country_solomon_islands",
+      "continent_key": "continent_oceania",
+      "node_id": "country:SLB",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 240,
+      "iso_a3": "SLE",
+      "world_key": "country_sierra_leone",
+      "continent_key": "continent_africa",
+      "node_id": "country:SLE",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 241,
+      "iso_a3": "SLV",
+      "world_key": "country_el_salvador",
+      "continent_key": "continent_north_america",
+      "node_id": "country:SLV",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 242,
+      "iso_a3": "SMR",
+      "world_key": "country_san_marino",
+      "continent_key": "continent_europe",
+      "node_id": "country:SMR",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 243,
+      "iso_a3": "SOM",
+      "world_key": "country_somalia",
+      "continent_key": "continent_africa",
+      "node_id": "country:SOM",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 244,
+      "iso_a3": "SRB",
+      "world_key": "country_serbia",
+      "continent_key": "continent_europe",
+      "node_id": "country:SRB",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 245,
+      "iso_a3": "STP",
+      "world_key": "country_sao_tome_and_principe",
+      "continent_key": "continent_africa",
+      "node_id": "country:STP",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 246,
+      "iso_a3": "SUR",
+      "world_key": "country_suriname",
+      "continent_key": "continent_south_america",
+      "node_id": "country:SUR",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 247,
+      "iso_a3": "SVK",
+      "world_key": "country_slovakia",
+      "continent_key": "continent_europe",
+      "node_id": "country:SVK",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 248,
+      "iso_a3": "SVN",
+      "world_key": "country_slovenia",
+      "continent_key": "continent_europe",
+      "node_id": "country:SVN",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 249,
+      "iso_a3": "SWE",
+      "world_key": "country_sweden",
+      "continent_key": "continent_europe",
+      "node_id": "country:SWE",
+      "owner_shard": "europe_west"
+    },
+    {
+      "world_id": 250,
+      "iso_a3": "SWZ",
+      "world_key": "country_eswatini",
+      "continent_key": "continent_africa",
+      "node_id": "country:SWZ",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 251,
+      "iso_a3": "SYC",
+      "world_key": "country_seychelles",
+      "continent_key": "continent_africa",
+      "node_id": "country:SYC",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 252,
+      "iso_a3": "SYR",
+      "world_key": "country_syria",
+      "continent_key": "continent_asia",
+      "node_id": "country:SYR",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 253,
+      "iso_a3": "TCD",
+      "world_key": "country_chad",
+      "continent_key": "continent_africa",
+      "node_id": "country:TCD",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 254,
+      "iso_a3": "TGO",
+      "world_key": "country_togo",
+      "continent_key": "continent_africa",
+      "node_id": "country:TGO",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 255,
+      "iso_a3": "THA",
+      "world_key": "country_thailand",
+      "continent_key": "continent_asia",
+      "node_id": "country:THA",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 256,
+      "iso_a3": "TJK",
+      "world_key": "country_tajikistan",
+      "continent_key": "continent_asia",
+      "node_id": "country:TJK",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 257,
+      "iso_a3": "TKM",
+      "world_key": "country_turkmenistan",
+      "continent_key": "continent_asia",
+      "node_id": "country:TKM",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 258,
+      "iso_a3": "TLS",
+      "world_key": "country_timor_leste",
+      "continent_key": "continent_asia",
+      "node_id": "country:TLS",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 259,
+      "iso_a3": "TON",
+      "world_key": "country_tonga",
+      "continent_key": "continent_oceania",
+      "node_id": "country:TON",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 260,
+      "iso_a3": "TTO",
+      "world_key": "country_trinidad_and_tobago",
+      "continent_key": "continent_north_america",
+      "node_id": "country:TTO",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 261,
+      "iso_a3": "TUN",
+      "world_key": "country_tunisia",
+      "continent_key": "continent_africa",
+      "node_id": "country:TUN",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 262,
+      "iso_a3": "TUR",
+      "world_key": "country_turkey",
+      "continent_key": "continent_asia",
+      "node_id": "country:TUR",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 263,
+      "iso_a3": "TUV",
+      "world_key": "country_tuvalu",
+      "continent_key": "continent_oceania",
+      "node_id": "country:TUV",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 264,
+      "iso_a3": "TWN",
+      "world_key": "country_taiwan",
+      "continent_key": "continent_asia",
+      "node_id": "country:TWN",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 265,
+      "iso_a3": "TZA",
+      "world_key": "country_tanzania",
+      "continent_key": "continent_africa",
+      "node_id": "country:TZA",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 266,
+      "iso_a3": "UGA",
+      "world_key": "country_uganda",
+      "continent_key": "continent_africa",
+      "node_id": "country:UGA",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 267,
+      "iso_a3": "UKR",
+      "world_key": "country_ukraine",
+      "continent_key": "continent_europe",
+      "node_id": "country:UKR",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 268,
+      "iso_a3": "URY",
+      "world_key": "country_uruguay",
+      "continent_key": "continent_south_america",
+      "node_id": "country:URY",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 269,
+      "iso_a3": "USA",
+      "world_key": "country_united_states",
+      "continent_key": "continent_north_america",
+      "node_id": "country:USA",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 270,
+      "iso_a3": "UZB",
+      "world_key": "country_uzbekistan",
+      "continent_key": "continent_asia",
+      "node_id": "country:UZB",
+      "owner_shard": "eurasia_east"
+    },
+    {
+      "world_id": 271,
+      "iso_a3": "VCT",
+      "world_key": "country_saint_vincent_and_the_grenadines",
+      "continent_key": "continent_north_america",
+      "node_id": "country:VCT",
+      "owner_shard": "americas_north"
+    },
+    {
+      "world_id": 272,
+      "iso_a3": "VEN",
+      "world_key": "country_venezuela",
+      "continent_key": "continent_south_america",
+      "node_id": "country:VEN",
+      "owner_shard": "americas_south"
+    },
+    {
+      "world_id": 273,
+      "iso_a3": "VNM",
+      "world_key": "country_vietnam",
+      "continent_key": "continent_asia",
+      "node_id": "country:VNM",
+      "owner_shard": "south_se_asia"
+    },
+    {
+      "world_id": 274,
+      "iso_a3": "VUT",
+      "world_key": "country_vanuatu",
+      "continent_key": "continent_oceania",
+      "node_id": "country:VUT",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 275,
+      "iso_a3": "WSM",
+      "world_key": "country_samoa",
+      "continent_key": "continent_oceania",
+      "node_id": "country:WSM",
+      "owner_shard": "east_asia_oceania"
+    },
+    {
+      "world_id": 276,
+      "iso_a3": "YEM",
+      "world_key": "country_yemen",
+      "continent_key": "continent_asia",
+      "node_id": "country:YEM",
+      "owner_shard": "mena"
+    },
+    {
+      "world_id": 277,
+      "iso_a3": "ZAF",
+      "world_key": "country_south_africa",
+      "continent_key": "continent_africa",
+      "node_id": "country:ZAF",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 278,
+      "iso_a3": "ZMB",
+      "world_key": "country_zambia",
+      "continent_key": "continent_africa",
+      "node_id": "country:ZMB",
+      "owner_shard": "africa_sub"
+    },
+    {
+      "world_id": 279,
+      "iso_a3": "ZWE",
+      "world_key": "country_zimbabwe",
+      "continent_key": "continent_africa",
+      "node_id": "country:ZWE",
+      "owner_shard": "africa_sub"
+    }
+  ],
+  "blocs": [
+    {
+      "node_id": "bloc:bloc_northeast",
+      "key": "bloc_northeast",
+      "state_keys": [
+        "state_nuevo_leon",
+        "state_tamaulipas"
+      ]
+    },
+    {
+      "node_id": "bloc:bloc_central_highlands",
+      "key": "bloc_central_highlands",
+      "state_keys": [
+        "state_cdmx",
+        "state_edomex",
+        "state_puebla",
+        "state_hidalgo",
+        "state_morelos",
+        "state_tlaxcala"
+      ]
+    },
+    {
+      "node_id": "bloc:bloc_gulf_south",
+      "key": "bloc_gulf_south",
+      "state_keys": [
+        "state_veracruz",
+        "state_tabasco",
+        "state_oaxaca",
+        "state_guerrero",
+        "state_chiapas"
+      ]
+    },
+    {
+      "node_id": "bloc:bloc_north",
+      "key": "bloc_north",
+      "state_keys": [
+        "state_chihuahua",
+        "state_coahuila",
+        "state_durango",
+        "state_zacatecas"
+      ]
+    },
+    {
+      "node_id": "bloc:bloc_west",
+      "key": "bloc_west",
+      "state_keys": [
+        "state_jalisco",
+        "state_nayarit",
+        "state_colima",
+        "state_michoacan"
+      ]
+    },
+    {
+      "node_id": "bloc:bloc_bajio",
+      "key": "bloc_bajio",
+      "state_keys": [
+        "state_guanajuato",
+        "state_queretaro",
+        "state_aguascalientes",
+        "state_slp"
+      ]
+    },
+    {
+      "node_id": "bloc:bloc_northwest",
+      "key": "bloc_northwest",
+      "state_keys": [
+        "state_bc",
+        "state_bcs",
+        "state_sonora",
+        "state_sinaloa"
+      ]
+    },
+    {
+      "node_id": "bloc:bloc_yucatan",
+      "key": "bloc_yucatan",
+      "state_keys": [
+        "state_campeche",
+        "state_yucatan",
+        "state_qroo"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "node_id": "state:state_nuevo_leon",
+      "key": "state_nuevo_leon",
+      "bloc_key": "bloc_northeast"
+    },
+    {
+      "node_id": "state:state_tamaulipas",
+      "key": "state_tamaulipas",
+      "bloc_key": "bloc_northeast"
+    },
+    {
+      "node_id": "state:state_cdmx",
+      "key": "state_cdmx",
+      "bloc_key": "bloc_central_highlands"
+    },
+    {
+      "node_id": "state:state_edomex",
+      "key": "state_edomex",
+      "bloc_key": "bloc_central_highlands"
+    },
+    {
+      "node_id": "state:state_puebla",
+      "key": "state_puebla",
+      "bloc_key": "bloc_central_highlands"
+    },
+    {
+      "node_id": "state:state_hidalgo",
+      "key": "state_hidalgo",
+      "bloc_key": "bloc_central_highlands"
+    },
+    {
+      "node_id": "state:state_morelos",
+      "key": "state_morelos",
+      "bloc_key": "bloc_central_highlands"
+    },
+    {
+      "node_id": "state:state_tlaxcala",
+      "key": "state_tlaxcala",
+      "bloc_key": "bloc_central_highlands"
+    },
+    {
+      "node_id": "state:state_veracruz",
+      "key": "state_veracruz",
+      "bloc_key": "bloc_gulf_south"
+    },
+    {
+      "node_id": "state:state_tabasco",
+      "key": "state_tabasco",
+      "bloc_key": "bloc_gulf_south"
+    },
+    {
+      "node_id": "state:state_oaxaca",
+      "key": "state_oaxaca",
+      "bloc_key": "bloc_gulf_south"
+    },
+    {
+      "node_id": "state:state_guerrero",
+      "key": "state_guerrero",
+      "bloc_key": "bloc_gulf_south"
+    },
+    {
+      "node_id": "state:state_chiapas",
+      "key": "state_chiapas",
+      "bloc_key": "bloc_gulf_south"
+    },
+    {
+      "node_id": "state:state_chihuahua",
+      "key": "state_chihuahua",
+      "bloc_key": "bloc_north"
+    },
+    {
+      "node_id": "state:state_coahuila",
+      "key": "state_coahuila",
+      "bloc_key": "bloc_north"
+    },
+    {
+      "node_id": "state:state_durango",
+      "key": "state_durango",
+      "bloc_key": "bloc_north"
+    },
+    {
+      "node_id": "state:state_zacatecas",
+      "key": "state_zacatecas",
+      "bloc_key": "bloc_north"
+    },
+    {
+      "node_id": "state:state_jalisco",
+      "key": "state_jalisco",
+      "bloc_key": "bloc_west"
+    },
+    {
+      "node_id": "state:state_nayarit",
+      "key": "state_nayarit",
+      "bloc_key": "bloc_west"
+    },
+    {
+      "node_id": "state:state_colima",
+      "key": "state_colima",
+      "bloc_key": "bloc_west"
+    },
+    {
+      "node_id": "state:state_michoacan",
+      "key": "state_michoacan",
+      "bloc_key": "bloc_west"
+    },
+    {
+      "node_id": "state:state_guanajuato",
+      "key": "state_guanajuato",
+      "bloc_key": "bloc_bajio"
+    },
+    {
+      "node_id": "state:state_queretaro",
+      "key": "state_queretaro",
+      "bloc_key": "bloc_bajio"
+    },
+    {
+      "node_id": "state:state_aguascalientes",
+      "key": "state_aguascalientes",
+      "bloc_key": "bloc_bajio"
+    },
+    {
+      "node_id": "state:state_slp",
+      "key": "state_slp",
+      "bloc_key": "bloc_bajio"
+    },
+    {
+      "node_id": "state:state_bc",
+      "key": "state_bc",
+      "bloc_key": "bloc_northwest"
+    },
+    {
+      "node_id": "state:state_bcs",
+      "key": "state_bcs",
+      "bloc_key": "bloc_northwest"
+    },
+    {
+      "node_id": "state:state_sonora",
+      "key": "state_sonora",
+      "bloc_key": "bloc_northwest"
+    },
+    {
+      "node_id": "state:state_sinaloa",
+      "key": "state_sinaloa",
+      "bloc_key": "bloc_northwest"
+    },
+    {
+      "node_id": "state:state_campeche",
+      "key": "state_campeche",
+      "bloc_key": "bloc_yucatan"
+    },
+    {
+      "node_id": "state:state_yucatan",
+      "key": "state_yucatan",
+      "bloc_key": "bloc_yucatan"
+    },
+    {
+      "node_id": "state:state_qroo",
+      "key": "state_qroo",
+      "bloc_key": "bloc_yucatan"
+    }
+  ],
+  "eras": [
+    {
+      "id": 0,
+      "key": "industrial_empires",
+      "start_year": 1900,
+      "end_year": 1918
+    },
+    {
+      "id": 1,
+      "key": "total_war",
+      "start_year": 1919,
+      "end_year": 1945
+    },
+    {
+      "id": 2,
+      "key": "cold_war",
+      "start_year": 1946,
+      "end_year": 1991
+    },
+    {
+      "id": 3,
+      "key": "modern_era",
+      "start_year": 1992,
+      "end_year": 2025
+    },
+    {
+      "id": 4,
+      "key": "near_future",
+      "start_year": 2026,
+      "end_year": 2100
+    },
+    {
+      "id": 5,
+      "key": "endless_horizon",
+      "start_year": 2101,
+      "end_year": null
+    }
+  ],
+  "orgs": [
+    "org:un",
+    "org:nato",
+    "org:eu",
+    "org:usmca",
+    "org:brics",
+    "org:opec",
+    "org:asean",
+    "org:au",
+    "org:mercosur",
+    "org:oas",
+    "org:quad",
+    "org:sco",
+    "org:csto",
+    "org:ecowas",
+    "org:gcc",
+    "org:arab_league",
+    "org:celac",
+    "org:pacific_alliance",
+    "org:commonwealth",
+    "org:g7",
+    "org:apec",
+    "org:sadc",
+    "org:eac",
+    "org:caricom",
+    "org:sica",
+    "org:nordic_council",
+    "org:pif"
+  ],
+  "chokepoints": [
+    "chokepoint:panama_canal",
+    "chokepoint:suez_canal",
+    "chokepoint:strait_of_hormuz",
+    "chokepoint:strait_of_malacca",
+    "chokepoint:bab_el_mandeb",
+    "chokepoint:turkish_straits",
+    "chokepoint:strait_of_gibraltar",
+    "chokepoint:taiwan_strait",
+    "chokepoint:danish_straits",
+    "chokepoint:giuk_gap",
+    "chokepoint:northern_sea_route",
+    "chokepoint:cape_of_good_hope",
+    "chokepoint:tehuantepec_isthmus",
+    "chokepoint:laredo_border_corridor",
+    "chokepoint:english_channel",
+    "chokepoint:korean_strait",
+    "chokepoint:lombok_sunda_straits",
+    "chokepoint:magellan_drake_passage",
+    "chokepoint:mozambique_channel"
+  ],
+  "offmap_power_groups": [
+    "offmap_usa",
+    "offmap_europe",
+    "offmap_eurasia_asia",
+    "offmap_latam",
+    "offmap_global_markets"
+  ],
+  "shard_country_assignment": {
+    "americas_north": [
+      "ATG",
+      "BHS",
+      "BLZ",
+      "BRB",
+      "CAN",
+      "CRI",
+      "CUB",
+      "DMA",
+      "DOM",
+      "GRD",
+      "GRL",
+      "GTM",
+      "HND",
+      "HTI",
+      "JAM",
+      "KNA",
+      "LCA",
+      "NIC",
+      "PAN",
+      "SLV",
+      "TTO",
+      "USA",
+      "VCT"
+    ],
+    "americas_south": [
+      "ARG",
+      "BOL",
+      "BRA",
+      "CHL",
+      "COL",
+      "ECU",
+      "GUY",
+      "PER",
+      "PRY",
+      "SUR",
+      "URY",
+      "VEN"
+    ],
+    "europe_west": [
+      "AND",
+      "AUT",
+      "BEL",
+      "CHE",
+      "DEU",
+      "DNK",
+      "ESP",
+      "FIN",
+      "FRA",
+      "GBR",
+      "GRC",
+      "IRL",
+      "ISL",
+      "ITA",
+      "LIE",
+      "LUX",
+      "MLT",
+      "NLD",
+      "NOR",
+      "PRT",
+      "SMR",
+      "SWE"
+    ],
+    "eurasia_east": [
+      "ALB",
+      "ARM",
+      "AZE",
+      "BGR",
+      "BIH",
+      "BLR",
+      "CZE",
+      "EST",
+      "GEO",
+      "HRV",
+      "HUN",
+      "KAZ",
+      "KGZ",
+      "KOS",
+      "LTU",
+      "LVA",
+      "MDA",
+      "MKD",
+      "MNE",
+      "POL",
+      "ROU",
+      "RUS",
+      "SRB",
+      "SVK",
+      "SVN",
+      "TJK",
+      "TKM",
+      "UKR",
+      "UZB"
+    ],
+    "mena": [
+      "ARE",
+      "BHR",
+      "CYP",
+      "DZA",
+      "EGY",
+      "IRN",
+      "IRQ",
+      "ISR",
+      "JOR",
+      "KWT",
+      "LBN",
+      "LBY",
+      "MAR",
+      "OMN",
+      "PSX",
+      "QAT",
+      "SAH",
+      "SAU",
+      "SDN",
+      "SYR",
+      "TUN",
+      "TUR",
+      "YEM"
+    ],
+    "africa_sub": [
+      "AGO",
+      "BDI",
+      "BEN",
+      "BFA",
+      "BWA",
+      "CAF",
+      "CIV",
+      "CMR",
+      "COD",
+      "COG",
+      "COM",
+      "CPV",
+      "DJI",
+      "ERI",
+      "ETH",
+      "GAB",
+      "GHA",
+      "GIN",
+      "GMB",
+      "GNB",
+      "GNQ",
+      "KEN",
+      "LBR",
+      "LSO",
+      "MDG",
+      "MLI",
+      "MOZ",
+      "MRT",
+      "MUS",
+      "MWI",
+      "NAM",
+      "NER",
+      "NGA",
+      "RWA",
+      "SDS",
+      "SEN",
+      "SLE",
+      "SOM",
+      "STP",
+      "SWZ",
+      "SYC",
+      "TCD",
+      "TGO",
+      "TZA",
+      "UGA",
+      "ZAF",
+      "ZMB",
+      "ZWE"
+    ],
+    "east_asia_oceania": [
+      "ATA",
+      "AUS",
+      "CHN",
+      "FJI",
+      "FSM",
+      "JPN",
+      "KIR",
+      "KOR",
+      "MHL",
+      "MNG",
+      "NZL",
+      "PLW",
+      "PNG",
+      "PRK",
+      "SLB",
+      "TON",
+      "TUV",
+      "TWN",
+      "VUT",
+      "WSM"
+    ],
+    "south_se_asia": [
+      "AFG",
+      "BGD",
+      "BRN",
+      "BTN",
+      "IDN",
+      "IND",
+      "KHM",
+      "LAO",
+      "LKA",
+      "MDV",
+      "MMR",
+      "MYS",
+      "NPL",
+      "PAK",
+      "PHL",
+      "SGP",
+      "THA",
+      "TLS",
+      "VNM"
+    ]
+  }
+}

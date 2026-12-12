@@ -1,0 +1,375 @@
+// Mexico flagship dynamic situations: 7 multi-era Paradox-style Situations spanning 1900-2100+.
+(
+    schema_version: 1,
+    region_id: "mexico",
+    situations: [
+        SituationDef(
+            id: "sit_mx_revolution_constitution",
+            title_key: "sit_mx_revolution_constitution_title",
+            desc_key: "sit_mx_revolution_constitution_desc",
+            era_keys: ["industrial_empires"],
+            scope: National,
+            historical_status: VerifiedHistorical,
+            reference_year: 1910,
+            reference_date: "1910-11-20",
+            verification_note: "Plan de San Luis uprising began 1910-11-20; Constitution of Queretaro promulgated 1917-02-05.",
+            primary_actors: ["country:MEX", "bloc:bloc_central_highlands", "bloc:bloc_north", "bloc:bloc_bajio"],
+            trigger: AllOf([EraIs("industrial_empires"), HasFlag("mx_revolution_started")]),
+            monthly_progress_bp: 150,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddStability(-50),
+                AddPoliticalPower(5),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "sit_mx_revolution_constitution_ms_1_label", trigger_event_id: Some("evt_mx_decena_tragica"), news_dispatch_id: Some("news_mx_decena_tragica")),
+                SituationMilestone(threshold_bp: 6500, label_key: "sit_mx_revolution_constitution_ms_2_label", trigger_event_id: Some("evt_mx_battle_zacatecas"), news_dispatch_id: Some("news_mx_zacatecas_falls")),
+                SituationMilestone(threshold_bp: 9500, label_key: "sit_mx_revolution_constitution_ms_3_label", trigger_event_id: Some("evt_mx_constitution_1917"), news_dispatch_id: Some("news_mx_constitution_1917")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_mx_rev_constitutionalist",
+                    label_key: "res_mx_rev_constitutionalist_label",
+                    trigger: HasFlag("mx_constitution_1917_enacted"),
+                    effects: [
+                        AddStability(700),
+                        AddPoliticalPower(100),
+                        EndSituation("sit_mx_revolution_constitution"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 300),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_mx_rev_agrarian_compact",
+                    label_key: "res_mx_rev_agrarian_compact_label",
+                    trigger: HasFlag("mx_agrarian_compact_signed"),
+                    effects: [
+                        AddStability(550),
+                        AddManpower(25000),
+                        EndSituation("sit_mx_revolution_constitution"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "bloc:bloc_north", target: "bloc:bloc_central_highlands", relation: Rivalry, delta_bp: -350),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_mx_cristero_consolidation",
+            title_key: "sit_mx_cristero_consolidation_title",
+            desc_key: "sit_mx_cristero_consolidation_desc",
+            era_keys: ["total_war"],
+            scope: National,
+            historical_status: VerifiedHistorical,
+            reference_year: 1926,
+            reference_date: "1926-07-31",
+            verification_note: "Calles Law effective 1926-07-31; PNR founded 1929-03-04; Arreglos signed 1929-06-21.",
+            primary_actors: ["country:MEX", "bloc:bloc_west", "bloc:bloc_bajio", "bloc:bloc_central_highlands"],
+            trigger: AllOf([EraIs("total_war"), HasFlag("mx_cristero_started")]),
+            monthly_progress_bp: 220,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddStability(-40),
+                AddPoliticalPower(8),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 4000, label_key: "sit_mx_cristero_consolidation_ms_1_label", trigger_event_id: Some("evt_mx_cristero_outbreak"), news_dispatch_id: Some("news_mx_cristero_war")),
+                SituationMilestone(threshold_bp: 7500, label_key: "sit_mx_cristero_consolidation_ms_2_label", trigger_event_id: Some("evt_mx_pnr_founded"), news_dispatch_id: Some("news_mx_pnr_founded")),
+                SituationMilestone(threshold_bp: 9500, label_key: "sit_mx_cristero_consolidation_ms_3_label", trigger_event_id: Some("evt_mx_arreglos_1929"), news_dispatch_id: Some("news_mx_arreglos_1929")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_mx_cristero_institutional_pact",
+                    label_key: "res_mx_cristero_institutional_pact_label",
+                    trigger: AllOf([HasFlag("mx_pnr_consolidated"), HasFlag("mx_arreglos_signed")]),
+                    effects: [
+                        AddStability(800),
+                        AddPoliticalPower(85),
+                        EndSituation("sit_mx_cristero_consolidation"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "bloc:bloc_west", target: "bloc:bloc_central_highlands", relation: Rivalry, delta_bp: -400),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_mx_cristero_pluralist_settlement",
+                    label_key: "res_mx_cristero_pluralist_settlement_label",
+                    trigger: HasFlag("mx_church_state_pluralism"),
+                    effects: [
+                        AddStability(600),
+                        AddMoney(250),
+                        EndSituation("sit_mx_cristero_consolidation"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 350),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_mx_oil_miracle",
+            title_key: "sit_mx_oil_miracle_title",
+            desc_key: "sit_mx_oil_miracle_desc",
+            era_keys: ["total_war", "cold_war"],
+            scope: National,
+            historical_status: VerifiedHistorical,
+            reference_year: 1938,
+            reference_date: "1938-03-18",
+            verification_note: "Oil expropriation 1938-03-18; Axis war declaration 1942-05-22; CFE electricity nationalization 1960-09-27.",
+            primary_actors: ["country:MEX", "bloc:bloc_gulf_south", "bloc:bloc_central_highlands", "bloc:bloc_northeast"],
+            trigger: AllOf([EraAtLeast("total_war"), HasFlag("mx_oil_nationalized")]),
+            monthly_progress_bp: 120,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddMoney(35),
+                AddMaterial(25),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_mx_oil_miracle_ms_1_label", trigger_event_id: Some("evt_mx_pemex_charter"), news_dispatch_id: Some("news_mx_oil_expropriation")),
+                SituationMilestone(threshold_bp: 5500, label_key: "sit_mx_oil_miracle_ms_2_label", trigger_event_id: Some("evt_mx_war_on_axis"), news_dispatch_id: Some("news_mx_war_on_axis")),
+                SituationMilestone(threshold_bp: 8500, label_key: "sit_mx_oil_miracle_ms_3_label", trigger_event_id: Some("evt_mx_cfe_nationalization"), news_dispatch_id: Some("news_mx_cfe_nationalization")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_mx_miracle_stabilizing_growth",
+                    label_key: "res_mx_miracle_stabilizing_growth_label",
+                    trigger: HasFlag("mx_miracle_sustained"),
+                    effects: [
+                        AddMoney(600),
+                        AddStability(550),
+                        EndSituation("sit_mx_oil_miracle"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "bloc:bloc_central_highlands", target: "bloc:bloc_gulf_south", relation: EnergyDependency, delta_bp: 400),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_mx_miracle_export_pivot",
+                    label_key: "res_mx_miracle_export_pivot_label",
+                    trigger: HasFlag("mx_early_export_pivot"),
+                    effects: [
+                        AddMoney(700),
+                        AddMaterial(300),
+                        EndSituation("sit_mx_oil_miracle"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: TradeDependency, delta_bp: 600),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_mx_debt_democratic_transition",
+            title_key: "sit_mx_debt_democratic_transition_title",
+            desc_key: "sit_mx_debt_democratic_transition_desc",
+            era_keys: ["cold_war", "modern_era"],
+            scope: National,
+            historical_status: VerifiedHistorical,
+            reference_year: 1982,
+            reference_date: "1982-08-20",
+            verification_note: "Debt moratorium 1982-08-20; Mexico City quake 1985-09-19; NAFTA and EZLN 1994-01-01; Fox election 2000-07-02.",
+            primary_actors: ["country:MEX", "country:USA", "bloc:bloc_central_highlands", "bloc:bloc_gulf_south"],
+            trigger: AllOf([EraAtLeast("cold_war"), HasFlag("mx_debt_crisis_1982")]),
+            monthly_progress_bp: 180,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddMoney(-20),
+                AddStability(-25),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_mx_debt_democratic_transition_ms_1_label", trigger_event_id: Some("evt_mx_debt_crisis_1982"), news_dispatch_id: Some("news_mx_debt_moratorium_1982")),
+                SituationMilestone(threshold_bp: 5500, label_key: "sit_mx_debt_democratic_transition_ms_2_label", trigger_event_id: Some("evt_mx_quake_1985"), news_dispatch_id: Some("news_mx_quake_1985")),
+                SituationMilestone(threshold_bp: 8000, label_key: "sit_mx_debt_democratic_transition_ms_3_label", trigger_event_id: Some("evt_mx_nafta_ezln_1994"), news_dispatch_id: Some("news_mx_nafta_ezln_1994")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_mx_transition_alternation_2000",
+                    label_key: "res_mx_transition_alternation_2000_label",
+                    trigger: HasFlag("mx_democratic_alternation_2000"),
+                    effects: [
+                        AddStability(750),
+                        AddMoney(450),
+                        EndSituation("sit_mx_debt_democratic_transition"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: TradeDependency, delta_bp: 750),
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 450),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_mx_transition_social_pact",
+                    label_key: "res_mx_transition_social_pact_label",
+                    trigger: HasFlag("mx_chiapas_social_pact"),
+                    effects: [
+                        AddStability(650),
+                        AddPoliticalPower(75),
+                        EndSituation("sit_mx_debt_democratic_transition"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "bloc:bloc_gulf_south", target: "bloc:bloc_northeast", relation: MigrationCorridor, delta_bp: -250),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_mx_security_nearshoring",
+            title_key: "sit_mx_security_nearshoring_title",
+            desc_key: "sit_mx_security_nearshoring_desc",
+            era_keys: ["modern_era"],
+            scope: National,
+            historical_status: VerifiedHistorical,
+            reference_year: 2006,
+            reference_date: "2006-12-11",
+            verification_note: "Joint Operation Michoacan 2006-12-11; USMCA in force 2020-07-01; Mexico #1 US trading partner for full-year 2023.",
+            primary_actors: ["country:MEX", "country:USA", "bloc:bloc_northeast", "bloc:bloc_west", "bloc:bloc_bajio"],
+            trigger: AllOf([EraIs("modern_era"), HasFlag("mx_drug_war_started")]),
+            monthly_progress_bp: 170,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddMoney(45),
+                AddStability(-35),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "sit_mx_security_nearshoring_ms_1_label", trigger_event_id: Some("evt_mx_operacion_michoacan"), news_dispatch_id: Some("news_mx_drug_war_2006")),
+                SituationMilestone(threshold_bp: 6500, label_key: "sit_mx_security_nearshoring_ms_2_label", trigger_event_id: Some("evt_mx_usmca_signed"), news_dispatch_id: Some("news_mx_usmca_force")),
+                SituationMilestone(threshold_bp: 9000, label_key: "sit_mx_security_nearshoring_ms_3_label", trigger_event_id: Some("evt_mx_top_us_partner_2023"), news_dispatch_id: Some("news_mx_top_us_partner")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_mx_nearshoring_industrial_surge",
+                    label_key: "res_mx_nearshoring_industrial_surge_label",
+                    trigger: HasFlag("mx_nearshoring_locked_in"),
+                    effects: [
+                        AddMoney(800),
+                        AddMaterial(350),
+                        EndSituation("sit_mx_security_nearshoring"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: TradeDependency, delta_bp: 650),
+                        EdgeDelta(source: "country:MEX", target: "org:usmca", relation: Membership, delta_bp: 400),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_mx_security_rule_of_law",
+                    label_key: "res_mx_security_rule_of_law_label",
+                    trigger: HasFlag("mx_security_stabilized"),
+                    effects: [
+                        AddStability(850),
+                        AddPoliticalPower(90),
+                        EndSituation("sit_mx_security_nearshoring"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "state:state_sinaloa", target: "state:state_jalisco", relation: Rivalry, delta_bp: -500),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_mx_isthmus_corridor",
+            title_key: "sit_mx_isthmus_corridor_title",
+            desc_key: "sit_mx_isthmus_corridor_desc",
+            era_keys: ["industrial_empires", "modern_era", "near_future"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 2023,
+            reference_date: "2023-12-22",
+            verification_note: "Tehuantepec railway opened 1907-01-23; Navy-administered Line Z inaugurated 2023-12-22; post-2026 phases projected.",
+            primary_actors: ["country:MEX", "bloc:bloc_gulf_south", "state:state_veracruz", "state:state_oaxaca"],
+            trigger: AllOf([ControlsState("state_veracruz"), ControlsState("state_oaxaca"), HasFlag("mx_isthmus_line_z_open")]),
+            monthly_progress_bp: 200,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddMoney(25),
+                AddMaterial(20),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3500, label_key: "sit_mx_isthmus_corridor_ms_1_label", trigger_event_id: Some("evt_mx_isthmus_2023_open"), news_dispatch_id: Some("news_mx_isthmus_reopened")),
+                SituationMilestone(threshold_bp: 7500, label_key: "sit_mx_isthmus_corridor_ms_2_label", trigger_event_id: Some("evt_mx_isthmus_ports_expand"), news_dispatch_id: Some("news_mx_isthmus_panama_relief")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_mx_isthmus_dry_canal",
+                    label_key: "res_mx_isthmus_dry_canal_label",
+                    trigger: HasFlag("mx_isthmus_full_capacity"),
+                    effects: [
+                        AddMoney(750),
+                        AddStateInfra("state_veracruz", 1),
+                        AddStateInfra("state_oaxaca", 1),
+                        EndSituation("sit_mx_isthmus_corridor"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "chokepoint:tehuantepec_isthmus", relation: ChokepointControl, delta_bp: 500),
+                        EdgeDelta(source: "country:MEX", target: "chokepoint:panama_canal", relation: ChokepointExposure, delta_bp: -500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_mx_isthmus_local_stalemate",
+                    label_key: "res_mx_isthmus_local_stalemate_label",
+                    trigger: HasFlag("mx_isthmus_community_impasse"),
+                    effects: [
+                        AddStability(250),
+                        AddPoliticalPower(40),
+                        EndSituation("sit_mx_isthmus_corridor"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "chokepoint:tehuantepec_isthmus", relation: ChokepointControl, delta_bp: -250),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_mx_water_grid_integration_2026",
+            title_key: "sit_mx_water_grid_integration_2026_title",
+            desc_key: "sit_mx_water_grid_integration_2026_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: National,
+            historical_status: Projected,
+            reference_year: 2026,
+            reference_date: "2026-07-01",
+            verification_note: "Projected from 2026 USMCA joint review clause, CONAGUA aquifer stress trends, CFE gas dependence and INEGI demographic projections.",
+            primary_actors: ["country:MEX", "country:USA", "bloc:bloc_central_highlands", "bloc:bloc_northeast", "bloc:bloc_northwest"],
+            trigger: AllOf([EraAtLeast("near_future"), HasFlag("mx_usmca_2026_reviewed")]),
+            monthly_progress_bp: 160,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddStability(-30),
+                AddGlobalModifier(stat: "water_grid_stress", value_bp: -150, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "sit_mx_water_grid_integration_2026_ms_1_label", trigger_event_id: Some("evt_mx_usmca_review_2026"), news_dispatch_id: Some("news_mx_usmca_review_2026")),
+                SituationMilestone(threshold_bp: 6000, label_key: "sit_mx_water_grid_integration_2026_ms_2_label", trigger_event_id: Some("evt_mx_basin_day_zero_2032"), news_dispatch_id: Some("news_mx_water_emergency_2032")),
+                SituationMilestone(threshold_bp: 9000, label_key: "sit_mx_water_grid_integration_2026_ms_3_label", trigger_event_id: Some("evt_mx_continental_grid_2045"), news_dispatch_id: Some("news_mx_north_american_grid_2045")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_mx_2050_hydro_grid_resilience",
+                    label_key: "res_mx_2050_hydro_grid_resilience_label",
+                    trigger: HasFlag("mx_water_grid_secured"),
+                    effects: [
+                        AddStability(800),
+                        AddMoney(650),
+                        EndSituation("sit_mx_water_grid_integration_2026"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: InfrastructureLink, delta_bp: 700),
+                        EdgeDelta(source: "country:MEX", target: "country:USA", relation: EnergyDependency, delta_bp: -500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_mx_2050_regional_fragmentation",
+                    label_key: "res_mx_2050_regional_fragmentation_label",
+                    trigger: HasFlag("mx_fiscal_water_rupture"),
+                    effects: [
+                        AddStability(-550),
+                        EndSituation("sit_mx_water_grid_integration_2026"),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "bloc:bloc_northeast", target: "bloc:bloc_central_highlands", relation: Rivalry, delta_bp: 650),
+                        EdgeDelta(source: "bloc:bloc_north", target: "bloc:bloc_northwest", relation: Rivalry, delta_bp: 550),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)

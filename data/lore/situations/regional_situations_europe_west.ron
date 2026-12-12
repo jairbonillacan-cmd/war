@@ -1,0 +1,367 @@
+// Regional Dynamic Situations for Western, Northern & Southern Europe (europe_west)
+(
+    schema_version: 1,
+    region_id: "europe_west",
+    situations: [
+        SituationDef(
+            id: "sit_euw_great_war_western_front",
+            title_key: "sit_euw_great_war_western_front_title",
+            desc_key: "sit_euw_great_war_western_front_desc",
+            era_keys: ["industrial_empires"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1914,
+            reference_date: "1914-08-04",
+            verification_note: "Verified against Entente Cordiale (1904-04-08), German invasion of Belgium (1914-08-04), Marne (1914-09-06), Verdun/Somme (1916) and Compiegne Armistice (1918-11-11).",
+            primary_actors: ["country:GBR", "country:FRA", "country:DEU", "country:BEL", "country:AUT", "country:ITA"],
+            trigger: AllOf([EraIs("industrial_empires"), DateAtLeast("1914-06-28")]),
+            monthly_progress_bp: 200,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "europe_attrition", value_bp: 400, duration_days: 30),
+                AddTension(150),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_euw_great_war_western_front_m1", trigger_event_id: Some("evt_euw_belgium_invasion_1914"), news_dispatch_id: Some("news_euw_war_1914")),
+                SituationMilestone(threshold_bp: 6500, label_key: "sit_euw_great_war_western_front_m2", trigger_event_id: Some("evt_euw_verdun_somme_1916"), news_dispatch_id: None),
+                SituationMilestone(threshold_bp: 9500, label_key: "sit_euw_great_war_western_front_m3", trigger_event_id: Some("evt_euw_armistice_1918"), news_dispatch_id: Some("news_euw_armistice_1918")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_euw_great_war_western_front_entente_victory",
+                    label_key: "res_euw_great_war_western_front_entente_victory",
+                    trigger: HasFlag("euw_armistice_1918_done"),
+                    effects: [
+                        AddStability(300),
+                        AddTension(-2000),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:FRA", target: "country:GBR", relation: Alliance, delta_bp: 1500),
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Rivalry, delta_bp: 1200),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_euw_great_war_western_front_negotiated_stalemate",
+                    label_key: "res_euw_great_war_western_front_negotiated_stalemate",
+                    trigger: AllOf([EraIs("industrial_empires"), StabilityBelow(3500)]),
+                    effects: [
+                        AddStability(500),
+                        AddTension(-2500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Rivalry, delta_bp: -1000),
+                        EdgeDelta(source: "country:GBR", target: "country:DEU", relation: Rivalry, delta_bp: -800),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_euw_interwar_wwii_europe",
+            title_key: "sit_euw_interwar_wwii_europe_title",
+            desc_key: "sit_euw_interwar_wwii_europe_desc",
+            era_keys: ["total_war"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1936,
+            reference_date: "1936-07-17",
+            verification_note: "Verified against Versailles (1919-06-28), March on Rome (1922-10-28), Spanish Civil War (1936-07-17), Munich (1938-09-30), Fall of France (1940-06-22), D-Day (1944-06-06) and VE Day (1945-05-08).",
+            primary_actors: ["country:DEU", "country:FRA", "country:GBR", "country:ITA", "country:ESP", "country:NLD", "country:BEL", "country:NOR", "country:DNK", "country:FIN", "country:CHE"],
+            trigger: AllOf([EraIs("total_war"), DateAtLeast("1936-07-17")]),
+            monthly_progress_bp: 220,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "military_production", value_bp: 500, duration_days: 30),
+                AddTension(200),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_euw_interwar_wwii_europe_m1", trigger_event_id: Some("evt_euw_spanish_civil_war_1936"), news_dispatch_id: Some("news_euw_civil_war_1936")),
+                SituationMilestone(threshold_bp: 6000, label_key: "sit_euw_interwar_wwii_europe_m2", trigger_event_id: Some("evt_euw_fall_of_france_1940"), news_dispatch_id: Some("news_euw_fall_france_1940")),
+                SituationMilestone(threshold_bp: 9000, label_key: "sit_euw_interwar_wwii_europe_m3", trigger_event_id: Some("evt_euw_normandy_1944"), news_dispatch_id: Some("news_euw_dday_1944")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_euw_interwar_wwii_europe_allied_liberation",
+                    label_key: "res_euw_interwar_wwii_europe_allied_liberation",
+                    trigger: HasFlag("euw_ve_day_1945_done"),
+                    effects: [
+                        AddStability(400),
+                        AddTension(-1500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:GBR", target: "country:USA", relation: Alliance, delta_bp: 2000),
+                        EdgeDelta(source: "country:FRA", target: "country:GBR", relation: Alliance, delta_bp: 1200),
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Rivalry, delta_bp: -1500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_euw_interwar_wwii_europe_protracted_stalemate",
+                    label_key: "res_euw_interwar_wwii_europe_protracted_stalemate",
+                    trigger: AllOf([EraIs("total_war"), Not(HasFlag("euw_ve_day_1945_done")), WorldTensionAtLeast(8500)]),
+                    effects: [
+                        AddStability(-500),
+                        AddTension(800),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:GBR", target: "country:DEU", relation: Rivalry, delta_bp: 2000),
+                        EdgeDelta(source: "country:CHE", target: "country:DEU", relation: Rivalry, delta_bp: 800),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_euw_marshall_integration_divide",
+            title_key: "sit_euw_marshall_integration_divide_title",
+            desc_key: "sit_euw_marshall_integration_divide_desc",
+            era_keys: ["cold_war"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1948,
+            reference_date: "1948-04-03",
+            verification_note: "Verified against Marshall Plan (1948-04-03), NATO (1949-04-04), ECSC (1951-04-18), Treaty of Rome (1957-03-25), Berlin Wall (1961-08-13), Elysee Treaty (1963-01-22) and Reunification (1990-10-03).",
+            primary_actors: ["country:FRA", "country:DEU", "country:GBR", "country:ITA", "country:NLD", "country:BEL", "country:AUT", "country:ESP", "country:PRT", "country:GRC", "org:eu", "org:nato"],
+            trigger: AllOf([EraIs("cold_war"), DateAtLeast("1948-04-03")]),
+            monthly_progress_bp: 150,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "europe_trade_growth", value_bp: 300, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2000, label_key: "sit_euw_marshall_integration_divide_m1", trigger_event_id: Some("evt_euw_nato_founding_1949"), news_dispatch_id: Some("news_euw_nato_1949")),
+                SituationMilestone(threshold_bp: 5000, label_key: "sit_euw_marshall_integration_divide_m2", trigger_event_id: Some("evt_euw_treaty_of_rome_1957"), news_dispatch_id: Some("news_euw_rome_1957")),
+                SituationMilestone(threshold_bp: 8500, label_key: "sit_euw_marshall_integration_divide_m3", trigger_event_id: Some("evt_euw_wall_falls_1989"), news_dispatch_id: Some("news_euw_wall_falls_1989")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_euw_marshall_integration_divide_integrated_reunification",
+                    label_key: "res_euw_marshall_integration_divide_integrated_reunification",
+                    trigger: HasFlag("euw_german_reunification_1990_done"),
+                    effects: [
+                        AddStability(600),
+                        AddMoney(250),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: DiplomaticAlignment, delta_bp: 2500),
+                        EdgeDelta(source: "country:DEU", target: "org:eu", relation: Membership, delta_bp: 2000),
+                        EdgeDelta(source: "country:ESP", target: "org:eu", relation: Membership, delta_bp: 1500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_euw_marshall_integration_divide_atlantic_fragmentation",
+                    label_key: "res_euw_marshall_integration_divide_atlantic_fragmentation",
+                    trigger: AllOf([EraIs("cold_war"), StabilityBelow(4000)]),
+                    effects: [
+                        AddPoliticalPower(-50),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: DiplomaticAlignment, delta_bp: -800),
+                        EdgeDelta(source: "country:GBR", target: "org:eu", relation: Membership, delta_bp: -1000),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_euw_eurozone_brexit_energy_pivot",
+            title_key: "sit_euw_eurozone_brexit_energy_pivot_title",
+            desc_key: "sit_euw_eurozone_brexit_energy_pivot_desc",
+            era_keys: ["modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 2010,
+            reference_date: "2010-05-02",
+            verification_note: "Verified against Greek bailout (2010-05-02), Draghi OMT speech (2012-07-26), Brexit vote (2016-06-23), Zeitenwende (2022-02-27), Nord Stream sabotage (2022-09-26) and Hague Summit (2025-06-25).",
+            primary_actors: ["country:DEU", "country:FRA", "country:GBR", "country:ITA", "country:ESP", "country:GRC", "country:PRT", "country:IRL", "country:NLD", "country:NOR", "org:eu"],
+            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2010-05-02")]),
+            monthly_progress_bp: 240,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "europe_energy_cost", value_bp: 350, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_euw_eurozone_brexit_energy_pivot_m1", trigger_event_id: Some("evt_euw_greek_bailout_2010"), news_dispatch_id: Some("news_euw_greek_bailout_2010")),
+                SituationMilestone(threshold_bp: 5500, label_key: "sit_euw_eurozone_brexit_energy_pivot_m2", trigger_event_id: Some("evt_euw_brexit_referendum_2016"), news_dispatch_id: Some("news_euw_brexit_2016")),
+                SituationMilestone(threshold_bp: 8500, label_key: "sit_euw_eurozone_brexit_energy_pivot_m3", trigger_event_id: Some("evt_euw_nord_stream_2022"), news_dispatch_id: Some("news_euw_nord_stream_2022")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_euw_eurozone_brexit_energy_pivot_resilient_realignment",
+                    label_key: "res_euw_eurozone_brexit_energy_pivot_resilient_realignment",
+                    trigger: HasFlag("euw_hague_summit_2025_done"),
+                    effects: [
+                        AddStability(400),
+                        AddMoney(150),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:DEU", target: "country:NOR", relation: EnergyDependency, delta_bp: 2000),
+                        EdgeDelta(source: "country:DEU", target: "country:RUS", relation: EnergyDependency, delta_bp: -5000),
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Alliance, delta_bp: 1000),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_euw_eurozone_brexit_energy_pivot_fragmented_union",
+                    label_key: "res_euw_eurozone_brexit_energy_pivot_fragmented_union",
+                    trigger: AllOf([EraIs("modern_era"), StabilityBelow(4200)]),
+                    effects: [
+                        AddStability(-300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:GBR", target: "org:eu", relation: Membership, delta_bp: -3000),
+                        EdgeDelta(source: "country:ITA", target: "country:DEU", relation: FinancialExposure, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_euw_nordic_nato_expansion",
+            title_key: "sit_euw_nordic_nato_expansion_title",
+            desc_key: "sit_euw_nordic_nato_expansion_desc",
+            era_keys: ["modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 2022,
+            reference_date: "2022-05-18",
+            verification_note: "Verified against joint Finnish-Swedish NATO applications (2022-05-18), Danish EU defense vote (2022-06-01), Finland accession (2023-04-04) and Sweden accession (2024-03-07).",
+            primary_actors: ["country:FIN", "country:SWE", "country:NOR", "country:DNK", "country:ISL", "org:nato", "org:nordic_council"],
+            trigger: AllOf([EraIs("modern_era"), DateAtLeast("2022-05-18")]),
+            monthly_progress_bp: 350,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "baltic_readiness", value_bp: 400, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "sit_euw_nordic_nato_expansion_m1", trigger_event_id: Some("evt_euw_nordic_nato_bid_2022"), news_dispatch_id: None),
+                SituationMilestone(threshold_bp: 6500, label_key: "sit_euw_nordic_nato_expansion_m2", trigger_event_id: Some("evt_euw_finland_nato_2023"), news_dispatch_id: Some("news_euw_finland_nato_2023")),
+                SituationMilestone(threshold_bp: 9500, label_key: "sit_euw_nordic_nato_expansion_m3", trigger_event_id: Some("evt_euw_sweden_nato_2024"), news_dispatch_id: Some("news_euw_nordic_shield_2024")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_euw_nordic_nato_expansion_baltic_nato_lake",
+                    label_key: "res_euw_nordic_nato_expansion_baltic_nato_lake",
+                    trigger: HasFlag("euw_sweden_nato_2024_done"),
+                    effects: [
+                        AddStability(400),
+                        AddPoliticalPower(30),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:FIN", target: "org:nato", relation: Membership, delta_bp: 4000),
+                        EdgeDelta(source: "country:SWE", target: "org:nato", relation: Membership, delta_bp: 4000),
+                        EdgeDelta(source: "country:SWE", target: "country:FIN", relation: Alliance, delta_bp: 2500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_euw_nordic_nato_expansion_delayed_ratification",
+                    label_key: "res_euw_nordic_nato_expansion_delayed_ratification",
+                    trigger: AllOf([EraIs("modern_era"), Not(HasFlag("euw_sweden_nato_2024_done")), WorldTensionAtLeast(7500)]),
+                    effects: [
+                        AddTension(500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:SWE", target: "country:TUR", relation: DiplomaticAlignment, delta_bp: -1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_euw_proj_strategic_autonomy_demographics",
+            title_key: "sit_euw_proj_strategic_autonomy_demographics_title",
+            desc_key: "sit_euw_proj_strategic_autonomy_demographics_desc",
+            era_keys: ["near_future"],
+            scope: Regional,
+            historical_status: Projected,
+            reference_year: 2026,
+            reference_date: "2026-01-01",
+            verification_note: "Projected: synthesizes NATO 2025 Hague 5% trajectory, EU ReArm Europe/SAFE procurement, ASML semiconductor chokepoints and Eurostat EUROPOP2023 aging curves (2026-2070).",
+            primary_actors: ["country:FRA", "country:DEU", "country:GBR", "country:ITA", "country:ESP", "country:NLD", "country:SWE", "country:FIN", "org:eu", "org:nato"],
+            trigger: AllOf([EraIs("near_future"), DateAtLeast("2026-01-01")]),
+            monthly_progress_bp: 180,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "europe_pension_load", value_bp: 300, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_euw_proj_strategic_autonomy_demographics_m1", trigger_event_id: Some("evt_euw_proj_defence_union_2031"), news_dispatch_id: Some("news_euw_proj_defence_union_2031")),
+                SituationMilestone(threshold_bp: 5500, label_key: "sit_euw_proj_strategic_autonomy_demographics_m2", trigger_event_id: Some("evt_euw_proj_north_sea_grid_2034"), news_dispatch_id: None),
+                SituationMilestone(threshold_bp: 8500, label_key: "sit_euw_proj_strategic_autonomy_demographics_m3", trigger_event_id: Some("evt_euw_proj_demographic_cliff_2050"), news_dispatch_id: Some("news_euw_proj_demographic_2050")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_euw_proj_strategic_autonomy_demographics_sovereign_federated_pillar",
+                    label_key: "res_euw_proj_strategic_autonomy_demographics_sovereign_federated_pillar",
+                    trigger: AllOf([HasFlag("euw_defence_union"), HasFlag("euw_proj_demographic_cliff_2050_done")]),
+                    effects: [
+                        AddStability(500),
+                        AddMoney(300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: Alliance, delta_bp: 2000),
+                        EdgeDelta(source: "country:GBR", target: "country:FRA", relation: Alliance, delta_bp: 1500),
+                        EdgeDelta(source: "country:NLD", target: "country:DEU", relation: InfrastructureLink, delta_bp: 1500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_euw_proj_strategic_autonomy_demographics_managed_decline",
+                    label_key: "res_euw_proj_strategic_autonomy_demographics_managed_decline",
+                    trigger: AllOf([EraIs("near_future"), StabilityBelow(4000)]),
+                    effects: [
+                        AddStability(-400),
+                        AddMoney(-200),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:FRA", target: "country:DEU", relation: DiplomaticAlignment, delta_bp: -1000),
+                        EdgeDelta(source: "country:ITA", target: "country:DEU", relation: FinancialExposure, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_euw_proj_arctic_mediterranean_climate",
+            title_key: "sit_euw_proj_arctic_mediterranean_climate_title",
+            desc_key: "sit_euw_proj_arctic_mediterranean_climate_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: Regional,
+            historical_status: Projected,
+            reference_year: 2038,
+            reference_date: "2038-09-15",
+            verification_note: "Projected: extrapolates IPCC AR6 Arctic sea-ice loss, Mediterranean heat stress and KNMI'23 North Sea rise into dual-flank infrastructure and chokepoint pressures.",
+            primary_actors: ["country:NOR", "country:ISL", "country:DNK", "country:NLD", "country:GBR", "country:ITA", "country:ESP", "country:GRC", "country:MLT", "chokepoint:giuk_gap", "chokepoint:strait_of_gibraltar"],
+            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2036-01-01")]),
+            monthly_progress_bp: 160,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddGlobalModifier(stat: "coastal_adaptation_cost", value_bp: 350, duration_days: 30),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "sit_euw_proj_arctic_mediterranean_climate_m1", trigger_event_id: Some("evt_euw_proj_arctic_giuk_2038"), news_dispatch_id: Some("news_euw_proj_arctic_2038")),
+                SituationMilestone(threshold_bp: 6000, label_key: "sit_euw_proj_arctic_mediterranean_climate_m2", trigger_event_id: Some("evt_euw_proj_med_migration_2045"), news_dispatch_id: None),
+                SituationMilestone(threshold_bp: 9000, label_key: "sit_euw_proj_arctic_mediterranean_climate_m3", trigger_event_id: Some("evt_euw_proj_rhine_delta_2075"), news_dispatch_id: Some("news_euw_proj_delta_2075")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_euw_proj_arctic_mediterranean_climate_continental_adaptation",
+                    label_key: "res_euw_proj_arctic_mediterranean_climate_continental_adaptation",
+                    trigger: HasFlag("euw_proj_rhine_delta_2075_done"),
+                    effects: [
+                        AddStability(400),
+                        AddMoney(-300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:ISL", target: "chokepoint:giuk_gap", relation: ChokepointControl, delta_bp: 2000),
+                        EdgeDelta(source: "country:NLD", target: "country:GBR", relation: InfrastructureLink, delta_bp: 2000),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_euw_proj_arctic_mediterranean_climate_dual_flank_overload",
+                    label_key: "res_euw_proj_arctic_mediterranean_climate_dual_flank_overload",
+                    trigger: AllOf([EraAtLeast("near_future"), StabilityBelow(3500)]),
+                    effects: [
+                        AddStability(-500),
+                        AddTension(700),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:ITA", target: "country:LBY", relation: MigrationCorridor, delta_bp: 2000),
+                        EdgeDelta(source: "country:GBR", target: "chokepoint:english_channel", relation: ChokepointExposure, delta_bp: 1500),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)

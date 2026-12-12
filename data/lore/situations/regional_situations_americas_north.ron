@@ -1,0 +1,321 @@
+// Regional Dynamic Situations: North America, Central America and the Caribbean.
+// Owner: americas-north.
+(
+    schema_version: 1,
+    region_id: "americas_north",
+    situations: [
+        SituationDef(
+            id: "sit_an_us_hegemony_panama_canal",
+            title_key: "an_sit_an_us_hegemony_panama_canal_title",
+            desc_key: "an_sit_an_us_hegemony_panama_canal_desc",
+            era_keys: ["industrial_empires", "total_war", "cold_war", "modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1903,
+            reference_date: "1903-11-18",
+            verification_note: "Hay-Bunau-Varilla Treaty 1903-11-18; Canal opened 1914-08-15; Torrijos-Carter Treaties 1977-09-07; handover 1999-12-31.",
+            primary_actors: ["country:USA", "country:PAN", "country:NIC", "country:HTI", "country:DOM"],
+            trigger: AllOf([EraAtLeast("industrial_empires"), DateAtLeast("1903-11-03")]),
+            monthly_progress_bp: 180,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddMoney(25),
+                AddPoliticalPower(5),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 2500, label_key: "an_sit_canal_m1", trigger_event_id: Some("evt_an_canal_opens"), news_dispatch_id: Some("news_an_canal_opens")),
+                SituationMilestone(threshold_bp: 5500, label_key: "an_sit_canal_m2", trigger_event_id: Some("evt_an_torrijos_carter"), news_dispatch_id: Some("news_an_torrijos_carter")),
+                SituationMilestone(threshold_bp: 8500, label_key: "an_sit_canal_m3", trigger_event_id: Some("evt_an_canal_handover"), news_dispatch_id: Some("news_an_canal_handover")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_an_sovereign_canal",
+                    label_key: "an_sit_canal_r1",
+                    trigger: AllOf([HasFlag("panama_canal_transferred"), Not(HasFlag("us_retained_canal_zone"))]),
+                    effects: [
+                        AddStability(400),
+                        AddPoliticalPower(80),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:PAN", target: "chokepoint:panama_canal", relation: ChokepointControl, delta_bp: 1500),
+                        EdgeDelta(source: "country:PAN", target: "country:USA", relation: DiplomaticAlignment, delta_bp: 600),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_an_us_canal_enclave",
+                    label_key: "an_sit_canal_r2",
+                    trigger: HasFlag("us_retained_canal_zone"),
+                    effects: [
+                        AddTension(600),
+                        AddMoney(300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "chokepoint:panama_canal", relation: ChokepointControl, delta_bp: 1200),
+                        EdgeDelta(source: "country:PAN", target: "country:USA", relation: Rivalry, delta_bp: 1800),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_an_cuban_missile_caribbean_cw",
+            title_key: "an_sit_an_cuban_missile_caribbean_cw_title",
+            desc_key: "an_sit_an_cuban_missile_caribbean_cw_desc",
+            era_keys: ["cold_war"],
+            scope: World,
+            historical_status: VerifiedHistorical,
+            reference_year: 1962,
+            reference_date: "1962-10-16",
+            verification_note: "Cuban Revolution 1959-01-01; Bay of Pigs 1961-04-17; Cuban Missile Crisis 1962-10-16 to 1962-10-28; Grenada 1983-10-25.",
+            primary_actors: ["country:CUB", "country:USA", "country:RUS", "country:DOM", "country:GRD"],
+            trigger: AllOf([EraIs("cold_war"), HasFlag("cuban_revolution_triumph")]),
+            monthly_progress_bp: 320,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddTension(120),
+                AddPoliticalPower(10),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "an_sit_cuba_m1", trigger_event_id: Some("evt_an_bay_of_pigs"), news_dispatch_id: Some("news_an_bay_of_pigs")),
+                SituationMilestone(threshold_bp: 6500, label_key: "an_sit_cuba_m2", trigger_event_id: Some("evt_an_missile_crisis"), news_dispatch_id: Some("news_an_missile_crisis")),
+                SituationMilestone(threshold_bp: 9000, label_key: "an_sit_cuba_m3", trigger_event_id: Some("evt_an_grenada_invasion"), news_dispatch_id: Some("news_an_grenada_invasion")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_an_embargo_standoff",
+                    label_key: "an_sit_cuba_r1",
+                    trigger: HasFlag("missile_crisis_averted"),
+                    effects: [
+                        AddTension(-800),
+                        AddStability(300),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CUB", relation: Rivalry, delta_bp: 1200),
+                        EdgeDelta(source: "country:USA", target: "country:RUS", relation: Rivalry, delta_bp: -400),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_an_caribbean_detente",
+                    label_key: "an_sit_cuba_r2",
+                    trigger: HasFlag("cuba_us_normalization"),
+                    effects: [
+                        AddTension(-1200),
+                        AddMoney(250),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CUB", relation: Rivalry, delta_bp: -2500),
+                        EdgeDelta(source: "country:USA", target: "country:CUB", relation: TradeDependency, delta_bp: 1400),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_an_central_america_wars_migration",
+            title_key: "an_sit_an_central_america_wars_migration_title",
+            desc_key: "an_sit_an_central_america_wars_migration_desc",
+            era_keys: ["cold_war", "modern_era"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1979,
+            reference_date: "1979-07-19",
+            verification_note: "Guatemala coup 1954-06-27; Sandinista victory 1979-07-19; Esquipulas II 1987-08-07; Chapultepec 1992-01-16; Guatemala Peace 1996-12-29.",
+            primary_actors: ["country:GTM", "country:SLV", "country:NIC", "country:HND", "country:CRI", "country:USA"],
+            trigger: AllOf([EraAtLeast("cold_war"), HasFlag("guatemala_1954_coup")]),
+            monthly_progress_bp: 220,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddStability(-80),
+                AddTension(60),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "an_sit_ca_m1", trigger_event_id: Some("evt_an_sandinista_victory"), news_dispatch_id: Some("news_an_sandinista_victory")),
+                SituationMilestone(threshold_bp: 6000, label_key: "an_sit_ca_m2", trigger_event_id: Some("evt_an_esquipulas_ii"), news_dispatch_id: Some("news_an_esquipulas_ii")),
+                SituationMilestone(threshold_bp: 8500, label_key: "an_sit_ca_m3", trigger_event_id: Some("evt_an_chapultepec_accords"), news_dispatch_id: Some("news_an_chapultepec_accords")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_an_esquipulas_peace",
+                    label_key: "an_sit_ca_r1",
+                    trigger: HasFlag("chapultepec_peace_signed"),
+                    effects: [
+                        AddStability(700),
+                        AddTension(-500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:SLV", target: "country:USA", relation: FinancialExposure, delta_bp: 800),
+                        EdgeDelta(source: "country:GTM", target: "country:MEX", relation: MigrationCorridor, delta_bp: 600),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_an_protracted_isthmus_war",
+                    label_key: "an_sit_ca_r2",
+                    trigger: HasFlag("esquipulas_rejected"),
+                    effects: [
+                        AddStability(-900),
+                        AddTension(900),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:NIC", relation: Rivalry, delta_bp: 1500),
+                        EdgeDelta(source: "country:GTM", target: "country:USA", relation: MigrationCorridor, delta_bp: 1400),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_an_arctic_greenland_nw_passage",
+            title_key: "an_sit_an_arctic_greenland_nw_passage_title",
+            desc_key: "an_sit_an_arctic_greenland_nw_passage_desc",
+            era_keys: ["total_war", "cold_war", "modern_era", "near_future"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 1951,
+            reference_date: "1951-04-27",
+            verification_note: "1941 Greenland Defense Pact; 1951 Thule Agreement; 2009 Self-Government Act; 2022 Hans Island Treaty; 2025 US Greenland pressure.",
+            primary_actors: ["country:GRL", "country:CAN", "country:USA", "country:DNK", "country:RUS"],
+            trigger: AllOf([EraAtLeast("total_war"), HasFlag("greenland_defense_pact_1941")]),
+            monthly_progress_bp: 160,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddMaterial(20),
+                AddPoliticalPower(8),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "an_sit_arctic_m1", trigger_event_id: Some("evt_an_thule_base_1951"), news_dispatch_id: Some("news_an_thule_base")),
+                SituationMilestone(threshold_bp: 6500, label_key: "an_sit_arctic_m2", trigger_event_id: Some("evt_an_greenland_pressure"), news_dispatch_id: Some("news_an_greenland_pressure")),
+                SituationMilestone(threshold_bp: 9000, label_key: "an_sit_arctic_m3", trigger_event_id: Some("evt_an_greenland_referendum"), news_dispatch_id: Some("news_an_greenland_referendum")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_an_arctic_multilateral_compact",
+                    label_key: "an_sit_arctic_r1",
+                    trigger: HasFlag("greenland_compact_signed"),
+                    effects: [
+                        AddStability(500),
+                        AddMaterial(250),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:GRL", relation: CriticalMineralDependency, delta_bp: 1200),
+                        EdgeDelta(source: "country:USA", target: "country:GRL", relation: Rivalry, delta_bp: -1200),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_an_arctic_militarization",
+                    label_key: "an_sit_arctic_r2",
+                    trigger: HasFlag("northwest_passage_contested"),
+                    effects: [
+                        AddTension(700),
+                        AddMaterial(180),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CAN", relation: TerritorialDispute, delta_bp: 1400),
+                        EdgeDelta(source: "country:CAN", target: "country:RUS", relation: Rivalry, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_an_caribbean_fragility_climate",
+            title_key: "an_sit_an_caribbean_fragility_climate_title",
+            desc_key: "an_sit_an_caribbean_fragility_climate_desc",
+            era_keys: ["cold_war", "modern_era", "near_future"],
+            scope: Regional,
+            historical_status: VerifiedHistorical,
+            reference_year: 2010,
+            reference_date: "2010-01-12",
+            verification_note: "Treaty of Chaguaramas 1973-07-04; Haiti earthquake 2010-01-12; Hurricane Maria 2017-09-18; Haiti MSS mission 2024-06-25.",
+            primary_actors: ["country:HTI", "country:DOM", "country:JAM", "country:BRB", "country:TTO", "country:DMA"],
+            trigger: AllOf([EraAtLeast("modern_era"), DateAtLeast("2010-01-01")]),
+            monthly_progress_bp: 240,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddStability(-60),
+                AddMoney(-20),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "an_sit_carib_m1", trigger_event_id: Some("evt_an_haiti_earthquake"), news_dispatch_id: Some("news_an_haiti_earthquake")),
+                SituationMilestone(threshold_bp: 6500, label_key: "an_sit_carib_m2", trigger_event_id: Some("evt_an_haiti_mss"), news_dispatch_id: Some("news_an_haiti_mss")),
+                SituationMilestone(threshold_bp: 9000, label_key: "an_sit_carib_m3", trigger_event_id: Some("evt_an_hurricane_superseason"), news_dispatch_id: Some("news_an_hurricane_superseason")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_an_bridgetown_resilience",
+                    label_key: "an_sit_carib_r1",
+                    trigger: HasFlag("caribbean_resilience_fund_active"),
+                    effects: [
+                        AddStability(600),
+                        AddMoney(200),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:DMA", target: "country:USA", relation: FinancialExposure, delta_bp: -600),
+                        EdgeDelta(source: "country:HTI", target: "org:caricom", relation: Membership, delta_bp: 900),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_an_caribbean_fracture",
+                    label_key: "an_sit_carib_r2",
+                    trigger: HasFlag("haiti_state_collapse"),
+                    effects: [
+                        AddStability(-800),
+                        AddTension(400),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:HTI", target: "country:DOM", relation: Rivalry, delta_bp: 1400),
+                        EdgeDelta(source: "country:HTI", target: "country:USA", relation: MigrationCorridor, delta_bp: 1200),
+                    ],
+                ),
+            ],
+        ),
+        SituationDef(
+            id: "sit_an_north_america_ai_energy_canal_stress",
+            title_key: "an_sit_an_north_america_ai_energy_canal_stress_title",
+            desc_key: "an_sit_an_north_america_ai_energy_canal_stress_desc",
+            era_keys: ["near_future", "endless_horizon"],
+            scope: World,
+            historical_status: Projected,
+            reference_year: 2031,
+            reference_date: "2031-06-01",
+            verification_note: "Projected from 2023-2024 Panama Canal drought, 2022 CHIPS Act, 2025 US-Canada tariff shock, and EIA/IEA AI power load forecasts.",
+            primary_actors: ["country:USA", "country:CAN", "country:MEX", "country:PAN"],
+            trigger: AllOf([EraAtLeast("near_future"), DateAtLeast("2026-01-01")]),
+            monthly_progress_bp: 260,
+            max_progress_bp: 10000,
+            monthly_effects: [
+                AddMaterial(35),
+                AddTension(50),
+            ],
+            milestones: [
+                SituationMilestone(threshold_bp: 3000, label_key: "an_sit_fut_m1", trigger_event_id: Some("evt_an_rio_indio_reservoir"), news_dispatch_id: Some("news_an_rio_indio_reservoir")),
+                SituationMilestone(threshold_bp: 6000, label_key: "an_sit_fut_m2", trigger_event_id: Some("evt_an_ai_grid_crunch"), news_dispatch_id: Some("news_an_ai_grid_crunch")),
+                SituationMilestone(threshold_bp: 9000, label_key: "an_sit_fut_m3", trigger_event_id: Some("evt_an_northwest_passage_season"), news_dispatch_id: Some("news_an_northwest_passage")),
+            ],
+            resolutions: [
+                SituationResolution(
+                    id: "res_an_continental_grid_pact",
+                    label_key: "an_sit_fut_r1",
+                    trigger: HasFlag("continental_grid_integrated"),
+                    effects: [
+                        AddStability(700),
+                        AddMaterial(400),
+                        AddMoney(500),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:CAN", target: "country:USA", relation: InfrastructureLink, delta_bp: 1500),
+                        EdgeDelta(source: "country:USA", target: "country:CAN", relation: Rivalry, delta_bp: -1500),
+                    ],
+                ),
+                SituationResolution(
+                    id: "res_an_fortress_protectionism",
+                    label_key: "an_sit_fut_r2",
+                    trigger: HasFlag("north_america_tariff_walls"),
+                    effects: [
+                        AddStability(-400),
+                        AddTension(800),
+                    ],
+                    graph_edge_deltas: [
+                        EdgeDelta(source: "country:USA", target: "country:CAN", relation: TradeDependency, delta_bp: -1600),
+                        EdgeDelta(source: "country:USA", target: "chokepoint:panama_canal", relation: ChokepointExposure, delta_bp: 1000),
+                    ],
+                ),
+            ],
+        ),
+    ],
+)
