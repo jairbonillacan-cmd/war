@@ -17,22 +17,19 @@ Europa Universalis V divide el mapa en una jerarquía de 6 niveles (`Localizaci�
 2. **Zonas Impasables (*Wastelands*) y Corredores (*Corridors*):** Las cordilleras extremas y desiertos duros bloquean el paso; solo los corredores estratégicos permiten cruzarlos, creando cuellos de botella militares naturales.
 3. **Capital Provincial con Captura Automática:** Al conquistar la capital de una provincia, las localizaciones vecinas sin fortificación caen automáticamente bajo tu control con el tiempo. **Esto reduce enormemente el micro aburrido en guerra.**
 
-### Nuestra Adaptación Inteligente para México (Limpia, Táctica y Divertida)
-No vamos a crear 2,475 municipios ni un mapa 1:1 hipercomplejo. Adoptamos **4 niveles claros** que cualquier jugador entiende en 10 segundos:
+### Nuestra Adaptación Inteligente para México (Limpia, Táctica y Escalable)
+No vamos a crear 2,475 municipios ni un mapa 1:1 hipercomplejo. Adoptamos **4 niveles claros** que cualquier jugador entiende en 10 segundos — arrancando el **Lean MVP `v0.1`** con **~80 localizaciones tácticas** rápidas de compilar y pulir, listas para ampliarse por datos a **~195 localizaciones + costas (`v0.2`)** y al **Mundo (`v1.0`)**:
 
 ```mermaid
 flowchart LR
-    LOC["~195 Localizaciones Tácticas\n(Combate, Frentes, Fuertes,\nPuertos, Terreno, Corredores)"] --> PROV["32 Estados (Provincias)\n(Construcción, Fábricas,\nRecursos, Capital Estatal)"]
-    PROV --> MACRO["8 Macrorregiones\n(Teatros de Guerra, Clima,\nPolítica Regional y Bloques)"]
+    LOC["~80 Locs en v0.1 (~195 en v0.2)\n(Combate, Frentes, Fuertes,\nTerreno, Impasables)"] --> PROV["32 Estados (Provincias)\n(Construcción, Fábricas,\nRecursos, Capital Estatal)"]
+    PROV --> MACRO["8 Macrorregiones\n(Bloques del MVP, Clima,\nTeatros de Guerra)"]
     MACRO --> NAT["Naciones / Facciones\n(Política Nacional, I+D,\nEjército y Diplomacia)"]
 ```
 
-- **Administras y construyes en los 32 Estados:** Poner fábricas en Nuevo León, refinerías en Veracruz/Tabasco, universidades en CDMX/Jalisco o puertos en Colima/Sinaloa es **inmediato, intuitivo y visual**.
-- **Peleas con estrategia real en ~195 Localizaciones Tácticas (+ ~30 Zonas Marítimas):**
-  - Estados grandes/estratégicos tienen 7–11 localizaciones (Chihuahua, Sonora, Coahuila, Veracruz, Jalisco, Oaxaca, Chiapas).
-  - Estados compactos tienen 1–4 localizaciones (Tlaxcala, Colima, Aguascalientes, Morelos, CDMX metropolitana).
-  - **Zonas Impasables + Corredores estilo EU5:** Partes escarpadas de la **Sierra Madre Occidental**, **Sierra Madre Oriental**, **Sierra Madre del Sur** y el **Desierto de Altar / Bolsón de Mapimí** actúan como barreras naturales con pasos clave (Mazatlán–Durango, Monterrey–Saltillo, Puebla–Veracruz, Istmo de Tehuantepec, Acapulco–Chilpancingo). Si rodeas una zona impasable, adopta tu color en el mapa igual que en EU5.
-  - **Regla anti-micro EU5:** Tomar la **Capital Estatal** (si no hay fuertes secundarios) captura progresivamente el resto del estado.
+- **Administras y construyes en los 32 Estados:** Poner fábricas en Nuevo León, infraestructura en Veracruz o fortificaciones en Jalisco es **inmediato, intuitivo y visual**.
+- **Peleas con estrategia real en ~80 Localizaciones Tácticas en `v0.1`** (1–4 por Estado según tamaño) + **~4 barreras impasables** de la Sierra Madre que adoptan el color del dueño circundante igual que en EU5.
+- **Regla anti-micro EU5:** Tomar la **Capital Estatal** (si no hay fuertes secundarios) captura progresivamente el resto del estado en 10 días.
 
 ---
 
@@ -70,6 +67,6 @@ Para que disfrutes tanto **administrar y desarrollar México entero** como **lib
 
 ## 5. Documentos Formales Asociados
 
-- **[PRD.md](PRD.md):** Especificación completa (v2.0) con alcance realista en 3 cortes (`v0.3 → v0.6 → v0.9`), fórmulas de combate/economía/warscore, tabla de los 32 estados/~195 localizaciones, requisitos `FR-01` a `FR-10`, `NFR-01` a `NFR-08` y criterios de aceptación.
-- **[PLAN-FASES-Y-TAREAS.md](PLAN-FASES-Y-TAREAS.md):** Plan maestro realista para **1 Dev + IA** dividido en **9 fases (~32 semanas)** y **48 tareas atómicas (`T-01` a `T-48`)** con *Polish Gate* obligatorio para pulir una por una.
-- **[adr/README.md](adr/README.md):** Conjunto de **12 Architecture Decision Records (`ADR-001` a `ADR-012`)** que formalizan cada decisión técnica de **Kuro Engine** (stack, SoA/`Fx64`, mapa EU5 México, shaders 3D/2D, guerra/armamento, eventos 2100+, diplomacia externa, IA, concurrencia `KuroBridge`, saves `.kurosave`, UI reactiva y QA/benchmarks).
+- **[PRD.md](PRD.md):** Especificación completa (**v3.0 — Lean MVP**) con frontera exacta de qué entra en `v0.1` vs. `v0.2`/`v0.3`/`v1.0`, requisitos `FR-01` a `FR-08`, `NFR-01` a `NFR-07` y criterios de aceptación.
+- **[PLAN-FASES-Y-TAREAS.md](PLAN-FASES-Y-TAREAS.md):** Plan maestro realista para **1 Dev + IA** dividido en **5 fases (~10–12 semanas)** y **22 tareas atómicas (`T-01` a `T-22`)** con *Polish Gate* obligatorio + backlog modular `v0.2 → v0.3 → v1.0+`.
+- **[adr/README.md](adr/README.md):** Conjunto de **12 Architecture Decision Records (`ADR-001` a `ADR-012`)** que formalizan **Kuro Engine** con sección de implementación progresiva (`v0.1` Base → Evolución sin reescritura).

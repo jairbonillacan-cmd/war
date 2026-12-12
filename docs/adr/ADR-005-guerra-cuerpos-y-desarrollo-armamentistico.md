@@ -61,3 +61,11 @@ En *Hearts of Iron IV*, el diseñador de tanques/aviones/barcos es divertido, pe
   - Mantiene el combate y la producción militar por debajo de **0.1 ms/día** en MVP México y **< 0.3 ms/día** en escala mundial.
 - **Negativas / Costos:**
   - Requiere un balanceo cuidadoso de las fórmulas de los 4 ejes para evitar que exista un único "meta roto" (por ejemplo, maximizar siempre `firepower`); se controla exigiendo que subir `firepower` o `protection` eleve el costo industrial y consumo de combustible/energía salvo que se compense con `mass_production` o tecnología superior.
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.2` → `v0.3`)
+
+- **En MVP `v0.1` (Base):** Solo **guerra terrestre** con **3 familias** en `.ron` (`Infantry`, `Artillery`, `Armor`), Cuerpos de 3–5 brigadas y **Diseñador Simple de 3 ejes** (*Ataque, Defensa, Costo Industrial*) sobre la misma matriz de *stockpile* consolidado.
+- **En `v0.2`:** Se activan los **Módulos Especiales** (`modules: [Option<ModuleId>; 2]`), el cuarto eje (*Movilidad/Alcance*) y las **4 Doctrinas Militares**.
+- **En `v0.3`:** Se añaden las 3 familias restantes (`AirDrone`, `AirDefenseEW`, `Naval`) solo registrándolas en `data/weapons/*.ron` y activando los sistemas aéreo y naval.

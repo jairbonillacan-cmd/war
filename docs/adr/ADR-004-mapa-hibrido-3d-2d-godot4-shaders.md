@@ -56,3 +56,10 @@ El usuario desea un mapa visualmente atractivo que soporte **3D y 2D al estilo d
   - Cambiar de modo de mapa (Político ↔ Suministro ↔ Control ↔ Recursos) es instantáneo (< 0.05 ms).
 - **Negativas / Costos:**
   - La precisión del raycast al hacer clic sobre montañas muy altas en vista 3D inclinada requiere un pequeño paso de *raymarching* contra el heightmap (10–15 líneas de código en el script de cámara) para que el clic siempre acierte exactamente bajo el cursor.
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.3`)
+
+- **En MVP `v0.1` (Base):** Ya se construye sobre la escena `Node3D` real de Godot 4 con `map_surface.gdshader` (relieve 3D suave ↔ mapa 2D cartográfico + ID Map + LUT + bordes SDF + **3 modos de mapa**: Político, Terreno, Suministro) y **fichas tácticas 2D limpias** para los Cuerpos + líneas de frontera en guerra.
+- **En `v0.3` (Pulido Visual 3D):** Se enchufan en la misma escena sin refactorizar el motor: modelos 3D instanciados (`MultiMeshInstance3D`), shader de agua 3D animada con espuma costera, edificios 3D visibles en mapa y los 6 modos de mapa completos.

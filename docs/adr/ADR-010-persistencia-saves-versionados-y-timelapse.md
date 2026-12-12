@@ -61,3 +61,10 @@ Además, **Total Horizon** cubre de 1900 a 2100+, donde los jugadores adoran rev
   - *Timelapse* gratuito de campañas de 200+ años con menos de 200 KB adicionales por partida.
 - **Negativas / Costos:**
   - Todo estado relevante de la simulación (incluyendo semillas PRNG y cooldowns de eventos) debe estar centralizado dentro de `WorldState` y derivar `Serialize + Deserialize` — disciplina que a la vez refuerza el determinismo global.
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.3`)
+
+- **En MVP `v0.1` (Base):** Contenedor `.kurosave` completo con cabecera `KURO`, preview JSON, payload `postcard + zstd` atómico (`tmp → rename`) en < 40 ms, 1 slot rápido + 1 autosave anual y test de determinismo en carga.
+- **En `v0.3`:** Se añaden los 3 autosaves rotativos, migradores automáticos de esquema (`v1 → v2`) y la grabación + reproductor visual del **Timelapse**.

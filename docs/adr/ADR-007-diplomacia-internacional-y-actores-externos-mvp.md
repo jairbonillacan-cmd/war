@@ -54,3 +54,11 @@ Si el mapa del MVP solo muestra a México y no existe ninguna interacción con e
   - El diseño diplomático nace probado y escalable al mundo entero desde v0.1.
 - **Negativas / Costos:**
   - La UI de Diplomacia necesita mostrar dos secciones limpias en una misma pestaña: *"En el Mapa"* y *"Potencias Internacionales"* (muy fácil y claro para el jugador).
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.2` → `v1.0`)
+
+- **En MVP `v0.1` (Base):** Se implementa el atributo `TerritoryPresence::OffMap` con **1 solo Actor Externo unificado ("Mercado Internacional")** para comprar/vender armas y material industrial con Dinero, más diplomacia esencial en mapa (*Relaciones, Alianza, Guerra, Tratado de Paz simple anexando Estados ocupados*).
+- **En `v0.2`:** Sobre ese mismo modelo de datos se registran los **5 Actores Internacionales** (*EE.UU., Europa, Bloque Asiático/Euroasiático, LatAm, ONU/Mercados*) añadiendo licencias tecnológicas, préstamos, sanciones y Conferencia de Paz completa (satélites/reparaciones).
+- **En `v1.0`:** Los actores `OffMap` pasan a `OnMap` al cargar el mapa mundial.

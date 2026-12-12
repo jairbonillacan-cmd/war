@@ -62,3 +62,11 @@ Un Grand Strategy Game es **~80% interfaz de usuario**. Sin una arquitectura lim
   - Mantiene el costo de UI por debajo de **0.5 ms/frame** incluso con el juego a Velocidad 5.
 - **Negativas / Costos:**
   - Requiere definir los archivos de esquema de vistas UI (`UiViewPayload`) antes de construir cada panel (lo cual además actúa como documentación exacta entre backend y frontend).
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.2` → `v0.3`)
+
+- **En MVP `v0.1` (Base):** Flujo unidireccional `UiStore` completo + solo **4 pestañas principales** (`País y Leyes`, `Armamento y Tech`, `Diplomacia y Mercado`, `Ejército`), barra superior, inspector de Estado, modal de evento, tooltips estándar claros y diccionario de textos en español `data/localization/es.ron`.
+- **En `v0.2`:** Expansión a 6 pestañas separadas y migración de textos a **Fluent (`.ftl`)** con soporte inglés/mods.
+- **En `v0.3`:** Tooltips bloqueables anidados estilo EU5/CK3, tutorial interactivo y pulido visual/sonoro completo.

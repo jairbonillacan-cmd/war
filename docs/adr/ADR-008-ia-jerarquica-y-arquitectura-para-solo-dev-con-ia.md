@@ -54,3 +54,10 @@ El proyecto será desarrollado por **1 desarrollador humano colaborando intensiv
   - Trabajar 1 persona con agentes de IA alcanza velocidad de equipo pequeño porque el compilador Rust + *Observer Mode* en 2 segundos detectan regresiones al instante.
 - **Negativas / Costos:**
   - Exige mantener actualizado el escenario de prueba en `kuro-headless` cada vez que se agrega una mecánica nueva (inversión mínima que ahorra semanas de debugging).
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.2`)
+
+- **En MVP `v0.1` (Base):** Utility AI limpia de **2 Niveles** (Estratega mensual: fábricas/armas/tech/guerra-paz + Táctico diario: cubre frontera con enemigos, ataca con ventaja y defiende capital), probada en el escenario único *México Fragmentado (8 Bloques)*.
+- **En `v0.2`:** Se incorpora el nivel intermedio de **Planificador de Teatros con Mapas de Influencia** para gestionar múltiples frentes simultáneos, desembarcos, aire y los 32 estados.

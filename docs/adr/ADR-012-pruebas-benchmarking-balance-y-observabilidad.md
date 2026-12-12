@@ -59,3 +59,10 @@ Implementamos una **Pirámide de Calidad de 4 Niveles** ejecutable con un único
   - Garantiza que **Kuro Engine** mantenga su ventaja principal (velocidad extrema sin *late-game lag*) desde la Semana 1 hasta el año 2150+.
 - **Negativas / Costos:**
   - Ninguna tarea se considera terminada hasta que `tools/verify.ps1` pase en verde (disciplina estricta pero ligera: tarda < 15 segundos en ejecución normal).
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.2`)
+
+- **En MVP `v0.1` (Base):** `tools/verify.ps1` corriendo **Niveles 1 y 2** (`cargo fmt`, `clippy` estricto, tests unitarios/invariantes, gate de determinismo `BLAKE3` 1 hilo vs N hilos y save/load) + benchmark básico en `kuro-headless` + corrida de 20 años sin crash (y 150 años en `T-22`).
+- **En `v0.2`:** Suite formal de regresión de balance (`kuro-headless --audit` con métricas CSV/JSON) e integración de `tracy-client` para *flamegraphs* en vivo.

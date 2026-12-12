@@ -91,3 +91,11 @@ El proyecto tiene dos requisitos de contenido inseparables:
   - Evaluar 500 eventos mensuales toma **< 0.05 ms**.
 - **Negativas / Costos:**
   - Los textos de eventos se almacenan separados en archivos de localización Fluent (`data/localization/es/events_mx.ftl`) referenciados por clave, evitando duplicar cadenas en la simulación y facilitando traducción a inglés u otros idiomas.
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.2` → `v1.0+`)
+
+- **En MVP `v0.1` (Base):** Se construye el compilador de triggers `.ron → Bytecode`, cooldowns, cadenas `ScheduleEvent` y **15–20 eventos representativos de México** (usando textos localizados en diccionario simple `es.ron`), más **1 tecnología repetible** probando el calendario `i64` sin límite.
+- **En `v0.2`:** Se amplía el catálogo a **80–120 eventos de México** (puro contenido `.ron`), se migran los textos a Fluent `.ftl` y se habilita la capa opcional **Luau (`mlua`)** para mods complejos.
+- **En `v1.0+`:** Director de Crisis Emergentes y paquetes comunitarios de eras post-2100 en `mods/`.

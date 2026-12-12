@@ -55,3 +55,11 @@ En *Tinto Maps #29*, EU5 divide México/Mesoamérica con altísima granularidad 
   - La misma estructura `Location → State → MacroRegion → Nation` funciona sin cambios cuando se agregue el mapa mundial (CShapes 2.1).
 - **Negativas / Costos:**
   - Requiere curar una vez el archivo `regions_merge.ron` (se acelera generando una agrupación automática inicial por K-means/área dentro de cada estado con `map-compiler` y puliendo a mano solo pasos de montaña y capitales).
+
+---
+
+## Implementación Progresiva (Lean MVP `v0.1` → `v0.2` → `v1.0`)
+
+- **En MVP `v0.1` (Base):** Usamos exactamente el mismo formato binario (`map_ids.r16ui + map_graph.csr`) y la jerarquía de 4 niveles, pero compilamos un mapa más limpio y rápido de **~80 localizaciones terrestres** (1–4 por cada uno de los 32 Estados) + **~4 crestas impasables** de Sierra Madre, sin zonas marítimas aún. Baja California queda conectada vía frontera terrestre con Sonora.
+- **En `v0.2`:** Sin tocar una línea del motor Rust, se reemplaza `data/maps/mexico/` por la versión fina de **~195 localizaciones + ~30 zonas marítimas + cruces del Mar de Cortés**.
+- **En `v1.0`:** Se añade `data/maps/world/` (~12k–15k localizaciones con CShapes 2.1) sobre el mismo cargador.
