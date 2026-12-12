@@ -42,12 +42,13 @@ El proyecto será desarrollado por **1 solo desarrollador trabajando junto con a
 Adoptamos para **Kuro Engine** (desarrollado por **Devand** para **Total Horizon**) una **arquitectura estrictamente desacoplada en dos capas**:
 1. **Núcleo de Simulación (`crates/kuro-*`) en 100% Rust puro**, sin ninguna dependencia de Godot (`godot-rust` solo existe en el crate delgado `crates/kuro-godot`). Toda la lógica de juego, reglas, economía, guerra, eventos, IA y guardado vive en Rust y es ejecutable y testeable en modo *headless* vía `cargo test`.
 2. **Capa de Presentación (`client-godot/`) en Godot 4.6/4.7 (Forward+)** dedicada exclusivamente a renderizado 3D/2D del mapa, audio, entrada del usuario y UI (`Control`). **Prohibido escribir reglas de juego en GDScript.**
-3. **Patrón de Puente FFI Delgado (`KuroBridge`):** Una única clase `#[derive(GodotClass)]` expone un contrato minimalista:
-   - `enqueue_command(cmd_bytes_or_json)` — envía acciones validadas al hilo de simulación.
-   - `step_async(ticks)` — ejecuta la simulación en un hilo de trabajo sin bloquear el hilo de render de Godot.
-   - `poll_map_lut() -> PackedByteArray` — devuelve el buffer plano actualizado de colores/estados para el shader del mapa (~2 KB en MVP México; ~64 KB en Mundo).
-   - `poll_units_transforms() -> PackedFloat32Array` — posiciones y tipos para `MultiMeshInstance3D`.
-   - `query_ui_view(view_id, entity_id) -> Variant/Dictionary` — *lazy pull* únicamente de la pestaña que el jugador tiene abierta.
+3. **Patrón de Puente FFI Delgado (`KuroBridge`, sincronizado con [ADR-009](ADR-009-concurrencia-hilo-simulacion-y-kurobridge.md) y *OpenVicProject*):** Una única clase `#[derive(GodotClass)]` expone un contrato minimalista, lock-free y sin duplicar objetos individuales:
+   - `enqueue_command(cmd_json_or_bytes)` — envía acciones (`Pause`, `SetSpeed`, `MoveCorps`, `Build`, `SetUiFocus`, comandos `F1`) al canal SPSC de `SimWorkerThread`.
+   - `poll_snapshot_version() -> i64` — lectura atómica lock-free (`ArcSwap`) para saber si hay un nuevo `FrameSnapshot` disponible en este frame.
+   - `get_map_lut_bytes() -> PackedByteArray` — devuelve la `Color LUT` de 3 filas solo cuando `lut_version` cambia (~1 KB en MVP México; ~192 KB en Mundo).
+   - `get_corps_render_bytes() -> PackedFloat32Array` — posiciones interpolables y estados de Cuerpos en bloque.
+   - `get_top_bar_dict() / get_active_panel_dict() -> Dictionary` — datos pre-calculados **solo** de la barra superior y la pestaña activa informada por `SetUiFocus`.
+   - `pick_location_at_uv(u: f32, v: f32) -> i32` — *picking* instantáneo en `O(1)` leyendo directamente `Arc<MapStaticData>` inmutable en Rust sin bloquear `SimWorkerThread` ni copiar texturas de IDs a GDScript (mejora directa sobre *OpenVicProject*).
 
 ---
 

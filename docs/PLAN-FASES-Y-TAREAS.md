@@ -4,6 +4,12 @@
 > **Enfoque:** **MVP recortado, realista y ultra-pulido** que entrega una **base jugable sólida en ~10–12 semanas (5 Fases · 22 Tareas)** para **1 Desarrollador + Asistentes de IA**, dejando el resto ordenado en **Expansiones Modulares (`v0.2` → `v0.3` → `v1.0`)** que se enchufan sin reescribir el motor.  
 > **Regla de Oro:** **Termina y pule la tarea `T-N` (cumpliendo su *Polish Gate*) antes de abrir `T-(N+1)`.**
 
+> **Guardrails Anti-Sobre-Ingeniería (PROHIBIDO en `v0.1` — Ver [09-analisis-referencias-y-mejoras-kuro.md](09-analisis-referencias-y-mejoras-kuro.md)):**  
+> ❌ Nada de SIMD manual (`std::arch`) ni *software prefetching* manual (SoA ya usa auto-vectorización + *hardware prefetcher*).  
+> ❌ Nada de ECS genérico (`bevy_ecs`/`hecs`) ni generadores de código tipo `dcon` dentro de `kuro-core`.  
+> ❌ Nada de Compute Shaders JFA en vivo en `v0.1` (SDF precalculado + `Color LUT` 3 filas basta hasta `v0.2/v0.3`).  
+> ❌ Nada de Luau/WASM, Fluent `.ftl` completo, modelos 3D animados, aviación, marina ni 195 localizaciones antes de cerrar `T-22`.
+
 ---
 
 ## Mapa General: Lean MVP v0.1 (22 Tareas) y Expansiones Post-MVP
@@ -38,9 +44,9 @@ flowchart LR
 - [ ] **`T-02` — Proyecto Godot 4 base + Tema visual limpio** *(2 días)*
   - **Qué hacer:** Crear `client-godot/project.godot` (Forward+), `.gdextension`, tema oscuro legible `themes/kuro_tactical.tres` y `UiStore.gd` (Autoload).
   - **Polish Gate:** Godot abre limpio sin errores y carga la `.dll` compilada de `kuro-godot`.
-- [ ] **`T-03` — Hilo de Simulación Lock-Free (`SimWorkerThread` + `ArcSwap`)** *(2–3 días)*
-  - **Qué hacer:** Implementar en `kuro-godot` el canal de comandos (`Pause`, `SetSpeed`, `Ping`) y publicación inmutable `ArcSwap<FrameSnapshot>` ([ADR-009](adr/ADR-009-concurrencia-hilo-simulacion-y-kurobridge.md)).
-  - **Polish Gate:** 0% CPU en pausa; latencia de comando < 5 ms.
+- [ ] **`T-03` — Hilo de Simulación Lock-Free (`SimWorkerThread` + `ArcSwap`) y `KuroBridge`** *(2–3 días)*
+  - **Qué hacer:** Implementar en `kuro-godot` el canal SPSC de comandos (`Pause`, `SetSpeed`, `SetUiFocus`, `Ping`), publicación inmutable `ArcSwap<FrameSnapshot>` y lectura directa de `Arc<MapStaticData>` para `pick_location_at_uv(u, v)` en O(1) ([ADR-001](adr/ADR-001-stack-rust-core-godot4-gdext.md), [ADR-009](adr/ADR-009-concurrencia-hilo-simulacion-y-kurobridge.md)).
+  - **Polish Gate:** 0% CPU en pausa; latencia de comando < 5 ms; picking O(1) sin bloquear al worker.
 - [ ] **`T-04` — HUD mínimo conectado al reloj en vivo + Consola Debug `F1`** *(1–2 días)*
   - **Qué hacer:** Escena principal mostrando fecha simulada (1900+), pausa con `Espacio`, velocidades `1–5`, FPS, microsegundos del último tick y panel debug `F1` mínimo (`observe`, `reload_data`, `dump_checksum`, estilo Jomini).
   - **Polish Gate:** 120 FPS estables cambiando velocidades de 1 a 5 en caliente y comandos `F1` respondiendo al instante.
@@ -74,14 +80,14 @@ flowchart LR
   - **Qué hacer:** Cargar los **32 polígonos estatales INEGI** + **CEM/SRTM** (relieve) y subdividir cada estado con **Voronoi con semillas de ciudades reales + 1–2 pasadas de *Lloyd Relaxation*** (Red Blob Games) en **~80 localizaciones tácticas orgánicas** + ~4 crestas impasables de Sierra Madre → genera `map_ids.r16ui`, `heightmap.r16`, `borders_sdf.png` y `map_graph.csr` ([ADR-003](adr/ADR-003-jerarquia-mapa-estilo-eu5-mexico-simplificado.md)).
   - **Polish Gate:** Los 32 estados tienen capital válida, polígonos limpios sin astillas, grafo 100% conexo y carga en < 80 ms.
 - [ ] **`T-10` — Shader Híbrido 3D ↔ 2D (`map_surface.gdshader` estilo Imperator/EU5)** *(3 días)*
-  - **Qué hacer:** Terreno 3D con relieve suave que se aplana a mapa cartográfico 2D con `zoom_progress`, indirección de 2 texturas en GPU (`map_ids.r16ui` → `Color LUT` con primario/secundario/resaltado) y bordes SDF precalculados con `fwidth()` ([ADR-004](adr/ADR-004-mapa-hibrido-3d-2d-godot4-shaders.md)).
+  - **Qué hacer:** Terreno 3D con relieve suave que se aplana a mapa cartográfico 2D con `zoom_progress`, indirección de 2 texturas en GPU (`map_ids.r16ui` → `Color LUT` de 3 filas: Primario / Secundario / Resaltado) y bordes SDF precalculados con `fwidth()` ([ADR-004](adr/ADR-004-mapa-hibrido-3d-2d-godot4-shaders.md)).
   - **Polish Gate:** Transición 3D ↔ 2D suave a >= 60–120 FPS y fronteras nítidas a cualquier zoom.
-- [ ] **`T-11` — Cámara Estratégica Pulida + Selección Precisa + 3 Modos de Mapa** *(2–3 días)*
-  - **Qué hacer:** Cámara (`WASD`, rueda hacia cursor, arrastre medio, inclinación automática), *picking* preciso de localización bajo el cursor, etiquetas de facciones y teclas `1` (Político), `2` (Terreno), `3` (Suministro).
-  - **Polish Gate:** El clic nunca falla en montañas ni costas; cambiar de modo de mapa es instantáneo (< 1 ms).
-- [ ] **`T-12` — Inspector de Estado/Localización + Carga del Escenario *México Fragmentado*** *(2 días)*
-  - **Qué hacer:** Datos `.ron` del escenario único MVP (**8 Bloques Regionales** sobre los 32 Estados) + panel inferior limpio mostrando Estado, Localización, Terreno, Capital, Dueño, Control y Suministro.
-  - **Polish Gate:** **Hito 1 cerrado** — Puedes explorar los 8 Bloques y 32 Estados de México en 3D/2D con fluidez impecable.
+- [ ] **`T-11` — Cámara Estratégica Pulida + Picking O(1) + 3 Modos + Etiquetas Cacheadas** *(2–3 días)*
+  - **Qué hacer:** Cámara (`WASD`, rueda hacia cursor, arrastre medio, inclinación automática), *picking* 3D vía `KuroBridge::pick_location_at_uv` (raymarch en vista inclinada), etiquetas de facciones actualizadas **solo al subir `labels_version`** (lección Vic3 DD #76) y teclas `1` (Político), `2` (Terreno), `3` (Suministro).
+  - **Polish Gate:** El clic nunca falla en montañas ni costas; cambiar de modo de mapa es instantáneo (< 1 ms) y 0 recálculo de texto por frame.
+- [ ] **`T-12` — Inspector de Estado/Localización + Escenario *México Fragmentado* (8 Bloques con Rasgo Único)** *(2 días)*
+  - **Qué hacer:** Datos `.ron` del escenario único MVP (**8 Bloques Regionales** sobre los 32 Estados, cada uno con su **rasgo de identidad regional** de [PRD §4.2](PRD.md) al estilo *Old World Blues*) + panel inferior limpio mostrando Estado, Localización, Terreno, Capital, Dueño, Control y Suministro.
+  - **Polish Gate:** **Hito 1 cerrado** — Puedes explorar los 8 Bloques diferenciados y 32 Estados de México en 3D/2D con fluidez impecable.
 
 ---
 
@@ -92,17 +98,17 @@ flowchart LR
 - [ ] **`T-13` — Cuerpos Operacionales, Movimiento y Fichas Tácticas en Mapa** *(3 días)*
   - **Qué hacer:** `CorpsTable` SoA en `kuro-core` (3–5 brigadas: Infantería, Artillería, Blindada), selección individual/caja, clic derecho para mover/atacar (+ Shift) y fichas tácticas limpias en mapa con interpolación suave de marcha.
   - **Polish Gate:** Mover Cuerpos entre estados se siente inmediato, responsivo y claro a cualquier zoom.
-- [ ] **`T-14` — Motor de Combate, Embolsamiento y Auto-Captura EU5 por Capital Estatal** *(3–4 días)*
-  - **Qué hacer:** Implementar fórmulas de [PRD `FR-02`](PRD.md) (terreno, atrincheramiento, fortificación, flanqueo, organización/fuerza, retirada, rendición por embolsamiento), franjas de ocupación, captura automática tras 10 días al tomar Capital Estatal sin fuertes y **Tarjeta de Combate** clara.
-  - **Polish Gate:** Embolsar un Cuerpo enemigo lo hace rendirse y tomar Guadalajara captura Jalisco automáticamente si no hay fuertes secundarios.
+- [ ] **`T-14` — Motor de Combate, Vista Previa (*Panzer Corps*), Embolsamiento y Auto-Captura EU5** *(3–4 días)*
+  - **Qué hacer:** Implementar `evaluate_combat_modifiers()` en `kuro-core` compartida entre la **vista previa al pasar el cursor** (`Ventaja / Reñido / Desventaja`) y la **Tarjeta de Combate**, `ActiveCombatTable` (`swap_remove`), embolsamientos (rendición + 35% captura de armas), franjas diagonales en LUT y auto-captura tras 10 días al tomar la Capital Estatal sin fuertes ([ADR-005](adr/ADR-005-guerra-cuerpos-y-desarrollo-armamentistico.md)).
+  - **Polish Gate:** Antes de atacar ves exactamente por qué tienes ventaja/desventaja; embolsar rinde al enemigo y tomar Guadalajara captura Jalisco automáticamente si no hay fuertes secundarios.
 - [ ] **`T-15` — Logística desde Capital/Infraestructura + Línea de Frente Asistida** *(3 días)*
   - **Qué hacer:** Propagación incremental de suministro (visible en Modo de Mapa `3`), penalizaciones de combate por falta de abasto, línea visual de frontera en guerra y modo de **Frente Asistido** simple (*Defender* / *Atacar*).
   - **Polish Gate:** Cortar un corredor logístico vuelve rojo el frente enemigo y debilita visiblemente su defensa.
 - [ ] **`T-16` — 3 Familias de Armamento, Diseñador Simple (3 Ejes) y Líneas de Producción** *(3–4 días)*
   - **Qué hacer:** `Infantry`, `Artillery`, `Armor` en `.ron`, **Diseñador de Modelos con nombre propio** (`Ataque / Defensa / Costo`), stockpile consolidado anti-bloat ([ADR-005](adr/ADR-005-guerra-cuerpos-y-desarrollo-armamentistico.md)), fábricas militares con eficiencia y refuerzo automático de tropas.
   - **Polish Gate:** Diseñar *"Tanque Jaguar Mk.I"*, asignarlo a 3 fábricas y ver llegar esos tanques a tu Cuerpo en el frente funciona sin fricción.
-- [ ] **`T-17` — Pestaña `Armamento y Tech` + 3 Ramas Tecnológicas (incl. Nodo Repetible 2100+)** *(3 días)*
-  - **Qué hacer:** Grafo tecnológico `.ron` (3 ramas × 3 generaciones + 1 nodo repetible post-2100), pantalla limpia `weapons_tech_panel.tscn` y pestaña `Ejército` para entrenar y desplegar nuevos Cuerpos.
+- [ ] **`T-17` — Pestaña `Armamento y Tech` + 10 Nodos Tecnológicos (incl. Repetible `2100+`)** *(3 días)*
+  - **Qué hacer:** Grafo tecnológico `.ron` (**3 ramas × 3 generaciones + 1 nodo repetible `2100+` = 10 nodos totales**), pantalla limpia `weapons_tech_panel.tscn` y pestaña `Ejército` para entrenar y desplegar nuevos Cuerpos.
   - **Polish Gate:** **Hito 2 cerrado** — El ciclo *Investigar → Diseñar Arma → Fabricar → Reclutar → Pelear → Conquistar* ya es genuinamente adictivo.
 
 ---
@@ -117,9 +123,9 @@ flowchart LR
 - [ ] **`T-19` — Diplomacia Base, Tratado de Paz Simple y Mercado Internacional** *(3 días)*
   - **Qué hacer:** Relaciones, Alianzas, Declarar Guerra, `Warscore (0–100%)`, capitulación al 75%, **Tratado de Paz** (anexar Estados ocupados o paz blanca) y **Mercado Internacional Simple** (comprar/vender armas y material con dinero) en `diplomacy_panel.tscn`.
   - **Polish Gate:** Puedes aliarte, comprar armas externas en emergencia, ganar una guerra y quedarte limpiamente con los Estados conquistados.
-- [ ] **`T-20` — Motor de Eventos `.ron` (Bytecode) + 15–20 Eventos de México** *(3–4 días)*
-  - **Qué hacer:** Compilador de triggers en `kuro-script`, cooldowns, soporte de cadenas `ScheduleEvent`, `event_modal.tscn` y **15–20 eventos variados de México** (Políticos, Militares, Económicos, Desastres Naturales como Sismo/Huracán, Infraestructura y Diplomáticos).
-  - **Polish Gate:** Los eventos saltan de forma natural durante la partida, muestran efectos claros antes de elegir y cambian realmente tu país.
+- [ ] **`T-20` — Motor de Eventos `.ron` (Bytecode) + 18 Eventos Curados de México (3 Cadenas)** *(3–4 días)*
+  - **Qué hacer:** Compilador de triggers en `kuro-script`, cooldowns, soporte de cadenas `ScheduleEvent`, `event_modal.tscn`, comando `F1 fire_event` y los **18 eventos curados de México** de [PRD `FR-06`](PRD.md) (`6` categorías × `3`, incluyendo 3 cadenas de 2 pasos: *Prototipo de Arma Nacional*, *Sismo Mayor* y *Corredor Ferroviario*).
+  - **Polish Gate:** Los 18 eventos saltan coherentemente durante la partida (y se prueban al instante con `fire_event`), muestran efectos claros antes de elegir y cambian realmente tu país.
 - [ ] **`T-21` — Utility AI Funcional de 2 Niveles (`kuro-ai`, Patrón Dave Mark)** *(4 días)*
   - **Qué hacer:** Motor `utility.rs` (~120 LOC en `Fx64`: consideraciones con veto `0`, 4 curvas de respuesta, factor de compensación y **Momentum `+12%`** anti-*strobing*, [ADR-008](adr/ADR-008-ia-jerarquica-y-arquitectura-para-solo-dev-con-ia.md)) alimentando IA estratégica mensual (fábricas, armas, tech, guerra/paz) e IA táctica diaria (cubre fronteras, ataca con ventaja y defiende capital).
   - **Polish Gate:** Corrida *headless* de 20 años en *México Fragmentado* muestra guerras reales, conquistas y paz sin ejércitos oscilando ni quiebras absurdas.

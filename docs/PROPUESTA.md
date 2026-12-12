@@ -67,6 +67,7 @@ Para que disfrutes tanto **administrar y desarrollar México entero** como **lib
 
 ## 5. Documentos Formales Asociados
 
-- **[PRD.md](PRD.md):** Especificación completa (**v3.0 — Lean MVP**) con frontera exacta de qué entra en `v0.1` vs. `v0.2`/`v0.3`/`v1.0`, requisitos `FR-01` a `FR-08`, `NFR-01` a `NFR-07` y criterios de aceptación.
-- **[PLAN-FASES-Y-TAREAS.md](PLAN-FASES-Y-TAREAS.md):** Plan maestro realista para **1 Dev + IA** dividido en **5 fases (~10–12 semanas)** y **22 tareas atómicas (`T-01` a `T-22`)** con *Polish Gate* obligatorio + backlog modular `v0.2 → v0.3 → v1.0+`.
-- **[adr/README.md](adr/README.md):** Conjunto de **12 Architecture Decision Records (`ADR-001` a `ADR-012`)** que formalizan **Kuro Engine** con sección de implementación progresiva (`v0.1` Base → Evolución sin reescritura).
+- **[PRD.md](PRD.md):** Especificación definitiva (**v3.1 — Lean MVP**) con presupuesto exacto de contenido `v0.1` (~80 locs, 8 Bloques con rasgo regional único, 10 nodos tech, 18 eventos curados), vista previa de combate, `FR-01` a `FR-08` y `NFR-01` a `NFR-08`.
+- **[PLAN-FASES-Y-TAREAS.md](PLAN-FASES-Y-TAREAS.md):** Plan maestro realista para **1 Dev + IA** dividido en **5 fases (~10–12 semanas)** y **22 tareas atómicas (`T-01` a `T-22`)** con *Guardrails Anti-Sobre-Ingeniería*, *Polish Gate* obligatorio y backlog modular `v0.2 → v0.3 → v1.0+`.
+- **[adr/README.md](adr/README.md):** Conjunto de **12 Architecture Decision Records (`ADR-001` a `ADR-012`)** con contratos concretos y alcance incremental (`v0.1` Base → Evolución sin reescritura).
+- **[09-analisis-referencias-y-mejoras-kuro.md](09-analisis-referencias-y-mejoras-kuro.md):** Auditoría profunda de 15 referentes técnicos y de diseño de la industria contrastados contra **Kuro Engine**.

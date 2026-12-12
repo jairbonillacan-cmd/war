@@ -33,18 +33,21 @@ Los motores tradicionales de Grand Strategy (HOI4 en Clausewitz, Victoria 3 y el
 
 ## Decisión
 
-1. **Almacenamiento SoA (*Structure of Arrays*) por Frecuencia (*Hot / Warm / Cold*):**
+1. **Almacenamiento SoA (*Structure of Arrays*) con Separación *Hot / Warm / Cold* (*Project Alice* / *Mike Acton*):**
    - Toda entidad usa identificadores enteros densos (`LocationId(u32)`, `StateId(u16)`, `NationId(u16)`, `CorpsId(u32)`).
-   - Los campos calientes (dueño, controlador, suministro, control, frente) viven en `Vec<T>` paralelos contiguos en `WorldState`.
-   - La topología del mapa usa un **Grafo CSR (*Compressed Sparse Row*)** inmutable en tiempo de partida (cero punteros, 100% contiguo).
+   - **Hot (acceso diario):** `LocationHot` (`owner`, `controller`, `supply`, `control_bp`), `CorpsHot` y `ActiveCombatTable` (compacta con `swap_remove`).
+   - **Warm (acceso mensual / bajo cambio):** `StateTable`, `NationTable`, `NationModifiers`/`StateModifiers` cacheados con *dirty flags*.
+   - **Cold (inmutable en partida):** `Arc<MapStaticData>` (`MapGraphCsr`, `map_ids.r16ui`, `heightmap`, metadatos) compartido sin locks entre `SimWorkerThread` y `KuroBridge::pick_location_at_uv`.
+   - **Prohibiciones explícitas DOD en bucles calientes:** Cero ECS genérico (`HOPE`/Bevy), cero polimorfismo dinámico (`Box<dyn Trait>`), cero `HashMap`, cero `f32`/`f64`, y cero intrínsecos de *software prefetching* manual (innecesarios con SoA contiguo).
 2. **Aritmética Determinista de Punto Fijo (`Fx64`):**
    - `pub struct Fx64(pub i64)` con escala fija de `10_000` (4 decimales) y operaciones saturadas (`saturating_add/sub/mul`).
    - **Prohibido usar `f32`/`f64` y `std::collections::HashMap` dentro de `crates/kuro-core`, `kuro-map` y `kuro-ai`.** Para mapas asociativos ordenados se usa `BTreeMap` o `Vec` indexado por ID; para aleatoriedad se usa PRNG determinista (`ChaCha8Rng` / `SmallRng` con semilla explícita derivada del tick y el ID de entidad).
-3. **Planificador Multi-Frecuencia (4 Cadencias en MVP + Anual):**
-   - **Diario:** Movimiento de Cuerpos, combates activos, producción militar, frentes y logística incremental (*dirty regions*).
-   - **Semanal:** Comercio/recursos, operaciones de Gabinete, evaluación diplomática táctica.
-   - **Mensual:** Cohortes POP, presupuesto, Bloques de Poder, Control Territorial, Tecnología, Eventos, IA estratégica.
-   - **Anual:** Compactación, estadísticas de *timelapse* y transiciones de Era.
+3. **Planificador Multi-Frecuencia Progresivo:**
+   - **En MVP `v0.1` (3 Cadencias Limpias):**
+     - *Diario:* Movimiento de Cuerpos activos, `ActiveCombatTable`, producción militar, auto-captura de Capital Estatal y logística incremental (*dirty regions*).
+     - *Mensual:* Ingresos/gastos (3 recursos), población/manpower, construcción, Control Territorial, Tecnología, Eventos, IA estratégica.
+     - *Anual:* Autosave automático, estadísticas y transiciones de Era.
+   - **En `v0.2+`:** Se activa la cadencia *Semanal* para comercio multi-mercado, operaciones de Gabinete y evaluación diplomática táctica.
 4. **Paralelismo Determinista (*Gather-Compute-Scatter*) con Umbral (`PAR_THRESHOLD`):**
    - Cada fase pesada lee `&WorldState` inmutable en paralelo con `rayon`, escribe deltas en ranuras indexadas por ID (`Vec<Delta>`), y una fase secuencial veloz aplica los deltas en orden ascendente `0..N`.
    - Para evitar overhead de *fork-join* en mapas pequeños (`v0.1` ~80 locs), se usa un umbral `const PAR_THRESHOLD: usize = 256` (sobrescribible a `1` en tests de determinismo).

@@ -57,12 +57,15 @@ sequenceDiagram
 3. **Publicación Lock-Free (`ArcSwap<FrameSnapshot>`):**
    - Tras completar un tick (o lote de ticks en Velocidad 5, limitado a publicar al menos cada ~16 ms para no desperdiciar copias), `SimWorkerThread` construye un `FrameSnapshot` ligero e inmutable que contiene:
      - `tick_date`, `speed`, `paused`, `checksum_preview`.
-     - `lut_version: u64` + `map_lut: Vec<u8>` (solo se regenera si `dirty_map == true`, o si cambió el `map_mode` solicitado por el usuario).
+     - `lut_version: u64` + `map_lut: Vec<u8>` (3 filas RGBA8: primario, secundario, resaltado; solo se regenera si `dirty_map == true` o cambió el `map_mode`).
+     - `labels_version: u64` + `map_labels: Vec<MapLabelItem>` (solo se regenera al cambiar propiedad territorial, evitando costes de texto por frame).
      - `corps_render: Vec<CorpsRenderItem>` (posición, facción, tipo, combate, progreso de movimiento para interpolación visual suave en Godot).
      - `frontlines_edges: Vec<FrontlineEdge>` (solo si cambiaron fronteras o guerras).
-     - `top_bar: TopBarMetrics` (presupuesto, manpower, estabilidad, poder político, recursos, alertas).
+     - `top_bar: TopBarMetrics` (presupuesto, material, manpower, estabilidad, poder político, alertas).
      - `active_panel_view: UiViewPayload` (datos pre-calculados **únicamente** para la pestaña y entidad seleccionada que Godot informó mediante `SetUiFocus { tab, selected_location, selected_state, selected_corps }`).
-4. **Control de Ritmo y Pausa Real:**
+4. **Lectura Estática Directa sin Locks (`Arc<MapStaticData>`):**
+   - `KuroBridge` mantiene una referencia inmutable `Arc<MapStaticData>` (compartida con `SimWorkerThread`) para responder `pick_location_at_uv(u, v) -> i32` y consultas de terreno estático directamente desde el hilo de Godot en **nanosegundos** sin esperar al worker (patrón *OpenVicProject*).
+5. **Control de Ritmo y Pausa Real:**
    - En `Paused`, `SimWorkerThread` espera eventos en el canal con consumo de **0% CPU**, despertándose al instante si el jugador construye algo, cambia de modo de mapa o selecciona un Estado para regenerar el `FrameSnapshot` inmediatamente (< 0.1 ms).
 
 ---

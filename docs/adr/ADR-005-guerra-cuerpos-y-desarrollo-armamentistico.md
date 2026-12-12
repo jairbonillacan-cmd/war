@@ -48,9 +48,10 @@ En *Hearts of Iron IV*, el diseñador de tanques/aviones/barcos es divertido, pe
 3. **Stockpile Plano Anti-Bloat:**
    - Cada nación almacena inventario en una matriz compacta fija `stockpile[FamilyIdx][TierBucket]` (donde `TierBucket` guarda *Modelo Actual*, *Generación Anterior* y *Reserva Obsoleta*).
    - Al capturar equipo enemigo o importar armas de un Actor Externo, se normaliza a su generación equivalente (o se etiqueta como lote comercializable), garantizando búsqueda y reparto de refuerzos en tiempo constante `O(1)` por Cuerpo.
-4. **Logística Física Sencilla pero Letal:**
+4. **Logística Física Sencilla pero Letal + Vista Previa de Combate Transparente (*Panzer Corps*):**
    - El suministro se propaga por Dijkstra incremental solo cuando cambia propiedad o infraestructura desde Capital/Hubs/Puertos por ferrocarriles y carreteras.
    - Si un Cuerpo queda cortado del grafo logístico, su organización cae diariamente hasta la rendición (habilitando embolsamientos memorables estilo HOI4 sin micro complejo de camiones individuales).
+   - **Contrato `CombatForecast` / `CombatSnapshot`:** Tanto la vista previa al pasar el ratón sobre un enemigo como la Tarjeta de Batalla activa usan **la misma función pura `evaluate_combat_modifiers()` en `kuro-core`**, devolviendo una estructura transparente (`terrain_bp`, `entrench_bp`, `fort_bp`, `flank_bp`, `supply_bp`, `verdict: ClearWin | Contested | Disadvantage`). Así el jugador siempre sabe exactamente por qué gana o pierde sin "cajas negras".
 
 ---
 

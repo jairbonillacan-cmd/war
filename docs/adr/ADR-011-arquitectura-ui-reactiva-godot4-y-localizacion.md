@@ -47,8 +47,10 @@ Un Grand Strategy Game es **~80% interfaz de usuario**. Sin una arquitectura lim
    - Paneles flotantes acotados: *Inspector de Estado/Localización* (abajo-izquierda), *Tarjeta de Combate* (contextual), *Modal de Evento de México* (centrado, pausa automática opcional).
 3. **Sistema de Tooltips Ricos con Bloqueo (Estilo EU5 / CK3):**
    - Un único controlador global `TooltipManager.tscn` con retardo breve (`0.25 s`) y bloqueo al mantener `0.6 s` o clic medio, mostrando desgloses claros en color verde/rojo (ej. `Defensa: +30% Atrincheramiento, +15% Montaña, -20% Suministro`).
-4. **Tema Centralizado y Estética Legible (`client-godot/themes/kuro_tactical.tres`):**
-   - Paleta cartográfica militar limpia de alto contraste (fondos oscuros pizarra/grafito mate, acentos ámbar/acero/esmeralda, tipografía sans-serif nítida con números tabulares `tabular-nums` para evitar saltos horizontales al correr el reloj).
+4. **Tema Centralizado, Consola `F1` y Protección de Rendimiento UI (Lección *Victoria 3 DD #76*):**
+   - Paleta cartográfica militar limpia de alto contraste (`client-godot/themes/kuro_tactical.tres`) con números de ancho fijo (`tabular-nums`) para evitar saltos horizontales y *reflows* costosos del motor de layout al correr el reloj.
+   - **Cero trabajo en paneles ocultos y texto de mapa cacheado:** Los controles solo actualizan texto si su valor cambió respecto al último snapshot; las etiquetas del mapa solo se recrean cuando sube `labels_version`.
+   - **Consola Debug `F1` (`debug_console.tscn`):** Overlay ligero integrado desde `v0.1` (`observe`, `reload_data`, `fire_event`, `give_resources`, `toggle_debug_ids`, `dump_checksum`) para iteración rápida estilo Paradox Jomini.
    - Escalado automático 1080p / 1440p / 4K mediante `content_scale_mode = canvas_items`.
 5. **Localización desde el Día 1 (`data/localization/es/*.ftl`):**
    - Ningún texto visible de eventos, edificios, tecnologías o leyes se hardcodea en Rust ni en escenas `.tscn`. Todo usa claves (`evt_sismo_cdmx_title`) resueltas desde archivos **Fluent (`.ftl`)**, con español como idioma primario de **Devand** y listo para inglés (`en/`) u otros idiomas por comunidad/mods.
