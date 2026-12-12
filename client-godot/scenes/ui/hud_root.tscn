@@ -34,7 +34,7 @@ layout_mode = 2
 [node name="MoneyLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Dinero: 1200"
+text = "Money: 1200"
 
 [node name="MaterialLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
@@ -49,7 +49,7 @@ text = "Manpower: 120000"
 [node name="StabilityLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Estabilidad: 75%"
+text = "Stability: 75%"
 
 [node name="PpLabel" type="Label" parent="TopBarPanel/HBox"]
 unique_name_in_owner = true

@@ -1,162 +1,151 @@
-# PRD — Product Requirements Document (v3.1 — Lean MVP Definitivo)
-## Total Horizon — Base Sólida Jugable (México) → Expansión Progresiva 1900–2100+
+# PRD — Product Requirements Document (`v3.2` — Lean MVP)
+## Total Horizon — Playable Mexico Base (`v0.1`) → Modular World Expansion (`1900–2100+`)
 
-| Campo | Valor |
+| Field | Value |
 | :--- | :--- |
-| **Nombre del Juego** | **Total Horizon** |
-| **Desarrolladora** | **Devand** |
-| **Motor** | **Kuro Engine** (`crates/kuro-*` en Rust DOD/SoA + Cliente Godot 4.6/4.7 3D/2D vía `KuroBridge`) |
-| **Repositorio** | [`war`](https://github.com/jairbonillacan-cmd/war) (GitHub público) |
-| **Versión del PRD** | `3.1` (**Lean MVP Definitivo**, integrado con las 15 referencias técnicas de [09-analisis-referencias-y-mejoras-kuro.md](09-analisis-referencias-y-mejoras-kuro.md)) |
-| **Equipo objetivo** | 1 Desarrollador (**Devand**) + Asistentes de IA |
-| **Horizonte del MVP `v0.1`** | **~10–12 semanas** (5 Fases · 22 Tareas atómicas pulibles una por una en [PLAN-FASES-Y-TAREAS.md](PLAN-FASES-Y-TAREAS.md)) |
-| **Visión Final del Juego** | **1900 – 2100+** extensible indefinidamente, escalable de México al Mapa Mundial sin reescribir **Kuro Engine** |
+| **Game** | **Total Horizon** |
+| **Studio** | **Devand** |
+| **Engine** | **Kuro Engine** (`kuro-types`, `kuro-core`, `kuro-runtime` in pure Rust + thin Godot 4.7 `kuro-godot` adapter) |
+| **Repository** | [`war`](https://github.com/jairbonillacan-cmd/war) (Public GitHub, 100% English engineering standard) |
+| **PRD Version** | `3.2` (Aligned with `ADR-001..014`, `AGENTS.md`, and 15 industry benchmarks) |
+| **Team** | 1 Solo Developer (**Devand**) + AI Agents |
+| **Lean MVP `v0.1` Target** | **~10–12 weeks** (5 Phases · 22 atomic polishable tasks in [PLAN.md](PLAN.md)) |
+| **Timeline Horizon** | **`1900–2100`** base, infinitely extensible (`2100 → ∞`) via data packs and mods |
 
 ---
 
-## 1. Filosofía del Producto: Ritmo Ágil + Profundidad Militar + Cero *Bloat*
+## 1. Product Philosophy
 
-Combinamos lo mejor comprobado de la industria evitando explícitamente los errores que hunden proyectos indie y juegos AAA del género:
-- **De HOI4 y *Old World Blues* (México):** Frentes tácticos, bolsas, producción militar con eficiencia, diseño de armamento y **facciones regionales de México con identidad propia** (pocos Cuerpos pero memorables, ritmo ágil).
-- **De *Europa Universalis V*:** Mapa híbrido 3D ↔ 2D, jerarquía limpia (`Localización → Estado → Macrorregión → Nación`), impasables coloreables y **auto-captura de Estado al tomar su Capital Estatal**.
-- **De *Age of History 3*, *Civilization* y *Panzer Corps*:** Interfaz limpia sin "fatiga de menús", **vista previa cristalina de combate antes de atacar**, ritmo rápido y comprensión en < 10 minutos — pero **evitando** el defecto de *AoH3* (países sin alma) mediante rasgos regionales y eventos de México.
-- **De *Project Alice*, *OpenVic*, *Imperator/Intel*, *Vic3 DD #76* y *Factorio*:** Motor nativo SoA en Rust + Godot 4 GDExtension, *sleep states*, modificadores cacheados con *dirty flags*, indirección GPU en 2 texturas, determinismo multi-núcleo (`1==2==4==8`) y consola debug `F1` estilo Jomini.
-- **Qué rechazamos explícitamente:** El *bloat* de scripts/microeconomía de *Millennium Dawn*, el *division spam* de HOI4 y la microgestión quincenal de agentes de *Terra Invicta*.
-
----
-
-## 2. Presupuesto Exacto de Contenido del Lean MVP `v0.1`
-
-Para que el alcance sea 100% medible y cero ambiguo, **Total Horizon `v0.1`** contiene exactamente:
-
-| Elemento | Cantidad Exacta en `v0.1` | Expansión Modular Posterior |
-| :--- | :---: | :--- |
-| **Mapa** | `1` Mapa de México: **32 Estados**, **~80 Localizaciones tácticas**, **~4 Impasables** (Sierra Madre) | `v0.2`: ~195 locs + 30 zonas marítimas · `v1.0`: Mundo (~15k locs) |
-| **Escenario jugable** | `1` Escenario pulido: ***México Fragmentado (8 Bloques Regionales con rasgo propio)*** | `v0.2`: *México Unido*, *Revolución 1910*, *32 Estados* |
-| **Modos de Mapa** | `3` (*Político, Terreno, Suministro*) | `v0.2`: `6` (+ *Control, Economía, Población*) |
-| **Dominio Militar** | `1` (*Guerra Terrestre* pulida al 100%) | `v0.3`: + *Aéreo* y *Naval Costero* · `v1.0`: *Nuclear/Ciber/Órbita* |
-| **Familias de Armamento** | `3` (*Infantería, Artillería, Blindados*) + Diseñador de `3` ejes | `v0.2`: + Módulos y 4 Doctrinas · `v0.3`: `6` familias |
-| **Recursos / Edificios / Leyes** | `3` Recursos · `4` Edificios · `3` Leyes Nacionales | `v0.2`: `6` Recursos · `10` Edificios · `6` Leyes · `5` Bloques · `4` Ministros |
-| **Árbol Tecnológico** | `3` Ramas × `3` Generaciones + `1` Nodo Repetible `2100+` (**10 nodos totales**) | `v0.2`: `6` Ramas completas `1900–2100` · `v1.0+`: `EraPacks 2100→∞` |
-| **Política Internacional** | Diplomacia en mapa + `1` **Mercado Internacional** (`OffMap`) | `v0.2`: `5` Potencias Externas (*EE.UU., Europa, Asia, LatAm, ONU*) |
-| **Eventos de México** | **`18` Eventos curados** (`6` categorías × `3` eventos, incl. `3` cadenas de 2 pasos) | `v0.2`: `80–120` eventos + Fluent `.ftl` + Luau opcional |
-| **Pestañas UI / Saves** | `4` Pestañas limpias + Consola Debug `F1` + `.kurosave` atómico | `v0.2/v0.3`: `6` Pestañas + Tooltips bloqueables + Audio + *Timelapse* |
+Total Horizon synthesizes proven GSG strengths while actively rejecting bloat:
+- **Warfare & Armament Depth (HOI4 + *Old World Blues* Mexico):** Frontlines, encirclements, logistics, production efficiency, weapon model design, and distinct regional Mexican factions with fast pacing and low unit counts.
+- **Geographic Clarity (*Europa Universalis V*):** Hybrid 3D ↔ 2D map, 4-tier hierarchy (`Location → State → MacroRegion → Nation`), color-adopted impassable mountains, and **State Capital Auto-Capture**.
+- **Zero Menu Fatigue (*Age of History 3* / *Civilization* / *Panzer Corps*):** Approachable 4-tab UI, transparent hover **Combat Forecast** before attacking, understandable in `< 10` minutes — avoiding AoH3's "blank slate" feel through distinct bloc traits and Mexican events.
+- **Zero Late-Game Lag (*Project Alice* / *OpenVic* / *Imperator* / *Vic3 DD #76* / *Factorio*):** Pure-Rust SoA tables, Split Borrow Views, sleep states, dirty-flagged cached modifiers, 2-texture GPU LUT indirection, lock-free `kuro-runtime`, and `F1` debug console.
 
 ---
 
-## 3. Bucle Jugable Central del MVP `v0.1`
+## 2. Exact Lean MVP `v0.1` Content Budget
+
+| Dimension | Exact `v0.1` Scope (Locked) | Deferred Modular Expansions |
+| :--- | :--- | :--- |
+| **Map** | `1` Mexico map: **32 States**, **~80 tactical land locations**, **~4 Sierra Madre impassables** | `v0.2`: ~195 locs + 30 sea zones · `v1.0`: World (~15k locs) |
+| **Scenario** | `1` polished scenario: ***Fragmented Mexico (8 Regional Blocs with unique traits)*** | `v0.2`: *United Mexico*, *1910 Revolution*, *32 Free States* |
+| **Map Modes** | `3` (`Political`, `Terrain`, `Supply`) | `v0.2`: `6` (+ `Control`, `Economy`, `Population`) |
+| **Warfare Domain** | `1` (**Land Warfare** polished end-to-end) | `v0.3`: Air & Coastal Naval · `v1.0`: Nuclear / Cyber / Orbital |
+| **Weapons & Designer** | `3` land families (`Infantry`, `Artillery`, `Armor`) + **3-axis designer** | `v0.2`: 4th axis + modules + 4 doctrines · `v0.3`: 6 families |
+| **Economy & Politics** | `3` resources · `4` buildings · `3` national laws · simple State population & Control | `v0.2`: 6 resources, 10 buildings, 6 laws, 5 Power Blocs, 4 Ministers |
+| **Technology** | `3` branches × `3` generations + `1` repeatable `2100+` node (**10 tech nodes total**) | `v0.2`: 6 branches `1900–2100` · `v1.0+`: Post-2100 `EraPacks` |
+| **International Politics** | On-map diplomacy + `1` unified `OffMap` **External Market** | `v0.2`: 5 Off-Map Powers (USA, Europe, Asia, LatAm, UN) |
+| **Mexican Events** | **`18` curated events** (`6` categories × `3`, incl. `3` two-step chains) | `v0.2`: `80–120` events + Fluent `.ftl` + optional Luau |
+| **UI, AI & Persistence** | `4` clean tabs, `F1` debug console, 2-tier Read-Only Utility AI, atomic `.kurosave` | `v0.2/v0.3`: 6 tabs, lockable tooltips, audio, Timelapse, 3-tier AI |
+
+---
+
+## 3. Core Gameplay Loop (`v0.1`)
 
 ```mermaid
 flowchart LR
-    DEV["1. Administrar País\n(32 Estados · 4 Edificios\n3 Leyes · 3 Recursos)"] --> ARM["2. Investigar y Armar\n(10 Techs · 3 Familias\nDiseñador 3 Ejes · Fábricas)"]
-    ARM --> DIPLO["3. Diplomacia y Eventos\n(Alianzas · Mercado Externo\n18 Eventos de México)"]
-    DIPLO --> WAR["4. Guerra Terrestre\n(Cuerpos · Preview Combate\nLogística · Auto-Captura EU5)"]
-    WAR --> PEACE["5. Paz e Integración\n(Anexar Estados · Subir Control\nPreparar Siguiente Ofensiva)"]
+    DEV["1. Govern & Build\n(32 States · 4 Buildings\n3 Laws · 3 Resources)"] --> ARM["2. Research & Arm\n(10 Techs · 3 Families\n3-Axis Designer · Factories)"]
+    ARM --> DIPLO["3. Diplomacy & Events\n(Alliances · External Market\n18 Curated Mexico Events)"]
+    DIPLO --> WAR["4. Land Warfare\n(Corps · Combat Forecast\nSupply · EU5 Auto-Capture)"]
+    WAR --> PEACE["5. Peace & Integrate\n(Annex States · Raise Control\nPrepare Next Campaign)"]
     PEACE --> DEV
 ```
 
 ---
 
-## 4. Diseño del Mapa y los 8 Bloques Regionales de México (`v0.1`)
+## 4. Mexico Map & 8 Regional Blocs (`v0.1`)
 
-### 4.1 Jerarquía EU5 Simplificada y Generación Orgánica
-- **4 Niveles:** `~80 Localizaciones tácticas` → `32 Estados (Provincias)` → `8 Macrorregiones` → `Nación`.
-- **Generación Limpia (*Red Blob Games*):** `tools/map-compiler` parte de los **32 polígonos estatales reales del INEGI** y subdivide cada Estado mediante **Voronoi sembrado en ciudades/capitales reales + 1–2 pasadas de *Lloyd Relaxation*** recortado al límite estatal y respetando crestas impasables de la Sierra Madre desde INEGI CEM / SRTM. Cero municipios diminutos deformes, grafo CSR + polilíneas de frontera automáticas.
-- **Regla EU5 de Auto-Captura por Capital Estatal:** Conquistar la Capital de un Estado sin fortificaciones activas captura automáticamente sus localizaciones vacías restantes en **10 días**.
+- **Organic Map Generation (`tools/map-compiler`, ADR-003):** Loads the **32 official INEGI state polygons** + **CEM/SRTM elevation** and subdivides each state using **Constrained Voronoi seeded at real cities + 1–2 Lloyd Relaxation passes** (Red Blob Games), generating `map_ids.r16ui`, `heightmap.r16`, `borders_sdf.png`, `map_graph.csr`, and shared border polylines.
+- **EU5 State Capital Auto-Capture:** Occupying a State's capital with no active enemy `Fortification >= 1` remaining in that State automatically captures its uncontested locations after **10 days**.
+- **8 Distinct Starting Blocs (`.ron` modifiers — zero bespoke Rust code):**
 
-### 4.2 Identidad Única de los 8 Bloques Regionales (*Lección Old World Blues vs. AoH3*)
-Cada bloque del escenario principal tiene un **rasgo de identidad nacional en `.ron`** (0 código extra: usa `NationModifiers` cacheados) para que jugar con cada región se sienta distinto desde el minuto 1:
-
-| # | Bloque Regional (`v0.1`) | Estados incluidos | Locs aprox. | Identidad Estratégica y Rasgo Inicial (`.ron`) |
+| # | Regional Bloc | States Included | Locs (approx.) | Starting Identity Trait (`.ron`) |
 | :-: | :--- | :--- | :-: | :--- |
-| **1** | **Noreste** (*Monterrey*) | Nuevo León, Tamaulipas | ~5 | Potencia siderúrgica compacta · **`+15%` producción de armas y fábricas militares**. |
-| **2** | **Altiplano Central** (*CDMX*) | CDMX, Edomex, Puebla, Hidalgo, Morelos, Tlaxcala | ~10 | Mayor población y ciencia · **`+20%` velocidad de I+D y `+10%` manpower**. |
-| **3** | **Golfo y Sur** (*Veracruz*) | Veracruz, Tabasco, Oaxaca, Guerrero, Chiapas | ~15 | Riqueza energética y terreno defensivo · **`+20%` Material Industrial y `+10%` defensa en selva/montaña**. |
-| **4** | **Norte** (*Chihuahua*) | Chihuahua, Coahuila, Durango, Zacatecas | ~13 | Espacios abiertos, acero y ferrocarril · **`+15%` velocidad de Cuerpos/Blindados en llanura**. |
-| **5** | **Occidente** (*Guadalajara*) | Jalisco, Nayarit, Colima, Michoacán | ~9 | Industria equilibrada y expansión rápida · **`+15%` velocidad de construcción civil/militar**. |
-| **6** | **Bajío** (*Querétaro/León*) | Guanajuato, Querétaro, Aguascalientes, SLP | ~7 | Corazón manufacturero central · **`+15%` eficiencia inicial de líneas de producción y logística**. |
-| **7** | **Noroeste** (*Hermosillo/Tijuana*) | BC, BCS, Sonora, Sinaloa | ~11 | Comercio fronterizo y maniobra · **`-15%` precios en el Mercado Internacional y `+10%` alcance logístico**. |
-| **8** | **Península de Yucatán** (*Mérida*) | Campeche, Yucatán, Quintana Roo | ~8 | Alta cohesión y economía estable · **`+15%` ganancia de Estabilidad/Control y `+10%` ingresos fiscales**. |
+| **1** | **Northeast** (*Monterrey*) | Nuevo Leon, Tamaulipas | ~5 | Steel & heavy arms hub · **`+15%` military factory output** |
+| **2** | **Central Highlands** (*CDMX*) | CDMX, Edomex, Puebla, Hidalgo, Morelos, Tlaxcala | ~10 | Demographic & research center · **`+20%` research speed, `+10%` manpower** |
+| **3** | **Gulf & South** (*Veracruz*) | Veracruz, Tabasco, Oaxaca, Guerrero, Chiapas | ~15 | Energy & defensive terrain · **`+20%` Industrial Material, `+10%` jungle/mountain defense** |
+| **4** | **North** (*Chihuahua*) | Chihuahua, Coahuila, Durango, Zacatecas | ~13 | Plains, rail & maneuver · **`+15%` Corps speed in plains** |
+| **5** | **West** (*Guadalajara*) | Jalisco, Nayarit, Colima, Michoacan | ~9 | Balanced industrial growth · **`+15%` construction speed** |
+| **6** | **Bajio** (*Queretaro/Leon*) | Guanajuato, Queretaro, Aguascalientes, SLP | ~7 | Central logistics & manufacturing · **`+15%` base production efficiency** |
+| **7** | **Northwest** (*Hermosillo/Tijuana*) | BC, BCS, Sonora, Sinaloa | ~11 | Border trade & reach · **`-15%` External Market prices, `+10%` supply range** |
+| **8** | **Yucatan Peninsula** (*Merida*) | Campeche, Yucatan, Quintana Roo | ~8 | High cohesion & stability · **`+15%` Stability/Control growth, `+10%` tax income** |
 
 ---
 
-## 5. Requisitos Funcionales del Lean MVP `v0.1` (`FR-01` a `FR-08`)
+## 5. Functional Requirements (`FR-01`..`FR-08`)
 
-### `FR-01` — Mapa Híbrido 3D/2D Base de México (Godot 4 + Indirección GPU Imperator/Intel)
-- Escena `Node3D` en Godot 4 con relieve 3D suave (`heightmap` real INEGI/CEM) que se aplana progresivamente a mapa 2D cartográfico (`zoom_progress: 0 → 1`).
-- **Indirección GPU en 2 texturas** ([ADR-004](adr/ADR-004-mapa-hibrido-3d-2d-godot4-shaders.md)): `map_ids.r16ui` (`Nearest`) → `Color LUT` dinámica de 3 filas (*Color Primario dueño*, *Color Secundario ocupación*, *Flags de borde/resaltado*) + **SDF de fronteras precalculado** (`fwidth()`).
-- **Picking O(1) en Rust** (`KuroBridge::pick_location_at_uv`, patrón *OpenVic*) + *raymarch* sobre heightmap en vista 3D inclinada.
-- **3 Modos de Mapa instantáneos (Teclas `1`, `2`, `3`):** `1. Político`, `2. Terreno`, `3. Suministro`.
-- **Etiquetas de Facción Cacheadas (lección Vic3 DD #76):** Las posiciones de texto en el mapa solo se recalculan cuando cambia la propiedad territorial (`labels_version`), jamás cada frame.
+### `FR-01` — Hybrid 3D ↔ 2D Mexico Map (`ADR-003`, `ADR-004`)
+- Real Godot 4 `Node3D` terrain mesh with subtle heightmap relief that flattens smoothly into a crisp 2D political map via `zoom_progress` (`0.0 → 1.0`).
+- Imperator/Intel 2-texture indirection (`map_ids.r16ui` → 3-row RGBA8 `Color LUT`: Primary, Secondary occupation stripes, Highlight mask) + precomputed SDF borders (`fwidth()`).
+- O(1) lock-free location picking via `KuroBridge::pick_location_at_uv(u, v)` reading immutable `Arc<MapStaticData>` (OpenVic pattern).
+- **3 instant map modes (Keys `1`–`3`):** `Political`, `Terrain`, `Supply`. Map labels recalculate ONLY on `labels_version` change (Victoria 3 DD #76 lesson).
 
-### `FR-02` — Guerra Terrestre Pulida, Vista Previa de Combate y Logística
-- **Cuerpos Operacionales (`CorpsId`):** 3 tipos de brigadas (`Infantería`, `Artillería`, `Blindada`), de 3 a 5 brigadas por Cuerpo (~4–18 Cuerpos por bloque regional).
-- **Vista Previa de Combate al Pasar el Cursor (*Lección Panzer Corps*):** Con uno o más Cuerpos seleccionados, al pasar el ratón sobre un enemigo adyacente aparece un indicador compacto limpio (`Ventaja / Reñido / Desventaja`) listando los 3 modificadores principales antes de ordenar el ataque.
-- **Combate Transparente (Tarjeta de Batalla):**
-  - *Terreno:* Llanura `0%`, Colina `-15%`, Bosque/Selva `-25%`, Urbano `-30%`, Montaña `-40%`.
-  - *Atrincheramiento:* `+2.5%/día` quieto hasta `+25%` defensa. *Fortificación:* `+15%/nivel` (1–3). *Flanqueo:* `+15%` por dirección extra.
-  - *Suministro:* Desde Capital o nodo conectado (escalado por Infraestructura). `< 50%` penaliza combate hasta `-50%`; `0%` (cortado) reduce organización diaria hasta **rendición por embolsamiento** (entregando `35%` del armamento al vencedor).
-- **Control Directo + Frente Asistido:** Clic derecho para mover/atacar (`Shift` encadena) o asignar Cuerpos a una frontera enemiga en postura `Defender` / `Atacar`, con cinta visual clara de frontera en guerra.
+### `FR-02` — Polished Land Warfare, Combat Forecast, and Logistics (`ADR-005`)
+- **Operational Corps (`CorpsId`):** 3–5 brigades (`Infantry`, `Artillery`, `Armor`). Direct orders (right-click / Shift-queue) + simple Assisted Frontline (`Defend` / `Attack`) with clear war border ribbons.
+- **Hover Combat Forecast (*Panzer Corps* clarity):** Hovering an adjacent enemy with Corps selected previews `Clear Advantage / Contested / Disadvantage` and top 3 modifiers using the exact same pure `evaluate_combat_modifiers()` function as active battles.
+- **Transparent Modifiers:** Terrain (`Plains 0%`, `Hills -15%`, `Forest/Jungle -25%`, `Urban -30%`, `Mountain -40%`), Entrenchment (`+2.5%/day` up to `+25%`), Fortification (`+15%/level`, 1–3), Flanking (`+15%` per extra direction), Supply (`< 50%` up to `-50%`; `0%` drains organization daily until **encirclement surrender**, capturing 35% of enemy equipment).
 
-### `FR-03` — Desarrollo Armamentístico y Producción Base
-- **3 Familias Terrestres** en `.ron`: `Infantry`, `Artillery`, `Armor`.
-- **Diseñador Simple de 3 Ejes:** Al investigar una generación tecnológica creas tu **Modelo Nacional con nombre propio** (ej. *"Tanque Jaguar Mk.I"*, *"Fusil Mondragón-36"*) repartiendo Puntos de Diseño en: `Ataque`, `Defensa/Blindaje` y `Producción en Masa` (menor costo).
-- **Líneas de Producción Militar:** Fábricas Militares asignadas a modelos con eficiencia progresiva (`40% → 100%` en 90 días), *stockpile* consolidado anti-bloat ([ADR-005](adr/ADR-005-guerra-cuerpos-y-desarrollo-armamentistico.md)) y refuerzo automático de tropas.
+### `FR-03` — Weapons Development & Production (`ADR-005`)
+- **3 Land Weapon Families** in `.ron`: `Infantry`, `Artillery`, `Armor`.
+- **Simple 3-Axis Weapon Designer:** Name custom national models (e.g., *Jaguar Mk.I Tank*) allocating Design Points across `Attack`, `Defense/Armor`, and `Mass Production` (lower cost).
+- **Production Lines & Anti-Bloat Stockpile:** Military Factories build active models (`40% → 100%` line efficiency over 90 days) into a fixed-size consolidated `stockpile[Family][TierBucket]` that automatically reinforces fighting Corps.
 
-### `FR-04` — País, Construcción, Leyes y Tecnología Base
-- **3 Recursos:** `Dinero`, `Material Industrial` y `Manpower`.
-- **4 Edificios:** `Fábrica Civil`, `Fábrica Militar`, `Infraestructura/Ferrocarril` (nivel Estado) y `Fortificación` (nivel Localización).
-- **3 Leyes Nacionales (1 clic con Poder Político):** `Impuestos` (Bajo/Normal/Alto), `Reclutamiento` (Voluntario/Obligatorio/Total) y `Economía` (Civil/Mixta/Guerra).
-- **Control Territorial (`0–100%`):** Estados anexados inician al `30%` y convergen mensualmente a `100%` según Infraestructura y Estabilidad (modificando impuestos y manpower).
-- **Árbol Tecnológico de 10 Nodos (`data/tech/*.ron`):** 3 ramas (*Infantería*, *Artillería y Blindados*, *Industria y Logística*) × 3 generaciones + **1 nodo repetible `repeatable: true`** (demuestra arquitectura `1900 → 2100+`).
+### `FR-04` — Country Administration, Construction, Laws, and Technology
+- **3 Resources:** `Money`, `Industrial Material`, `Manpower`.
+- **4 Buildings:** `Civilian Factory`, `Military Factory`, `Infrastructure/Rail` (State level), and `Fortification` (Location level).
+- **3 National Laws (1 click, Political Power cost):** `Taxes` (`Low / Balanced / High`), `Conscription` (`Volunteer / Conscription / Total`), `Economy` (`Civilian / Mixed / War`).
+- **Territorial Control (`0–100%`):** Newly annexed States start at `30%` and converge monthly toward `100%` based on Infrastructure and Stability.
+- **10-Node Tech Tree (`data/tech/*.ron`):** 3 branches (`Infantry`, `Artillery & Armor`, `Industry & Logistics`) × 3 generations + **1 repeatable frontier node (`repeatable: true`)** proving unbounded `2100+` progression.
 
-### `FR-05` — Diplomacia Base y Mercado Internacional Simple
-- **En Mapa:** Relaciones (`-100` a `+100`), `Alianza Militar`, `Declarar Guerra`, `Warscore (0–100%)`, capitulación automática al perder `>= 75%` de Capitales Estatales y **Tratado de Paz Simple** (anexar Estados ocupados o Paz Blanca).
-- **Mercado Internacional Simple (`OffMap` base):** Comprar lotes de armas o Material Industrial pagando Dinero, o vender excedentes — mismo contrato `TerritoryPresence::OffMap` que en `v0.2` se expande a las 5 Potencias Externas ([ADR-007](adr/ADR-007-diplomacia-internacional-y-actores-externos-mvp.md)).
+### `FR-05` — Diplomacy & External Market (`ADR-007`)
+- **On-Map Diplomacy:** Relations (`-100..+100`), `Military Alliance`, `Declare War`, transparent `Warscore (0–100%)`, automatic capitulation at `>= 75%` State Capitals lost, and **Simple Peace Treaty** (annex occupied States or White Peace).
+- **External Market (`TerritoryPresence::OffMap`):** Buy/sell weapon batches and Industrial Material for Money using the exact data model that expands to 5 Off-Map Powers in `v0.2` and physical World nations in `v1.0`.
 
-### `FR-06` — Motor de Eventos de México (`18` Eventos Curados en `v0.1`)
-- Motor `.ron` + triggers compilados a Bytecode en `kuro-script`, con `cooldown_days`, cadenas `ScheduleEvent` y *Event Pacing Director* (promedio 1 evento cada 3–5 meses, cero spam).
-- **`18` eventos iniciales de México** en `6` áreas (`3` por categoría, con `3` cadenas de 2 pasos):
-  1. *Políticos (3):* Reforma Fiscal Regional, Pacto de Gobernadores, Crisis de Gabinete.
-  2. *Militares y Armamento (3):* Prototipo de Arma Nacional *(cadena)*, Academia Militar, Lealtad de Mandos.
-  3. *Económicos (3):* Auge Siderúrgico/Industrial, Descubrimiento Energético, Huelga Ferroviaria.
-  4. *Desastres Naturales (3):* Sismo Mayor *(cadena de reconstrucción)*, Huracán en Costas, Sequía Regional.
-  5. *Infraestructura (3):* Corredor Ferroviario Estratégico *(cadena)*, Modernización de Carreteras, Ampliación de Fábricas.
-  6. *Diplomacia Externa (3):* Oferta de Lote de Armas Extranjero, Inversión Comercial Externa, Presión Arancelaria Fronteriza.
+### `FR-06` — Data-Driven Mexico Event Engine (`18` Curated Events, `ADR-006`)
+- `.ron` event specs compiled at startup into integer Bytecode triggers with `cooldown_days`, `ScheduleEvent` chains, and an Event Pacing Director (~1 event every 3–5 months).
+- **`18` curated Mexican events in `v0.1`** (`6` categories × `3`, incl. `3` two-step chains):
+  1. *Political (3):* Regional Fiscal Reform, Governors' Pact, Cabinet Crisis.
+  2. *Military & Weapons (3):* National Prototype Weapon *(chain)*, Military Academy, Command Loyalty.
+  3. *Economic (3):* Industrial/Steel Boom, Energy Discovery, Rail Strike.
+  4. *Natural Disasters (3):* Major Earthquake *(reconstruction chain)*, Coastal Hurricane, Regional Drought.
+  5. *Infrastructure (3):* Strategic Rail Corridor *(chain)*, Highway Modernization, Factory Expansion.
+  6. *External Diplomacy (3):* Foreign Arms Offer, Foreign Trade Investment, Border Tariff Pressure.
+- Player-facing strings live in `data/localization/es/` and `data/localization/en/`.
 
-### `FR-07` — Utility AI Funcional de 2 Niveles (Patrón Dave Mark)
-- Motor `utility.rs` en `Fx64` (~120 LOC: consideraciones con veto `0`, 4 curvas de respuesta, factor de compensación y **Momentum `+12%`** para evitar ejércitos oscilando, [ADR-008](adr/ADR-008-ia-jerarquica-y-arquitectura-para-solo-dev-con-ia.md)).
-- *Estratega Mensual:* Construye fábricas, investiga, actualiza modelos de armas, recluta Cuerpos y evalúa guerra/paz/alianza.
-- *Táctico Diario (en guerra):* Cubre fronteras con enemigos, ataca cuando tiene ventaja y protege su capital sin hacer trampas invisibles.
+### `FR-07` — Pure Read-Only 2-Tier Utility AI (`ADR-008`, `ADR-013`)
+- `kuro-ai` strictly receives `&WorldState` (never `&mut WorldState`) and emits validated `KuroCommand`s.
+- Dave Mark math (`utility.rs`, ~120 LOC in `Fx64`): normalized considerations with `0` veto, 4 response curves, compensation factor, and **`+12%` Momentum** anti-strobing.
+- *Monthly Strategist* (buildings, weapons, tech, war/peace) + *Daily Tactician* (border defense, opportunistic attacks, capital protection).
 
-### `FR-08` — UI Reactiva de 4 Pestañas, Consola `F1` y Guardado `.kurosave`
-- **Barra Superior:** Dinero (`+saldo`), Material Industrial, Manpower, Estabilidad, Poder Político, Fecha y Velocidad (`Espacio`, `1–5`).
-- **4 Pestañas Únicas (solo 1 abierta, refresco solo si visible):** `1. País y Leyes`, `2. Armamento y Tech`, `3. Diplomacia y Mercado`, `4. Ejército`.
-- **Inspector de Estado/Localización**, **Tarjeta de Combate**, **Modal de Evento** y **Consola Debug `F1`** (estilo Jomini: `observe`, `reload_data`, `fire_event`, `give_resources`, `toggle_debug_ids`, `dump_checksum`).
-- **Guardar/Cargar `.kurosave`:** Binario atómico (`postcard + zstd` < 40 ms) + 1 autosave anual.
+### `FR-08` — Reactive 4-Tab UI, `F1` Console, and Atomic Saves (`ADR-010`, `ADR-011`)
+- **Top Bar:** Money (`+balance`), Industrial Material, Manpower, Stability, Political Power, Date, Clock (`Space`, `1–5`), FPS/Tick telemetry, and Checksum.
+- **4 Primary Tabs (max 1 open, redraw only if visible):** `Country & Laws`, `Weapons & Tech`, `Diplomacy & Market`, `Army`.
+- **Contextual UI:** State/Location Inspector, Combat Card, Event Modal, and **Jomini-style `F1` Debug Console** (`help`, `observe`, `reload_data`, `dump_checksum`, `speed`, `pause`, `ping`, `give_resources`, `fire_event`, `pick`, `toggle_debug_ids`).
+- **Atomic `.kurosave` Persistence:** `postcard + zstd` (`< 40 ms`), 1 manual slot + 1 annual autosave.
 
 ---
 
-## 6. Requisitos No Funcionales (`NFR-01` a `NFR-08`)
+## 6. Non-Functional Requirements (`NFR-01`..`NFR-08`)
 
-| ID | Requisito Cuantitativo Verificable |
+| ID | Quantitative Target |
 | :--- | :--- |
-| **NFR-01** | **Rendimiento:** `p99 < 0.20 ms/día` en MVP México (`~80` locs) y `< 1.5 ms/día` en benchmark sintético mundial (`15,000` locs) en 8 núcleos, con *sleep states* + modificadores cacheados + `mimalloc`. |
-| **NFR-02** | **Fluidez Gráfica:** `>= 60 FPS` mínimo / `120 FPS` objetivo en Godot 4 a Velocidad 5 (`SimWorkerThread` + `ArcSwap` lock-free; 0 recálculo por frame de textos/UI inactiva). |
-| **NFR-03** | **Determinismo Multi-Núcleo (*Factorio FFF #415*):** Checksum `BLAKE3` idéntico con `RAYON_NUM_THREADS=1 == 2 == 4 == 8` y `correr seguido == save + load + continuar`. |
-| **NFR-04** | **Persistencia:** Guardado/carga `.kurosave` atómico en `< 40 ms`. |
-| **NFR-05** | **Extensibilidad `1900 → ∞`:** Calendario `i64` ilimitado y prueba *headless* de 150 años sin *overflow* ni caída de velocidad. |
-| **NFR-06** | **100% Data-Driven:** Mapa, escenario, rasgos regionales, armas, edificios, leyes, tech y eventos en `data/*.ron` sin lógica hardcodeada por país o año. |
-| **NFR-07** | **Confiabilidad (1 Dev + IA):** `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]` en `kuro-core`; 0 crashes en corridas de 20 años. |
-| **NFR-08** | **Iteración Rápida (Estilo Jomini):** Consola Debug `F1` con `reload_data`, `observe` y `fire_event` operativa desde Fase 0/4. |
+| **NFR-01** | **Simulation Speed:** `p99 < 0.20 ms/day` in Mexico MVP (`~80` locs) and `< 1.5 ms/day` on synthetic 15,000-location World benchmark (sleep states + dirty modifiers + `mimalloc` in CLI). |
+| **NFR-02** | **Frame Rate:** `>= 60 FPS` minimum / `120 FPS` target in Godot 4 at Speed 5 (lock-free `kuro-runtime` + `ArcSwap`, cached map labels, zero hidden UI churn). |
+| **NFR-03** | **Determinism (Factorio FFF #415):** Bit-identical `BLAKE3` checksum across `RAYON_NUM_THREADS=1 == 2 == 4 == 8`, Golden Checksum test, and `save + load` round-trips. |
+| **NFR-04** | **Persistence:** Atomic `.kurosave` write/load in `< 40 ms` with zero corruption risk. |
+| **NFR-05** | **Unbounded Timeline (`1900 → ∞`):** `SimDate(i64)` calendar passing a 150-year headless stress run with zero overflow and flat tick latency. |
+| **NFR-06** | **100% Data-Driven & Swappable Seams:** All content in `data/*.ron`; `kuro-types` stable ABI; 5 swappable seams enforced by the Cargo crate DAG (`ADR-013`). |
+| **NFR-07** | **Zero-Slop Code Quality (`ADR-014`):** 100% English engineering repo, `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]` on simulation crates, modules `< 450 LOC`, 0 panics in 20-year AI runs. |
+| **NFR-08** | **Verification & Debug Tooling:** `tools/verify.ps1` (`fmt`, `clippy`, tests, per-module benchmarks, Godot 4.7 live boot) exits `0` in `< 10 s`; `F1` console active from Phase 0. |
 
 ---
 
-## 7. Criterio de Aceptación del MVP `v0.1` (*Definition of Done*)
+## 7. Lean MVP `v0.1` Definition of Done
 
-**Total Horizon `v0.1`** está **TERMINADO Y PULIDO** cuando:
-1. El mapa 3D/2D de México (32 Estados / ~80 localizaciones orgánicas + 4 impasables) corre a >= 60–120 FPS con 3 modos de mapa y *picking* exacto en O(1).
-2. Cada uno de los **8 Bloques Regionales** se siente distinto gracias a su geografía y rasgo inicial; puedes construir los 4 edificios, cambiar las 3 leyes, investigar los 10 nodos tech (incl. el repetible `2100+`) y **diseñar + fabricar tus propias armas**.
-3. Al atacar ves la **vista previa de combate**, ejecutas embolsamientos cortando suministro, ves la **auto-captura EU5 de Estados** al tomar su capital, negocias en el Mercado Externo, resuelves los **18 eventos de México** y firmas paz anexando Estados.
-4. La **Utility AI** (con Momentum anti-*strobing*) compite de forma creíble durante 20 años seguidos sin hacer trampa ni atascarse.
-5. `tools/verify.ps1` pasa al 100%: `clippy`, tests unitarios, determinismo `1==2==4==8`, `save+load`, benchmark `< 0.20 ms/día` y corrida de 150 años sin *overflow*.
+`v0.1` ships when ALL 5 conditions are proven empirically:
+1. Real 3D ↔ 2D Mexico map (32 States, ~80 organic locations, ~4 impassables) runs at `>= 60–120 FPS` with 3 map modes and O(1) picking.
+2. All 8 Regional Blocs play distinctly via `.ron` traits; player can construct all 4 buildings, enact all 3 laws, research all 10 tech nodes (including repeatable `2100+`), and design + produce custom weapon models.
+3. Hover Combat Forecast, encirclement surrenders, rail/hub supply, EU5 State Capital auto-capture, External Market trading, all 18 Mexican events, and State-annexing Peace Treaties work end-to-end.
+4. Read-only `kuro-ai` plays a credible 20-year campaign with zero strobing and zero hidden cheats.
+5. `tools/verify.ps1` exits `0` (Rust tests, Golden Checksum, `1==2==4==8` determinism, save round-trip, `< 0.20 ms/day` benchmark, 150-year stress test, and live Godot 4.7 smoke + boot verification).

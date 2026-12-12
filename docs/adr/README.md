@@ -1,19 +1,21 @@
-# Índice de Architecture Decision Records (ADRs) — Total Horizon / Kuro Engine
+# Architecture Decision Records (ADRs) — Total Horizon / Kuro Engine
 
-> **Desarrolladora:** Devand · **Juego:** Total Horizon · **Motor:** Kuro Engine  
-> Cada ADR especifica tanto la **arquitectura objetivo definitiva** como su **alcance reducido para el Lean MVP `v0.1`** (22 tareas) para evitar sobre-ingeniería temprana sin sacrificar escalabilidad hacia `v0.2`, `v0.3` y `v1.0+`.
+**Studio:** Devand · **Game:** Total Horizon · **Engine:** Kuro Engine  
+Each ADR states both the target architecture and its progressive rollout (`v0.1` Lean MVP base → `v0.2`/`v0.3` → `v1.0+`) so zero code is rewritten as scope grows.
 
-| ID | Título | Estado | Implementación `v0.1` → Evolución |
+| ID | Title | Status | Rollout (`v0.1` Base → Evolution) |
 | :-: | :--- | :-: | :--- |
-| **[ADR-001](ADR-001-stack-rust-core-godot4-gdext.md)** | Kuro Engine: Rust Puro (`kuro-core`) + Godot 4 (`gdext` `KuroBridge`) | Aceptado | **Completo en `v0.1`** |
-| **[ADR-002](ADR-002-motor-dod-soa-y-determinismo-fx64.md)** | Simulación SoA, Punto Fijo `Fx64` y Paralelismo Determinista | Aceptado | **Completo en `v0.1`** |
-| **[ADR-003](ADR-003-jerarquia-mapa-estilo-eu5-mexico-simplificado.md)** | Jerarquía de Mapa de 4 Niveles Estilo EU5 para México | Aceptado | **Base `v0.1` (~80 locs tierra)** → `v0.2` (~195 + mar) → `v1.0` (Mundo) |
-| **[ADR-004](ADR-004-mapa-hibrido-3d-2d-godot4-shaders.md)** | Renderizado Híbrido 3D ↔ 2D en Godot 4 (Heightmap + LUT + SDF) | Aceptado | **Base `v0.1` (3D suave↔2D + fichas + 3 modos)** → `v0.3` (Modelos 3D + agua) |
-| **[ADR-005](ADR-005-guerra-cuerpos-y-desarrollo-armamentistico.md)** | Cuerpos Operacionales, Diseñador Armamentístico y Anti-Bloat | Aceptado | **Base `v0.1` (3 familias tierra + 3 ejes)** → `v0.2/v0.3` (6 familias + módulos) |
-| **[ADR-006](ADR-006-motor-eventos-mexico-y-extensibilidad-2100.md)** | Motor de Eventos `.ron` + Bytecode y Extensibilidad `1900 → ∞` | Aceptado | **Base `v0.1` (Bytecode + 15–20 eventos MX)** → `v0.2` (100+ eventos + Luau) |
-| **[ADR-007](ADR-007-diplomacia-internacional-y-actores-externos-mvp.md)** | Política Internacional MVP mediante *Off-Map Actors* | Aceptado | **Base `v0.1` (1 Mercado Externo)** → `v0.2` (5 Potencias) → `v1.0` (En Mapa) |
-| **[ADR-008](ADR-008-ia-jerarquica-y-arquitectura-para-solo-dev-con-ia.md)** | Utility AI Jerárquica y Workflow para 1 Dev + Agentes de IA | Aceptado | **Base `v0.1` (IA 2 niveles)** → `v0.2` (3 niveles + mapas de influencia) |
-| **[ADR-009](ADR-009-concurrencia-hilo-simulacion-y-kurobridge.md)** | Concurrencia (`SimWorkerThread` + `ArcSwap<FrameSnapshot>`) | Aceptado | **Completo en `v0.1`** |
-| **[ADR-010](ADR-010-persistencia-saves-versionados-y-timelapse.md)** | Persistencia Binaria `.kurosave` (`postcard + zstd`) y Timelapse | Aceptado | **Base `v0.1` (Save/Load atómico + autosave)** → `v0.3` (Migradores + Timelapse) |
-| **[ADR-011](ADR-011-arquitectura-ui-reactiva-godot4-y-localizacion.md)** | UI Reactiva en Godot 4 (`UiStore`, UDF y Localización) | Aceptado | **Base `v0.1` (4 pestañas + tooltips simples)** → `v0.2` (6 pestañas + Fluent `.ftl`) |
-| **[ADR-012](ADR-012-pruebas-benchmarking-balance-y-observabilidad.md)** | Pruebas en 4 Niveles, Benchmarking y Observabilidad | Aceptado | **Base `v0.1` (Tests + Determinismo + Bench)** → `v0.2` (Balance CI + `tracy`) |
+| **[ADR-001](ADR-001-rust-core-godot4-gdext-stack.md)** | Rust Core (`kuro-core`/`kuro-runtime`) + Thin Godot 4 (`gdext`) Adapter | Accepted | **Complete in `v0.1`** |
+| **[ADR-002](ADR-002-dod-soa-simulation-and-fx64-determinism.md)** | Data-Oriented SoA Simulation, `Fx64` Fixed-Point, and Determinism | Accepted | **Complete in `v0.1`** |
+| **[ADR-003](ADR-003-eu5-inspired-mexico-map-hierarchy.md)** | 4-Tier EU5-Inspired Map Hierarchy for Mexico (Voronoi + Lloyd) | Accepted | **`v0.1` (~80 land locs)** → `v0.2` (~195 + sea) → `v1.0` (World) |
+| **[ADR-004](ADR-004-hybrid-3d-2d-godot4-map-rendering.md)** | Hybrid 3D ↔ 2D Godot 4 Map Rendering (2-Texture LUT + SDF/JFA) | Accepted | **`v0.1` (3D↔2D + LUT + SDF + 3 modes)** → `v0.3` (JFA + 3D models) |
+| **[ADR-005](ADR-005-operational-corps-and-weapon-designer.md)** | Operational Corps, Simple Weapon Designer, and Anti-Bloat Stockpile | Accepted | **`v0.1` (3 land families + 3 axes)** → `v0.2/v0.3` (6 families + modules) |
+| **[ADR-006](ADR-006-data-driven-events-and-post-2100-extensibility.md)** | Data-Driven Event Engine (`.ron` + Bytecode) and `1900 → ∞` Extensibility | Accepted | **`v0.1` (Bytecode + 18 MX events)** → `v0.2` (100+ events + Luau) |
+| **[ADR-007](ADR-007-off-map-geopolitical-actors-in-mvp.md)** | International Politics in Mexico MVP via Promotable Off-Map Actors | Accepted | **`v0.1` (1 External Market)** → `v0.2` (5 Powers) → `v1.0` (On-Map) |
+| **[ADR-008](ADR-008-read-only-utility-ai-and-solo-dev-workflow.md)** | Pure Read-Only Utility AI (Dave Mark) and Solo-Dev AI Workflow | Accepted | **`v0.1` (2-tier Utility AI)** → `v0.2` (3-tier + Influence Maps) |
+| **[ADR-009](ADR-009-lock-free-kuro-runtime-and-command-protocol.md)** | Decoupled `kuro-runtime`, `SimWorkerThread`, and Lock-Free `ArcSwap` | Accepted | **Complete in `v0.1`** |
+| **[ADR-010](ADR-010-versioned-binary-saves-and-timelapse.md)** | Atomic Versioned Binary Saves (`.kurosave`) and Timelapse Log | Accepted | **`v0.1` (Atomic save/load + autosave)** → `v0.3` (Migrators + Timelapse) |
+| **[ADR-011](ADR-011-reactive-godot4-ui-and-localization.md)** | Unidirectional Reactive Godot 4 UI (`UiStore`) and Localization | Accepted | **`v0.1` (4 tabs + `F1` console)** → `v0.2/v0.3` (6 tabs + Fluent `.ftl`) |
+| **[ADR-012](ADR-012-testing-benchmarking-golden-checksum-and-tooling.md)** | 4-Tier Verification Pyramid, Golden Checksum, Benchmarks, and `F1` Tools | Accepted | **`v0.1` (Verify + `1==2==4==8` + Bench)** → `v0.2` (Balance CI + `tracy`) |
+| **[ADR-013](ADR-013-modular-architecture-swappable-seams-and-migration.md)** | True Zero-Cost Modularity, 5 Swappable Seams, Crate DAG, and AI Safety | Accepted | **Complete in `v0.1`** |
+| **[ADR-014](ADR-014-engineering-philosophy-english-standard-and-ai-workflow.md)** | Lauren Tan (`@poteto`) Philosophy, 100% English Standard, and `AGENTS.md` | Accepted | **Complete in `v0.1`** |

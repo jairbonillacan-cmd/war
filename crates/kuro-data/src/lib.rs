@@ -1,19 +1,19 @@
 #![deny(clippy::unwrap_used, clippy::expect_used)]
 
-//! Cargador de datos declarativos `.ron` de Kuro Engine (Fase 1: `T-08`).
+//! Declarative `.ron` content loader and schema validator for Kuro Engine (`T-08`).
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum KuroDataError {
-    #[error("No se pudo leer el archivo de datos '{path}': {source}")]
+    #[error("Failed to read data file '{path}': {source}")]
     Io {
         path: String,
         #[source]
         source: std::io::Error,
     },
-    #[error("Error de sintaxis RON en '{path}': {source}")]
+    #[error("RON syntax error in '{path}': {source}")]
     RonParse {
         path: String,
         #[source]

@@ -195,14 +195,17 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 [[package]]
 name = "kuro-ai"
 version = "0.1.0"
+dependencies = [
+ "kuro-core",
+ "kuro-map",
+ "kuro-types",
+]
 
 [[package]]
 name = "kuro-core"
 version = "0.1.0"
 dependencies = [
- "arc-swap",
  "blake3",
- "crossbeam-channel",
  "kuro-data",
  "kuro-map",
  "kuro-types",
@@ -223,7 +226,7 @@ name = "kuro-godot"
 version = "0.1.0"
 dependencies = [
  "godot",
- "kuro-core",
+ "kuro-runtime",
  "kuro-types",
  "serde_json",
 ]
@@ -243,6 +246,17 @@ version = "0.1.0"
 dependencies = [
  "kuro-types",
  "serde",
+]
+
+[[package]]
+name = "kuro-runtime"
+version = "0.1.0"
+dependencies = [
+ "arc-swap",
+ "crossbeam-channel",
+ "kuro-core",
+ "kuro-map",
+ "kuro-types",
 ]
 
 [[package]]

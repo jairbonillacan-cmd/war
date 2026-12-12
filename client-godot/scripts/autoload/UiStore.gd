@@ -1,7 +1,7 @@
 extends Node
 
-## Almacén reactivo unidireccional (ADR-011) conectado al puente nativo Rust `KuroBridge`.
-## Cero lógica de juego aquí: solo despacha comandos y emite señales al cambiar snapshot_version.
+## Unidirectional reactive UI store (ADR-011) connected to the native Rust `KuroBridge`.
+## Zero simulation logic lives here: dispatches commands and emits signals only on snapshot changes.
 
 signal top_bar_updated(data: Dictionary)
 signal console_updated(lines: PackedStringArray)
@@ -20,7 +20,7 @@ func _ready() -> void:
 		add_child(bridge)
 		_poll_now(true)
 	else:
-		push_error("KuroBridge GDExtension no encontrada. Ejecuta tools/dev-build.ps1 primero.")
+		push_error("KuroBridge GDExtension not found. Run tools/dev-build.ps1 first.")
 
 func _process(_delta: float) -> void:
 	_poll_now(false)
@@ -64,7 +64,7 @@ func exec_debug_command(line: String) -> String:
 		debug_ids_toggled.emit(debug_ids_enabled)
 		return "-> debug_ids = %s" % ("ON" if debug_ids_enabled else "OFF")
 	if bridge == null:
-		return "[error] KuroBridge no inicializado."
+		return "[error] KuroBridge is not initialized."
 	return str(bridge.call("exec_debug_command", trimmed))
 
 func is_bridge_ready() -> bool:

@@ -9,7 +9,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 godot.workspace = true
-kuro-core.workspace = true
+kuro-runtime.workspace = true
 kuro-types.workspace = true
 serde_json.workspace = true
 

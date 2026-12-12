@@ -1,11 +1,14 @@
 #![deny(clippy::unwrap_used, clippy::expect_used)]
 
-//! Puente FFI ultradelgado `KuroBridge` entre Kuro Engine (Rust) y Godot 4.7 (`gdext`).
-//! Cumple ADR-001 y ADR-009: cero lógica de juego aquí, cero locks en lecturas.
+//! Thin GDExtension adapter (`KuroBridge`) connecting `kuro-runtime` to Godot 4.7 (`gdext`).
+//!
+//! Architectural invariant (ADR-001, ADR-009, ADR-013):
+//! - Depends ONLY on `kuro-types` and `kuro-runtime` (FORBIDDEN from importing `kuro-core` or `kuro-ai`).
+//! - Zero simulation logic and zero locks on read paths.
 
 use godot::classes::{INode, Node};
 use godot::prelude::*;
-use kuro_core::runtime::SimRuntime;
+use kuro_runtime::SimRuntime;
 use kuro_types::KuroCommand;
 
 struct KuroExtension;
@@ -13,7 +16,7 @@ struct KuroExtension;
 #[gdextension]
 unsafe impl ExtensionLibrary for KuroExtension {}
 
-/// Única clase expuesta a Godot 4 para controlar y leer `SimWorkerThread`.
+/// Single Godot-exposed bridge class controlling and reading `SimRuntime`.
 #[derive(GodotClass)]
 #[class(base = Node)]
 pub struct KuroBridge {
@@ -37,13 +40,13 @@ impl INode for KuroBridge {
 
 #[godot_api]
 impl KuroBridge {
-    /// Lectura atómica lock-free de la versión actual de `FrameSnapshot`.
+    /// Lock-free atomic read of the current `FrameSnapshot` version.
     #[func]
     fn poll_snapshot_version(&self) -> i64 {
         self.runtime.load_snapshot().snapshot_version as i64
     }
 
-    /// Devuelve los datos de la barra superior y estado del reloj desde el último snapshot inmutable.
+    /// Returns top-bar metrics and clock state from the latest immutable snapshot.
     #[func]
     fn get_top_bar_dict(&self) -> VarDictionary {
         let snap = self.runtime.load_snapshot();
@@ -68,14 +71,14 @@ impl KuroBridge {
         }
     }
 
-    /// Devuelve el buffer plano `Color LUT` (3 filas RGBA8) para el shader GPU del mapa.
+    /// Returns the flat 3-row RGBA8 `Color LUT` buffer for the GPU map shader.
     #[func]
     fn get_map_lut_bytes(&self) -> PackedByteArray {
         let snap = self.runtime.load_snapshot();
         PackedByteArray::from(snap.map_lut.as_slice())
     }
 
-    /// Devuelve las líneas recientes de la Consola Debug F1.
+    /// Returns recent log lines for the F1 Debug Console.
     #[func]
     fn get_console_lines(&self) -> PackedStringArray {
         let snap = self.runtime.load_snapshot();
@@ -86,8 +89,8 @@ impl KuroBridge {
         arr
     }
 
-    /// Picking O(1) lock-free leyendo `Arc<MapStaticData>` directamente en Rust (patrón OpenVic).
-    /// Devuelve `-1` si cae fuera del mapa o en agua; en caso contrario el `LocationId`.
+    /// O(1) lock-free location picking via `kuro-runtime` (OpenVic pattern).
+    /// Returns `-1` if out of bounds or water; otherwise returns the `LocationId`.
     #[func]
     fn pick_location_at_uv(&self, u: f32, v: f32) -> i32 {
         if !(0.0..=1.0).contains(&u) || !(0.0..=1.0).contains(&v) {
@@ -95,13 +98,13 @@ impl KuroBridge {
         }
         let u_bp = (u * 10_000.0).round().clamp(0.0, 10_000.0) as u32;
         let v_bp = (v * 10_000.0).round().clamp(0.0, 10_000.0) as u32;
-        match self.runtime.map_static().pick_location_bp(u_bp, v_bp) {
+        match self.runtime.pick_location_bp(u_bp, v_bp) {
             Some(loc) => loc.0 as i32,
             None => -1,
         }
     }
 
-    /// Encola un comando JSON serializado como `KuroCommand`.
+    /// Enqueues a JSON-serialized `KuroCommand`.
     #[func]
     fn enqueue_command_json(&self, cmd_json: GString) -> bool {
         let raw = cmd_json.to_string();
@@ -135,7 +138,7 @@ impl KuroBridge {
             .enqueue(KuroCommand::SetMapMode { mode: clamped })
     }
 
-    /// Parsea y ejecuta un comando de texto de la Consola Debug F1 (estilo Jomini, NFR-08).
+    /// Parses and dispatches a Jomini-style F1 debug console command (NFR-08).
     #[func]
     fn exec_debug_command(&self, line: GString) -> GString {
         let text = line.to_string();
@@ -150,23 +153,23 @@ impl KuroBridge {
 
         match first.to_ascii_lowercase().as_str() {
             "help" => GString::from(
-                "Comandos F1: help | observe | reload_data | dump_checksum | speed <0..5> | pause | ping [n] | give_resources <money> <mat> | fire_event <id> | pick <u> <v>",
+                "F1 Commands: help | observe | reload_data | dump_checksum | speed <0..5> | pause | ping [n] | give_resources <money> <mat> | fire_event <id> | pick <u> <v>",
             ),
             "observe" => {
                 let _ = self.runtime.enqueue(KuroCommand::ToggleObserve);
-                GString::from("-> ToggleObserve encolado")
+                GString::from("-> ToggleObserve queued")
             }
             "reload_data" => {
                 let _ = self.runtime.enqueue(KuroCommand::ReloadData);
-                GString::from("-> ReloadData encolado")
+                GString::from("-> ReloadData queued")
             }
             "dump_checksum" => {
                 let _ = self.runtime.enqueue(KuroCommand::DumpChecksum);
-                GString::from("-> DumpChecksum encolado")
+                GString::from("-> DumpChecksum queued")
             }
             "pause" => {
                 let _ = self.runtime.enqueue(KuroCommand::TogglePause);
-                GString::from("-> TogglePause encolado")
+                GString::from("-> TogglePause queued")
             }
             "speed" => {
                 let spd = parts
@@ -175,7 +178,7 @@ impl KuroBridge {
                     .unwrap_or(1)
                     .min(5);
                 let _ = self.runtime.enqueue(KuroCommand::SetSpeed { speed: spd });
-                GString::from(&format!("-> SetSpeed({spd}) encolado"))
+                GString::from(&format!("-> SetSpeed({spd}) queued"))
             }
             "ping" => {
                 let nonce = parts
@@ -183,7 +186,7 @@ impl KuroBridge {
                     .and_then(|s| s.parse::<u64>().ok())
                     .unwrap_or(1);
                 let _ = self.runtime.enqueue(KuroCommand::Ping { nonce });
-                GString::from(&format!("-> Ping({nonce}) encolado"))
+                GString::from(&format!("-> Ping({nonce}) queued"))
             }
             "give_resources" => {
                 let money = parts
@@ -197,22 +200,30 @@ impl KuroBridge {
                 let _ = self
                     .runtime
                     .enqueue(KuroCommand::GiveResources { money, material });
-                GString::from(&format!("-> GiveResources(money={money}, material={material})"))
+                GString::from(&format!(
+                    "-> GiveResources(money={money}, material={material})"
+                ))
             }
             "fire_event" => {
                 let event_id = parts.get(1).copied().unwrap_or("mx_demo_event").to_string();
                 let _ = self.runtime.enqueue(KuroCommand::FireEvent {
                     event_id: event_id.clone(),
                 });
-                GString::from(&format!("-> FireEvent('{event_id}') encolado"))
+                GString::from(&format!("-> FireEvent('{event_id}') queued"))
             }
             "pick" => {
-                let u = parts.get(1).and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.5);
-                let v = parts.get(2).and_then(|s| s.parse::<f32>().ok()).unwrap_or(0.5);
+                let u = parts
+                    .get(1)
+                    .and_then(|s| s.parse::<f32>().ok())
+                    .unwrap_or(0.5);
+                let v = parts
+                    .get(2)
+                    .and_then(|s| s.parse::<f32>().ok())
+                    .unwrap_or(0.5);
                 let loc = self.pick_location_at_uv(u, v);
                 GString::from(&format!("-> pick_location_at_uv({u}, {v}) = {loc}"))
             }
-            other => GString::from(&format!("Comando desconocido: '{other}'. Usa 'help'.")),
+            other => GString::from(&format!("Unknown command: '{other}'. Type 'help'.")),
         }
     }
 

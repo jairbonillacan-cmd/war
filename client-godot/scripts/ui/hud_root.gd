@@ -45,10 +45,10 @@ func _on_top_bar_updated(data: Dictionary) -> void:
 	if data.is_empty():
 		return
 	date_label.text = str(data.get("date", "1900-01-01"))
-	money_label.text = "Dinero: %d" % int(data.get("money", 0))
+	money_label.text = "Money: %d" % int(data.get("money", 0))
 	material_label.text = "Material: %d" % int(data.get("material", 0))
 	manpower_label.text = "Manpower: %d" % int(data.get("manpower", 0))
-	stability_label.text = "Estabilidad: %d%%" % int(data.get("stability", 0))
+	stability_label.text = "Stability: %d%%" % int(data.get("stability", 0))
 	pp_label.text = "PP: %d" % int(data.get("political_power", 0))
 
 	var is_paused: bool = bool(data.get("paused", true))

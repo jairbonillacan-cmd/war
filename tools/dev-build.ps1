@@ -16,14 +16,14 @@ try {
     $cargoArgs = @("build", "-p", "kuro-godot")
     if ($Release) { $cargoArgs += "--release" }
 
-    Write-Host "[kuro dev-build] Compilando kuro-godot ($profileDir)..." -ForegroundColor Cyan
+    Write-Host "[kuro dev-build] Building kuro-godot ($profileDir)..." -ForegroundColor Cyan
     & cargo @cargoArgs
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     $targetBase = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $RepoRoot "target" }
     $srcDll = Join-Path $targetBase "$profileDir\kuro_godot.dll"
     if (-not (Test-Path $srcDll)) {
-        Write-Error "No se encontró el binario compilado en: $srcDll"
+        Write-Error "Compiled DLL not found at: $srcDll"
         exit 1
     }
 

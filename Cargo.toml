@@ -8,6 +8,7 @@ members = [
     "crates/kuro-ai",
     "crates/kuro-script",
     "crates/kuro-save",
+    "crates/kuro-runtime",
     "crates/kuro-headless",
     "crates/kuro-godot",
 ]
@@ -22,6 +23,7 @@ kuro-types = { path = "crates/kuro-types" }
 kuro-map = { path = "crates/kuro-map" }
 kuro-data = { path = "crates/kuro-data" }
 kuro-core = { path = "crates/kuro-core" }
+kuro-runtime = { path = "crates/kuro-runtime" }
 
 arc-swap = "1.9"
 blake3 = "1.8"

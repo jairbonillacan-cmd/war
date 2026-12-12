@@ -1,26 +1,26 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
-//! Datos estáticos de mapa y grafo CSR de Kuro Engine (sin punto flotante).
-//! Compartido inmutablemente vía `Arc<MapStaticData>` entre `SimWorkerThread` y `KuroBridge`.
+//! Immutable map static data and CSR spatial graph for Kuro Engine.
+//! Shared lock-free via `Arc<MapStaticData>` between `kuro-runtime` and any presentation adapter.
 
 use kuro_types::LocationId;
 use serde::{Deserialize, Serialize};
 
-/// Identificador centinela para agua / fuera del mapa en `ids`.
+/// Sentinel ID for water / out-of-bounds pixels in the location ID raster.
 pub const NO_LOCATION_ID: u16 = u16::MAX;
 
-/// Datos inmutables del mapa cargados al iniciar escenario (Cold Data, ADR-002 / ADR-009).
+/// Immutable map metadata and raster lookup buffer (Cold Data, ADR-002 / ADR-009).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MapStaticData {
     pub width: u32,
     pub height: u32,
     pub location_count: u32,
-    /// Buffer plano `width * height` con `LocationId` (`u16::MAX` = sin localización).
+    /// Flat `width * height` location ID buffer (`u16::MAX` = no location).
     pub ids: Vec<u16>,
 }
 
 impl MapStaticData {
-    /// Crea un mapa sintético pequeño de prueba para Fase 0 (`80` localizaciones en grilla `10x8`).
+    /// Synthetic 10x8 (`80`-location) placeholder grid used by Phase 0 tests.
     pub fn synthetic_mexico_placeholder() -> Self {
         let width: u32 = 10;
         let height: u32 = 8;
@@ -36,8 +36,8 @@ impl MapStaticData {
         }
     }
 
-    /// Picking O(1) determinista usando coordenadas UV normalizadas en basis points (`0..=10_000`).
-    /// La conversión `f32 -> u32` ocurre en `kuro-godot` para mantener `kuro-map` 100% libre de floats.
+    /// O(1) deterministic location picking using UV coordinates in basis points (`0..=10_000`).
+    /// Float-to-fixed conversion happens in the presentation adapter so `kuro-map` stays float-free.
     #[inline]
     pub fn pick_location_bp(&self, u_bp: u32, v_bp: u32) -> Option<LocationId> {
         if self.width == 0 || self.height == 0 || u_bp > 10_000 || v_bp > 10_000 {

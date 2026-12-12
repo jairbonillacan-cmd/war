@@ -1,9 +1,11 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
-//! Núcleo de simulación determinista de Kuro Engine (Total Horizon — Devand).
-//! Sin dependencias gráficas ni punto flotante (`f32`/`f64`).
-
-pub mod runtime;
+//! Pure synchronous deterministic simulation core for Kuro Engine (Total Horizon — Devand).
+//!
+//! Architectural constraints (ADR-002, ADR-013):
+//! - Zero graphics, threading, or presentation dependencies.
+//! - Zero floating-point arithmetic (`f32`/`f64`).
+//! - Internal subsystems operate through zero-cost Split Borrow Table Views rather than `&mut WorldState`.
 
 use kuro_data::DataCatalog;
 use kuro_map::MapStaticData;
@@ -11,12 +13,12 @@ use kuro_types::{KuroCommand, LocationId, MapMode, NationId, SimDate, SimSpeed, 
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
-/// Umbral a partir del cual se activa paralelismo `rayon` (evita overhead en mapas pequeños v0.1).
+/// Threshold above which `rayon` parallelism activates (avoids fork-join overhead on small maps).
 pub const PAR_THRESHOLD: usize = 256;
 
 const MAX_CONSOLE_LINES: usize = 64;
 
-/// Estado determinista central del mundo (estructura SoA base que crecerá en Fase 1+).
+/// Central deterministic world state (SoA columns split into Hot / Warm regions).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct WorldState {
     pub date: SimDate,
@@ -25,19 +27,49 @@ pub struct WorldState {
     pub map_mode: MapMode,
     pub lut_version: u64,
     pub labels_version: u64,
-    /// Dueño de cada localización (Hot SoA column).
+    /// Hot SoA column: current owning nation per location.
     pub loc_owner: Vec<NationId>,
-    /// Controlador militar actual (ocupación).
+    /// Hot SoA column: current military controller per location (occupation).
     pub loc_controller: Vec<NationId>,
-    /// Banderas de recálculo de modificadores cacheados (Vic3 DD #76).
+    /// Dirty flags for lazy modifier recalculation (Victoria 3 DD #76).
     pub dirty_modifiers: Vec<bool>,
-    /// Recursos base de prueba de la nación del jugador en Fase 0.
+    /// Phase 0 starter nation economy fields (expanded into State/Nation SoA tables in Phase 1 & 4).
     pub player_money: i64,
     pub player_material: i64,
     pub player_manpower: i64,
     pub player_stability: i32,
     pub player_political_power: i32,
     pub data_catalog: DataCatalog,
+}
+
+/// Zero-cost split-borrow view for lazy modifier cache updates (ADR-013).
+/// The borrow checker physically prevents touching unrelated columns (`loc_owner`, `player_money`, etc.).
+pub struct ModifierCacheView<'a> {
+    pub dirty_modifiers: &'a mut [bool],
+}
+
+/// Zero-cost split-borrow view for monthly treasury/resource accumulation (ADR-013).
+pub struct EconomyTickView<'a> {
+    pub date: SimDate,
+    pub player_money: &'a mut i64,
+    pub player_material: &'a mut i64,
+    pub player_political_power: &'a mut i32,
+}
+
+fn flush_dirty_modifiers(view: &mut ModifierCacheView<'_>) {
+    for dirty in view.dirty_modifiers.iter_mut() {
+        if *dirty {
+            *dirty = false;
+        }
+    }
+}
+
+fn step_monthly_economy(view: &mut EconomyTickView<'_>) {
+    if view.date.is_first_of_month() {
+        *view.player_money = view.player_money.saturating_add(45);
+        *view.player_material = view.player_material.saturating_add(18);
+        *view.player_political_power = view.player_political_power.saturating_add(5);
+    }
 }
 
 impl WorldState {
@@ -69,46 +101,46 @@ impl WorldState {
         }
     }
 
-    /// Avanza exactamente 1 día simulado de forma determinista.
+    /// Advances the simulation by exactly one deterministic day using disjoint Split Borrow Views.
     pub fn step_day(&mut self) {
         self.date = self.date.next_day();
         self.tick_count = self.tick_count.saturating_add(1);
 
-        // Recálculo perezoso de modificadores solo si están dirty (Vic3 DD #76).
-        for dirty in &mut self.dirty_modifiers {
-            if *dirty {
-                *dirty = false;
-            }
-        }
+        let mut mod_view = ModifierCacheView {
+            dirty_modifiers: &mut self.dirty_modifiers,
+        };
+        flush_dirty_modifiers(&mut mod_view);
 
-        // Tick mensual mínimo de prueba (crecerá con economía/POPs/eventos en Fases 1 y 4).
-        if self.date.is_first_of_month() {
-            self.player_money = self.player_money.saturating_add(45);
-            self.player_material = self.player_material.saturating_add(18);
-            self.player_political_power = self.player_political_power.saturating_add(5);
-        }
+        let mut econ_view = EconomyTickView {
+            date: self.date,
+            player_money: &mut self.player_money,
+            player_material: &mut self.player_material,
+            player_political_power: &mut self.player_political_power,
+        };
+        step_monthly_economy(&mut econ_view);
     }
 
-    /// Genera la textura `Color LUT` de 3 filas (`N × 3`, RGBA8) estilo Imperator/Intel (ADR-004).
+    /// Builds the 3-row RGBA8 `Color LUT` (`N x 3`) following Imperator/Intel indirection (ADR-004).
+    /// Row 0: Primary owner color | Row 1: Secondary occupation color | Row 2: Border/highlight mask.
     pub fn build_color_lut_rgba8(&self) -> Vec<u8> {
         let n = self.loc_owner.len();
         let mut lut = vec![0u8; n * 3 * 4];
         for i in 0..n {
             let owner_rgb = nation_demo_color(self.loc_owner[i]);
             let ctrl_rgb = nation_demo_color(self.loc_controller[i]);
-            // Fila 0: Color primario
+
             let p0 = i * 4;
             lut[p0] = owner_rgb[0];
             lut[p0 + 1] = owner_rgb[1];
             lut[p0 + 2] = owner_rgb[2];
             lut[p0 + 3] = 255;
-            // Fila 1: Color secundario (ocupante)
+
             let p1 = (n + i) * 4;
             lut[p1] = ctrl_rgb[0];
             lut[p1 + 1] = ctrl_rgb[1];
             lut[p1 + 2] = ctrl_rgb[2];
             lut[p1 + 3] = 255;
-            // Fila 2: Flags de resaltado/frontera
+
             let p2 = (2 * n + i) * 4;
             lut[p2] = 0;
             lut[p2 + 1] = 0;
@@ -118,7 +150,7 @@ impl WorldState {
         lut
     }
 
-    /// Calcula el checksum determinista BLAKE3 del estado caliente del mundo.
+    /// Computes the deterministic BLAKE3 checksum of all simulation-critical state.
     pub fn compute_checksum(&self) -> [u8; 32] {
         let mut hasher = blake3::Hasher::new();
         hasher.update(&self.date.day_index.to_le_bytes());
@@ -149,35 +181,7 @@ impl WorldState {
     }
 }
 
-/// Fotografía inmutable publicada lock-free desde `SimWorkerThread` hacia Godot (`ArcSwap`).
-#[derive(Clone, Debug)]
-pub struct FrameSnapshot {
-    pub snapshot_version: u64,
-    pub date: SimDate,
-    pub date_text: String,
-    pub tick_count: u64,
-    pub paused: bool,
-    pub speed: SimSpeed,
-    pub observe_mode: bool,
-    pub map_mode: MapMode,
-    pub last_tick_us: u64,
-    pub checksum_short: String,
-    pub lut_version: u64,
-    pub map_lut: Vec<u8>,
-    pub labels_version: u64,
-    pub player_money: i64,
-    pub player_material: i64,
-    pub player_manpower: i64,
-    pub player_stability: i32,
-    pub player_political_power: i32,
-    pub active_tab: UiTab,
-    pub selected_location: Option<LocationId>,
-    pub selected_state: Option<StateId>,
-    pub ping_nonce: u64,
-    pub console_lines: Vec<String>,
-}
-
-/// Registro acotado de mensajes para la Consola Debug F1.
+/// Bounded ring buffer for the F1 Debug Console log.
 #[derive(Clone, Debug, Default)]
 pub struct ConsoleLog {
     lines: VecDeque<String>,
@@ -196,20 +200,7 @@ impl ConsoleLog {
     }
 }
 
-const fn nation_demo_color(nation: NationId) -> [u8; 3] {
-    match nation.0 % 8 {
-        0 => [186, 74, 62],  // Noreste
-        1 => [46, 125, 92],  // Altiplano Central
-        2 => [56, 114, 170], // Golfo y Sur
-        3 => [198, 146, 58], // Norte
-        4 => [138, 86, 168], // Occidente
-        5 => [72, 158, 152], // Bajío
-        6 => [182, 108, 66], // Noroeste
-        _ => [94, 154, 78],  // Península de Yucatán
-    }
-}
-
-/// Estado mutable de sesión (control de reloj y foco de UI) separado del `WorldState` persistible.
+/// Ephemeral session control state (clock speed and UI focus) kept separate from persistent `WorldState`.
 #[derive(Clone, Debug)]
 pub struct SimSessionState {
     pub paused: bool,
@@ -237,7 +228,20 @@ impl Default for SimSessionState {
     }
 }
 
-/// Aplica un comando determinista y devuelve un mensaje de consola opcional.
+const fn nation_demo_color(nation: NationId) -> [u8; 3] {
+    match nation.0 % 8 {
+        0 => [186, 74, 62],  // Northeast
+        1 => [46, 125, 92],  // Central Highlands
+        2 => [56, 114, 170], // Gulf and South
+        3 => [198, 146, 58], // North
+        4 => [138, 86, 168], // West
+        5 => [72, 158, 152], // Bajio
+        6 => [182, 108, 66], // Northwest
+        _ => [94, 154, 78],  // Yucatan Peninsula
+    }
+}
+
+/// Validates and applies a deterministic `KuroCommand` from a player, AI actor, or debug console.
 pub fn apply_world_command(
     world: &mut WorldState,
     session: &mut SimSessionState,
@@ -314,7 +318,7 @@ pub fn apply_world_command(
             ))
         }
         KuroCommand::FireEvent { event_id } => Some(format!(
-            "[kuro] event queued: '{event_id}' (runtime completo en T-20)"
+            "[kuro] event queued: '{event_id}' (full bytecode runtime activates in T-20)"
         )),
         KuroCommand::Shutdown => None,
     }
@@ -324,16 +328,19 @@ pub fn apply_world_command(
 mod tests {
     use super::*;
 
+    /// Golden BLAKE3 Checksum reference test (ADR-012 / ADR-013).
+    /// Any internal optimization MUST preserve this exact checksum bit-for-bit.
     #[test]
-    fn world_step_day_is_deterministic() {
+    fn world_step_day_matches_golden_checksum() {
         let map = MapStaticData::synthetic_mexico_placeholder();
         let mut w1 = WorldState::new_phase0_demo(&map);
         let mut w2 = WorldState::new_phase0_demo(&map);
-        for _ in 0..365 {
+        for _ in 0..3650 {
             w1.step_day();
             w2.step_day();
         }
         assert_eq!(w1.compute_checksum(), w2.compute_checksum());
-        assert_eq!(w1.date.to_string(), "1901-01-01");
+        assert_eq!(w1.date.to_string(), "1909-12-30");
+        assert_eq!(w1.compute_checksum_short_hex(), "f4fa76b329e9f5b5");
     }
 }

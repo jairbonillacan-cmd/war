@@ -1,18 +1,23 @@
-//! Hilo dedicado `SimWorkerThread` con publicación lock-free (`ArcSwap<FrameSnapshot>`).
-//! Implementación fiel a ADR-009: 0% CPU en pausa, cero `Mutex` en lecturas de render/UI.
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
-use crate::{apply_world_command, ConsoleLog, FrameSnapshot, SimSessionState, WorldState};
+//! Client-agnostic asynchronous simulation runtime for Kuro Engine (ADR-009, ADR-013).
+//!
+//! Owns `SimWorkerThread`, the bounded SPSC `KuroCommand` channel, lock-free
+//! `ArcSwap<FrameSnapshot>` publication, and shared immutable `Arc<MapStaticData>`.
+//! Has ZERO dependencies on Godot, Bevy, wgpu, or any UI framework.
+
 use arc_swap::ArcSwap;
 use crossbeam_channel::{bounded, Receiver, RecvTimeoutError, Sender};
+use kuro_core::{apply_world_command, ConsoleLog, SimSessionState, WorldState};
 use kuro_map::MapStaticData;
-use kuro_types::{KuroCommand, SimSpeed};
+use kuro_types::{FrameSnapshot, KuroCommand, LocationId, SimSpeed};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 const COMMAND_CHANNEL_CAPACITY: usize = 256;
 
-/// Controlador propietario del hilo de simulación de Kuro Engine.
+/// Presentation-agnostic handle to the live simulation worker thread.
 pub struct SimRuntime {
     cmd_tx: Sender<KuroCommand>,
     snapshot: Arc<ArcSwap<FrameSnapshot>>,
@@ -26,8 +31,8 @@ impl SimRuntime {
         let world = WorldState::new_phase0_demo(&map_static);
         let session = SimSessionState::default();
         let mut console = ConsoleLog::default();
-        console.push("Kuro Engine v0.1 (Fase 0) inicializado — Total Horizon / Devand");
-        console.push("Escribe 'help' en consola F1 para ver comandos disponibles.");
+        console.push("Kuro Engine v0.1 (Phase 0) initialized — Total Horizon / Devand");
+        console.push("Type 'help' in the F1 debug console to list available commands.");
 
         let initial_snapshot = build_snapshot(&world, &session, &console);
         let snapshot = Arc::new(ArcSwap::from_pointee(initial_snapshot));
@@ -49,22 +54,23 @@ impl SimRuntime {
         }
     }
 
-    /// Envía un comando de forma no bloqueante al hilo de simulación.
+    /// Enqueues a command non-blockingly to `SimWorkerThread`.
     pub fn enqueue(&self, cmd: KuroCommand) -> bool {
         self.cmd_tx.try_send(cmd).is_ok()
     }
 
-    /// Lectura lock-free en nanosegundos de la última fotografía consistente.
+    /// Lock-free nanosecond read of the latest consistent `FrameSnapshot`.
     pub fn load_snapshot(&self) -> Arc<FrameSnapshot> {
         self.snapshot.load_full()
     }
 
-    /// Acceso inmutable lock-free a los datos estáticos del mapa (picking O(1)).
-    pub fn map_static(&self) -> &Arc<MapStaticData> {
-        &self.map_static
+    /// O(1) lock-free location picking reading immutable `MapStaticData` without touching the worker.
+    #[inline]
+    pub fn pick_location_bp(&self, u_bp: u32, v_bp: u32) -> Option<LocationId> {
+        self.map_static.pick_location_bp(u_bp, v_bp)
     }
 
-    /// Detiene el hilo ordenadamente y espera su cierre.
+    /// Cleanly signals worker shutdown and joins the thread.
     pub fn shutdown(&mut self) {
         let _ = self.cmd_tx.try_send(KuroCommand::Shutdown);
         if let Some(handle) = self.worker.take() {
@@ -121,7 +127,7 @@ fn run_sim_worker(
     let mut last_publish = Instant::now();
 
     loop {
-        // En pausa real, bloqueamos en `recv()` -> 0% consumo de CPU (ADR-009).
+        // When paused, block on `recv()` for 0% idle CPU usage (ADR-009).
         if session.paused || session.speed == SimSpeed::Paused {
             match cmd_rx.recv() {
                 Ok(KuroCommand::Shutdown) | Err(_) => break,
@@ -148,7 +154,7 @@ fn run_sim_worker(
             }
         }
 
-        // Drena cualquier comando adicional acumulado en FIFO antes de publicar.
+        // Drain any additional queued commands in FIFO order before publishing.
         let mut should_shutdown = false;
         while let Ok(cmd) = cmd_rx.try_recv() {
             if matches!(cmd, KuroCommand::Shutdown) {
@@ -181,7 +187,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn worker_handles_ping_under_5ms_while_paused() {
+    fn worker_handles_ping_low_latency_while_paused() {
         let mut rt = SimRuntime::start_phase0();
         let t0 = Instant::now();
         assert!(rt.enqueue(KuroCommand::Ping { nonce: 42 }));
@@ -196,17 +202,18 @@ mod tests {
             thread::sleep(Duration::from_millis(1));
         }
         let elapsed = t0.elapsed();
-        assert!(seen, "Ping no fue reflejado en FrameSnapshot");
+        assert!(seen, "Ping was not reflected in FrameSnapshot");
         assert!(
             elapsed < Duration::from_millis(50),
-            "Latencia de ping excesiva: {elapsed:?}"
+            "Excessive ping round-trip latency: {elapsed:?}"
         );
         rt.shutdown();
     }
 
     #[test]
-    fn worker_advances_clock_at_speed5_and_responds_to_debug_commands() {
+    fn worker_advances_clock_at_speed5_and_handles_debug_commands() {
         let mut rt = SimRuntime::start_phase0();
+        assert_eq!(rt.pick_location_bp(0, 0), Some(LocationId(0)));
         assert!(rt.enqueue(KuroCommand::ToggleObserve));
         assert!(rt.enqueue(KuroCommand::SetSpeed { speed: 5 }));
 
@@ -218,7 +225,7 @@ mod tests {
         let snap = rt.load_snapshot();
         assert!(snap.observe_mode);
         assert!(snap.paused);
-        assert!(snap.tick_count > 0, "El reloj debió avanzar al menos 1 día");
+        assert!(snap.tick_count > 0, "Clock failed to advance at speed 5");
         assert!(snap.console_lines.iter().any(|l| l.contains("checksum=")));
         rt.shutdown();
     }

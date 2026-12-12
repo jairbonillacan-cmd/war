@@ -8,9 +8,9 @@ func _ready() -> void:
 	hud_root.toggle_console_requested.connect(debug_console.toggle_console)
 	UiStore.top_bar_updated.connect(_on_top_bar_updated)
 	if not UiStore.is_bridge_ready():
-		status_label.text = "TOTAL HORIZON — KuroBridge no cargada (ejecuta tools/dev-build.ps1)"
+		status_label.text = "TOTAL HORIZON — KuroBridge not loaded (run tools/dev-build.ps1)"
 	else:
-		status_label.text = "TOTAL HORIZON — Kuro Engine Fase 0 Activa\n[Espacio] Pausa  |  [1-5] Velocidad  |  [F1] Consola Debug"
+		status_label.text = "TOTAL HORIZON — Kuro Engine Phase 0 Active\n[Space] Pause  |  [1-5] Speed  |  [F1] Debug Console"
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
@@ -48,8 +48,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _on_top_bar_updated(data: Dictionary) -> void:
 	if data.is_empty():
 		return
-	var state_str := "PAUSADO" if bool(data.get("paused", true)) else "VELOCIDAD %d" % int(data.get("speed", 0))
-	status_label.text = "TOTAL HORIZON · DEVAND · KURO ENGINE\n%s  |  %s  |  Ticks: %d\n[Espacio] Pausa  |  [1-5] Velocidad  |  [F1] Consola Debug" % [
+	var state_str := "PAUSED" if bool(data.get("paused", true)) else "SPEED %d" % int(data.get("speed", 0))
+	status_label.text = "TOTAL HORIZON · DEVAND · KURO ENGINE\n%s  |  %s  |  Ticks: %d\n[Space] Pause  |  [1-5] Speed  |  [F1] Debug Console" % [
 		str(data.get("date", "1900-01-01")),
 		state_str,
 		int(data.get("tick_count", 0)),

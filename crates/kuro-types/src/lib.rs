@@ -1,42 +1,44 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::float_arithmetic)]
 
-//! Tipos deterministas base de Kuro Engine (Total Horizon — Devand).
-//! Prohibido usar punto flotante (`f32`/`f64`) en este crate.
+//! Stable ABI and deterministic domain primitives for Kuro Engine (Total Horizon — Devand).
+//!
+//! Architectural constraint (ADR-013): internal optimization tasks MUST NOT break this ABI.
+//! Floating-point arithmetic (`f32`/`f64`) is strictly denied in this crate.
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-/// Identificador denso de localización táctica (`~80` en MVP v0.1, `~15,000` en Mundo v1.0).
+/// Dense identifier for a tactical location (`~80` in Lean MVP v0.1, `~15,000` in World v1.0).
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
 )]
 pub struct LocationId(pub u32);
 
-/// Identificador denso de Estado / Provincia (32 en México).
+/// Dense identifier for a State / Province (32 states in Mexico).
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
 )]
 pub struct StateId(pub u16);
 
-/// Identificador denso de Macrorregión (8 en México).
+/// Dense identifier for a Macro-Region (8 regional theaters in Mexico).
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
 )]
 pub struct MacroRegionId(pub u8);
 
-/// Identificador denso de Nación / Facción (OnMap u OffMap).
+/// Dense identifier for a Nation / Faction (OnMap or OffMap).
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
 )]
 pub struct NationId(pub u16);
 
-/// Identificador denso de Cuerpo Operacional.
+/// Dense identifier for an Operational Corps.
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize,
 )]
 pub struct CorpsId(pub u32);
 
-/// Punto fijo determinista (escala 1 / 10_000 = 4 decimales, aritmética saturada anti-overflow).
+/// Deterministic fixed-point number (scale `1 / 10_000` = 4 decimal places, saturating math).
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize,
 )]
@@ -85,7 +87,7 @@ impl Fx64 {
     }
 }
 
-/// Fecha simulada sin techo temporal (`day_index = 0` equivale a `1900-01-01`).
+/// Unbounded simulation date (`day_index = 0` maps to `1900-01-01`; supports `1900 -> infinity`).
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize,
 )]
@@ -94,7 +96,7 @@ pub struct SimDate {
 }
 
 impl SimDate {
-    /// Días transcurridos entre `0000-03-01` (época proleptica de Hinnant) y `1900-01-01`.
+    /// Days between Howard Hinnant's proleptic epoch (`0000-03-01`) and `1900-01-01`.
     const EPOCH_1900_01_01_CIVIL: i64 = 693_901;
 
     pub const START_1900: Self = Self { day_index: 0 };
@@ -111,29 +113,27 @@ impl SimDate {
         }
     }
 
-    /// Convierte `day_index` a `(año, mes, día)` gregoriano usando algoritmo exacto de Howard Hinnant.
+    /// Converts `day_index` into Gregorian `(year, month, day)` using Hinnant's civil algorithm.
     pub const fn to_ymd(self) -> (i64, u8, u8) {
         let z = self.day_index.saturating_add(Self::EPOCH_1900_01_01_CIVIL);
         let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-        let doe = (z - era * 146_097) as u64; // [0, 146096]
-        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365; // [0, 399]
+        let doe = (z - era * 146_097) as u64;
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
         let y = (yoe as i64) + era * 400;
-        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
-        let mp = (5 * doy + 2) / 153; // [0, 11]
-        let d = doy - (153 * mp + 2) / 5 + 1; // [1, 31]
-        let m = if mp < 10 { mp + 3 } else { mp - 9 }; // [1, 12]
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let d = doy - (153 * mp + 2) / 5 + 1;
+        let m = if mp < 10 { mp + 3 } else { mp - 9 };
         let year = y + if m <= 2 { 1 } else { 0 };
         (year, m as u8, d as u8)
     }
 
-    /// Devuelve `true` si hoy es día 1 del mes.
     #[inline]
     pub const fn is_first_of_month(self) -> bool {
         let (_, _, d) = self.to_ymd();
         d == 1
     }
 
-    /// Devuelve `true` si hoy es 1 de enero.
     #[inline]
     pub const fn is_first_of_year(self) -> bool {
         let (_, m, d) = self.to_ymd();
@@ -148,7 +148,7 @@ impl fmt::Display for SimDate {
     }
 }
 
-/// Velocidad del reloj de simulación (0 = Pausa, 1..=5).
+/// Simulation clock speed (`0` = Paused, `1..=5` = Speed 1 to 5).
 #[derive(
     Copy, Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize,
 )]
@@ -179,7 +179,7 @@ impl SimSpeed {
         self as u8
     }
 
-    /// Intervalo objetivo en milisegundos por día simulado (`None` = pausado, `0` = máximo sin espera).
+    /// Target wall-clock delay in milliseconds per simulated day (`None` = paused).
     pub const fn ms_per_day(self) -> Option<u64> {
         match self {
             Self::Paused => None,
@@ -192,7 +192,7 @@ impl SimSpeed {
     }
 }
 
-/// Modos de mapa del Lean MVP v0.1 (`1..=3`).
+/// Active map overlay modes for Lean MVP v0.1 (`1..=3`).
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum MapMode {
@@ -212,7 +212,7 @@ impl MapMode {
     }
 }
 
-/// Pestaña activa de UI reportada por Godot mediante `SetUiFocus` (ADR-009 / ADR-011).
+/// Active primary UI panel reported by any presentation client via `SetUiFocus` (ADR-009/011).
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Hash, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum UiTab {
@@ -224,7 +224,7 @@ pub enum UiTab {
     Army = 4,
 }
 
-/// Comandos deterministas enviados desde Godot/UI hacia `SimWorkerThread`.
+/// Deterministic command ABI shared by human players, AI actors (`kuro-ai`), and debug tools.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum KuroCommand {
@@ -246,7 +246,7 @@ pub enum KuroCommand {
     Ping {
         nonce: u64,
     },
-    /// Comandos de Consola Debug F1 (estilo Jomini, NFR-08).
+    /// Jomini-style F1 debug console commands (NFR-08).
     ToggleObserve,
     ReloadData,
     DumpChecksum,
@@ -260,6 +260,34 @@ pub enum KuroCommand {
     Shutdown,
 }
 
+/// Immutable, client-agnostic snapshot published lock-free by `kuro-runtime` (`ArcSwap`).
+#[derive(Clone, Debug)]
+pub struct FrameSnapshot {
+    pub snapshot_version: u64,
+    pub date: SimDate,
+    pub date_text: String,
+    pub tick_count: u64,
+    pub paused: bool,
+    pub speed: SimSpeed,
+    pub observe_mode: bool,
+    pub map_mode: MapMode,
+    pub last_tick_us: u64,
+    pub checksum_short: String,
+    pub lut_version: u64,
+    pub map_lut: Vec<u8>,
+    pub labels_version: u64,
+    pub player_money: i64,
+    pub player_material: i64,
+    pub player_manpower: i64,
+    pub player_stability: i32,
+    pub player_political_power: i32,
+    pub active_tab: UiTab,
+    pub selected_location: Option<LocationId>,
+    pub selected_state: Option<StateId>,
+    pub ping_nonce: u64,
+    pub console_lines: Vec<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,16 +296,15 @@ mod tests {
     fn sim_date_gregorian_accuracy_1900_to_2150() {
         assert_eq!(SimDate::START_1900.to_ymd(), (1900, 1, 1));
         assert_eq!(SimDate::START_1900.to_string(), "1900-01-01");
-        // 1900 NO es bisiesto: 31 + 28 = 59 días después es 1900-03-01
+        // 1900 is NOT a leap year: 31 + 28 = 59 days -> 1900-03-01
         assert_eq!(SimDate::new(59).to_ymd(), (1900, 3, 1));
-        // 1904 SÍ es bisiesto: 1900(365)+1901(365)+1902(365)+1903(365) = 1460 -> 1904-01-01
+        // 1904 IS a leap year: 4 * 365 = 1460 -> 1904-01-01
         assert_eq!(SimDate::new(1460).to_ymd(), (1904, 1, 1));
         assert_eq!(SimDate::new(1460 + 59).to_ymd(), (1904, 2, 29));
-        // 2000 SÍ es bisiesto: 1900..2000 tiene 24 años bisiestos (1904..1996) = 36524 días
+        // 2000 IS a leap year: 1900..2000 has 24 leap years = 36,524 days
         assert_eq!(SimDate::new(36_524).to_ymd(), (2000, 1, 1));
-        // Año 2150 (extensibilidad post-2100) sin overflow
-        let d_2150 = SimDate::new(91_311);
-        let (y, _, _) = d_2150.to_ymd();
+        // Year 2150 (post-2100 extensibility) without overflow
+        let (y, _, _) = SimDate::new(91_311).to_ymd();
         assert_eq!(y, 2150);
     }
 
