@@ -9,10 +9,23 @@ extends Node3D
 @onready var main_menu: Control = %MainMenu
 @onready var scenario_select: Control = %ScenarioSelect
 @onready var pause_save_modal: ColorRect = %PauseSaveModal
+@onready var loading_screen: Control = %LoadingScreen
+@onready var campaign_briefing: ColorRect = %CampaignBriefingModal
 
-var _screen_mode: String = "gameplay" # "splash" | "main_menu" | "scenario_select" | "gameplay"
+var _screen_mode: String = "gameplay" # "splash" | "main_menu" | "scenario_select" | "loading" | "gameplay"
+var _pending_briefing_bloc: String = ""
+var _is_script_harness: bool = false
 
 func _ready() -> void:
+	# Strip Godot window chrome (`(DEBUG)` suffix and default Godot icon) on live desktop runs.
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_title("Total Horizon")
+		var app_icon_tex: Resource = load("res://assets/brand/logos/total_horizon_app_icon.png")
+		if app_icon_tex is Texture2D:
+			var icon_img: Image = (app_icon_tex as Texture2D).get_image()
+			if icon_img != null and not icon_img.is_empty():
+				DisplayServer.set_icon(icon_img)
+
 	hud_root.toggle_console_requested.connect(_toggle_console)
 	if hud_root.has_signal("pause_menu_requested"):
 		hud_root.connect("pause_menu_requested", func() -> void: open_pause_modal("pause"))
@@ -38,11 +51,13 @@ func _ready() -> void:
 	pause_save_modal.connect("return_main_menu_requested", func() -> void: show_frontend_screen("main_menu"))
 	pause_save_modal.connect("quit_requested", func() -> void: get_tree().quit())
 	pause_save_modal.connect("game_loaded_enter_gameplay", func() -> void: show_frontend_screen("gameplay"))
+	loading_screen.connect("loading_finished", _on_loading_finished)
+	campaign_briefing.connect("briefing_closed", _sync_camera_lock)
 
 	# Keep headless boot tests and standalone `--script` visual suites directly in gameplay unless
 	# they explicitly invoke `show_frontend_screen(...)`; interactive players start at Boot Splash!
-	var is_script_harness := DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("--script")
-	if is_script_harness:
+	_is_script_harness = DisplayServer.get_name() == "headless" or OS.get_cmdline_args().has("--script")
+	if _is_script_harness:
 		show_frontend_screen("gameplay")
 	else:
 		show_frontend_screen("splash")
@@ -53,6 +68,8 @@ func show_frontend_screen(screen: String) -> void:
 	main_menu.visible = false
 	scenario_select.visible = false
 	pause_save_modal.visible = false
+	loading_screen.visible = false
+	campaign_briefing.visible = false
 
 	match screen:
 		"splash":
@@ -72,6 +89,9 @@ func show_frontend_screen(screen: String) -> void:
 			if strategic_camera != null:
 				strategic_camera.call("frame_mexico_selection")
 			scenario_select.call("open_selection")
+		"loading":
+			ui_layer.visible = false
+			loading_screen.call("start_loading")
 		_:
 			_screen_mode = "gameplay"
 			ui_layer.visible = true
@@ -87,20 +107,39 @@ func open_pause_modal(mode: String = "pause") -> void:
 
 func _on_continue_requested(slot_name: String) -> void:
 	UiStore.load_game(slot_name)
-	show_frontend_screen("gameplay")
+	_pending_briefing_bloc = ""
 	if strategic_camera != null:
 		strategic_camera.call("set_view_geo_immediate", -101.5, 22.8, 9.2)
+	if _is_script_harness:
+		show_frontend_screen("gameplay")
+	else:
+		show_frontend_screen("loading")
 
 func _on_start_campaign_requested(nation_id: int, observe_mode: bool) -> void:
 	UiStore.start_new_campaign(nation_id, observe_mode)
-	show_frontend_screen("gameplay")
+	var blocs: Array = UiStore.get_scenario_blocs()
+	var bkey := ""
+	if not observe_mode and nation_id >= 0 and nation_id < blocs.size():
+		bkey = str(blocs[nation_id].get("key", "bloc_northeast"))
+	_pending_briefing_bloc = bkey
 	if strategic_camera != null:
 		strategic_camera.call("set_view_geo_immediate", -101.5, 22.8, 9.2)
+	if _is_script_harness:
+		show_frontend_screen("gameplay")
+	else:
+		show_frontend_screen("loading")
+
+func _on_loading_finished() -> void:
+	show_frontend_screen("gameplay")
+	if not _pending_briefing_bloc.is_empty() and not bool(campaign_briefing.get("suppress_future")):
+		campaign_briefing.call("open_briefing", _pending_briefing_bloc)
+		_sync_camera_lock()
+	_pending_briefing_bloc = ""
 
 func _sync_camera_lock() -> void:
 	if strategic_camera == null or not strategic_camera.has_method("set_input_locked"):
 		return
-	var locked := (_screen_mode == "splash") or (_screen_mode == "main_menu") or pause_save_modal.visible
+	var locked := (_screen_mode in ["splash", "main_menu", "loading"]) or pause_save_modal.visible or campaign_briefing.visible
 	strategic_camera.call("set_input_locked", locked)
 
 func _on_globe_factor_changed(gf: float) -> void:
@@ -132,6 +171,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			pause_save_modal.call("close_modal")
 			get_viewport().set_input_as_handled()
+		return
+	if campaign_briefing.visible:
 		return
 	if _screen_mode != "gameplay":
 		return

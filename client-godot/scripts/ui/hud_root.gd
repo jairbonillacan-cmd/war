@@ -78,6 +78,9 @@ var _menu_btn: Button = null
 var _save_toast: PanelContainer = null
 var _save_toast_lbl: Label = null
 var _save_toast_timer: float = 0.0
+var _pause_banner: PanelContainer = null
+var _pause_banner_lbl: Label = null
+var _pause_banner_hint: Label = null
 
 func _ready() -> void:
 	_clock_group = ButtonGroup.new()
@@ -101,6 +104,8 @@ func _ready() -> void:
 
 	lang_btn.focus_mode = Control.FOCUS_NONE
 	debug_btn.focus_mode = Control.FOCUS_NONE
+	# Hide developer debug button during normal gameplay (F1 hotkey still works anytime).
+	debug_btn.visible = UiStore.debug_ids_enabled or DisplayServer.get_name() == "headless"
 	lang_btn.pressed.connect(func(): UiStore.toggle_language())
 	debug_btn.pressed.connect(func(): toggle_console_requested.emit())
 	_setup_menu_btn_and_save_toast()
@@ -116,7 +121,11 @@ func _ready() -> void:
 
 	UiStore.top_bar_updated.connect(_on_top_bar_updated)
 	UiStore.language_changed.connect(_on_language_changed)
-	UiStore.debug_ids_toggled.connect(func(_enabled: bool): _refresh_checksum_label())
+	UiStore.debug_ids_toggled.connect(func(_enabled: bool):
+		_refresh_checksum_label()
+		if debug_btn != null:
+			debug_btn.visible = UiStore.debug_ids_enabled or DisplayServer.get_name() == "headless"
+	)
 	UiStore.save_notice_updated.connect(_show_save_toast)
 	UiStore.settings_changed.connect(_refresh_perf_label)
 
@@ -300,6 +309,50 @@ func _setup_menu_btn_and_save_toast() -> void:
 	_save_toast_lbl.add_theme_color_override("font_color", Color(0.239, 0.722, 0.478, 1.0))
 	_save_toast.add_child(_save_toast_lbl)
 
+	# EU5-inspired top-center GAME PAUSED ribbon directly beneath TopBarPanel.
+	var pause_wrap := CenterContainer.new()
+	pause_wrap.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	pause_wrap.offset_top = 50.0
+	pause_wrap.offset_bottom = 86.0
+	pause_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pause_wrap)
+
+	_pause_banner = PanelContainer.new()
+	_pause_banner.name = "PauseBanner"
+	_pause_banner.visible = false
+	_pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.255, 0.086, 0.106, 0.92)
+	psb.border_color = Color(0.851, 0.608, 0.220, 0.90)
+	psb.border_width_left = 2
+	psb.border_width_right = 2
+	psb.border_width_bottom = 1
+	psb.border_width_top = 1
+	psb.set_corner_radius_all(3)
+	psb.content_margin_left = 22.0
+	psb.content_margin_right = 22.0
+	psb.content_margin_top = 4.0
+	psb.content_margin_bottom = 4.0
+	_pause_banner.add_theme_stylebox_override("panel", psb)
+	pause_wrap.add_child(_pause_banner)
+
+	var prow := HBoxContainer.new()
+	prow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prow.add_theme_constant_override("separation", 12)
+	_pause_banner.add_child(prow)
+
+	_pause_banner_lbl = Label.new()
+	_pause_banner_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_banner_lbl.add_theme_font_size_override("font_size", 13)
+	_pause_banner_lbl.add_theme_color_override("font_color", Color(0.99, 0.94, 0.86, 1.0))
+	prow.add_child(_pause_banner_lbl)
+
+	_pause_banner_hint = Label.new()
+	_pause_banner_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_banner_hint.add_theme_font_size_override("font_size", 11)
+	_pause_banner_hint.add_theme_color_override("font_color", Color(0.92, 0.78, 0.52, 0.90))
+	prow.add_child(_pause_banner_hint)
+
 func _show_save_toast(notice: String) -> void:
 	if _save_toast == null or _save_toast_lbl == null or notice.is_empty():
 		return
@@ -314,6 +367,10 @@ func _apply_static_l10n() -> void:
 	_set_btn_text(debug_btn, UiStore.tr_key("ui_debug"))
 	if _menu_btn != null:
 		_set_btn_text(_menu_btn, UiStore.tr_key("hud_menu_btn"))
+	if _pause_banner_lbl != null:
+		_set_text(_pause_banner_lbl, UiStore.tr_key("hud_game_paused"))
+	if _pause_banner_hint != null:
+		_set_text(_pause_banner_hint, UiStore.tr_key("hud_game_paused_hint"))
 	_set_btn_text(map_mode_buttons[0], UiStore.tr_key("ui_mode_political"))
 	_set_btn_text(map_mode_buttons[1], UiStore.tr_key("ui_mode_terrain"))
 	_set_btn_text(map_mode_buttons[2], UiStore.tr_key("ui_mode_supply"))
@@ -396,6 +453,8 @@ func _on_top_bar_updated(data: Dictionary) -> void:
 	var target_icon := TEX_PLAY if is_paused else TEX_PAUSE
 	if pause_btn.icon != target_icon:
 		pause_btn.icon = target_icon
+	if _pause_banner != null:
+		_pause_banner.visible = is_paused
 
 	var active_mode: int = clampi(int(data.get("map_mode", 0)), 0, map_mode_buttons.size() - 1)
 	_map_mode_group.allow_unpress = true

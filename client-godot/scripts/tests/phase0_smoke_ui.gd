@@ -129,6 +129,41 @@ static func verify_live_ui(
 	OS.delay_msec(15)
 	ui_store.call("_poll_now", false)
 	inspector.call("snap_reveal_immediate")
+	# Durable guard: Inspector must clear 56px Left Tactical Rail & bottom NewsTicker in closed/open drawer states.
+	if inspector.offset_left < 68.0 or inspector.offset_bottom > -64.0:
+		return "Left-clip regression: Inspector offset_left=%.1f offset_bottom=%.1f overlaps LeftRail or NewsTicker" % [
+			inspector.offset_left, inspector.offset_bottom
+		]
+	ui_store.call("set_drawer_open", true)
+	if inspector.offset_left < 488.0:
+		ui_store.call("set_drawer_open", false)
+		return "Drawer-overlap regression: Inspector offset_left=%.1f must shift >= 488 when drawer opens" % inspector.offset_left
+	ui_store.call("set_drawer_open", false)
+	if inspector.offset_left < 68.0 or inspector.offset_left > 72.0:
+		return "Drawer-close regression: Inspector offset_left=%.1f did not return to 68" % inspector.offset_left
+
+	# Durable guard: Holding Right Mouse Button and dragging pans the camera smoothly.
+	cam.call("set_view_geo_immediate", -100.0, 22.0, 9.2)
+	var lon_before_rmb: float = float(cam.call("get_focus_lon_deg"))
+	var rmb_down := InputEventMouseButton.new()
+	rmb_down.button_index = MOUSE_BUTTON_RIGHT
+	rmb_down.pressed = true
+	rmb_down.position = Vector2(640.0, 360.0)
+	cam.call("_unhandled_input", rmb_down)
+	var rmb_move := InputEventMouseMotion.new()
+	rmb_move.position = Vector2(760.0, 360.0)
+	rmb_move.relative = Vector2(120.0, 0.0)
+	cam.call("_unhandled_input", rmb_move)
+	var rmb_up := InputEventMouseButton.new()
+	rmb_up.button_index = MOUSE_BUTTON_RIGHT
+	rmb_up.pressed = false
+	rmb_up.position = Vector2(760.0, 360.0)
+	cam.call("_unhandled_input", rmb_up)
+	var lon_after_rmb: float = float(cam.call("get_focus_lon_deg"))
+	if absf(lon_after_rmb - lon_before_rmb) < 0.05:
+		return "Hold-RMB drag pan regression: camera lon did not move (before=%.3f after=%.3f)" % [lon_before_rmb, lon_after_rmb]
+	cam.call("set_view_geo_immediate", -102.0, 23.5, 9.2)
+
 	var emb: TextureRect = inspector.get_node("%OwnerEmblem") as TextureRect
 	var cap_star: TextureRect = inspector.get_node("%CapitalIcon") as TextureRect
 	var ter_icon: TextureRect = inspector.get_node("%TerrainIcon") as TextureRect

@@ -41,7 +41,7 @@ func _run_suite() -> void:
 	var mex_count: int = int(info.get("mexico_location_count", 0))
 	var map_w: int = int(info.get("width", 0))
 	var map_h: int = int(info.get("height", 0))
-	if loc_count != 280 or mex_count != 84 or int(info.get("world_country_count", 0)) != 196 or map_w != 1024 or map_h != 664 or int(info.get("world_width", 0)) != 4096 or int(info.get("world_height", 0)) != 2048:
+	if loc_count != 280 or mex_count != 84 or int(info.get("world_country_count", 0)) != 196 or map_w != 2048 or map_h != 1328 or int(info.get("world_width", 0)) != 8192 or int(info.get("world_height", 0)) != 4096:
 		_fail(2, "Stage A unified map info mismatch: %s" % str(info), ui_store)
 		return
 

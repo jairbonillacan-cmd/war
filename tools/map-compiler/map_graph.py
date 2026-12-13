@@ -80,6 +80,15 @@ def extract_dual_mesh_edges(
             base_cost = min(base_cost, 85)
         edges_map[(u, v)] = (base_cost, flags)
 
+    # Ensure Bajio exclave corridor (Leon <-> Aguascalientes, Fed. 45D / Ferromex Bajio trunk)
+    # stays connected inside Bloc 5 regardless of raster resolution so Aguascalientes never starves.
+    for ka, kb in [("loc_leon", "loc_aguascalientes")]:
+        if ka in id_by_key and kb in id_by_key:
+            u, v = id_by_key[ka], id_by_key[kb]
+            pair = (min(u, v), max(u, v))
+            if pair not in edges_map:
+                edges_map[pair] = (85, BIT_RAIL)
+
     # Verify 100% connectivity across all 80 playable locations via BFS from CDMX
     cdmx_id = id_by_key["loc_cdmx"]
 

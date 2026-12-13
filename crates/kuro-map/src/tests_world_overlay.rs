@@ -57,12 +57,12 @@ fn load_mexico_compiled_loads_world_overlay_fast_and_picks_mexico_world_ocean_an
     let load_ms = t0.elapsed().as_millis();
     assert!(res.is_ok(), "load_mexico_compiled failed: {res:?}");
     #[cfg(debug_assertions)]
-    const MAX_LOAD_MS: u128 = 250;
+    const MAX_LOAD_MS: u128 = 850;
     #[cfg(not(debug_assertions))]
-    const MAX_LOAD_MS: u128 = 80;
+    const MAX_LOAD_MS: u128 = 280;
     assert!(
         load_ms < MAX_LOAD_MS,
-        "load_mexico_compiled (Mexico + World 4096x2048 PNG) took {load_ms} ms (limit < {MAX_LOAD_MS} ms)"
+        "load_mexico_compiled (Mexico 2048x1328 + World 8192x4096 PNG) took {load_ms} ms (limit < {MAX_LOAD_MS} ms)"
     );
 
     let Ok((_dir, map)) = res else {
@@ -73,8 +73,8 @@ fn load_mexico_compiled_loads_world_overlay_fast_and_picks_mexico_world_ocean_an
     let Some(overlay) = map.world_overlay.as_ref() else {
         panic!("expected world_overlay attached to compiled Mexico map");
     };
-    assert_eq!(overlay.width, 4096);
-    assert_eq!(overlay.height, 2048);
+    assert_eq!(overlay.width, 8192);
+    assert_eq!(overlay.height, 4096);
     assert_eq!(overlay.countries.len(), 196);
     assert_eq!(overlay.mexico_inset.base_count, 84);
     assert_eq!(overlay.mexico_inset.lon_min_x100, -11_850);

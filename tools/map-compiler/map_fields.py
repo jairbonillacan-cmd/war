@@ -16,6 +16,7 @@ IMPASSABLE_SIGMA_PX = 8.0
 def build_heightmap(state_raster: np.ndarray, loc_raster: np.ndarray, cfg: dict) -> np.ndarray:
     """Builds a smooth, realistic 16-bit Mexican elevation heightmap (0=ocean, 1..65535=land)."""
     h, w = state_raster.shape
+    scale = w / 1024.0
     land = state_raster != 255
     coast_dist = distance_transform_edt(land)
 
@@ -37,7 +38,7 @@ def build_heightmap(state_raster: np.ndarray, loc_raster: np.ndarray, cfg: dict)
 
     elev = np.zeros((h, w), dtype=np.float64)
     # Gentle coastal rise from sea level
-    elev += np.clip(coast_dist / 12.0, 0.0, 1.0) * 0.14
+    elev += np.clip(coast_dist / (12.0 * scale), 0.0, 1.0) * 0.14
 
     # Major Mexican topographic features (normalized ~0.0..1.0):
     # 1. Sierra Madre Occidental (Chihuahua/Sonora -> Durango -> Nayarit)
@@ -61,22 +62,29 @@ def build_heightmap(state_raster: np.ndarray, loc_raster: np.ndarray, cfg: dict)
     impass_base = len(cfg["locations"])
     impass_mask = (loc_raster >= impass_base) & (loc_raster != NO_LOCATION_ID)
     for imp_id in np.unique(loc_raster[impass_mask]).tolist():
-        dome = gaussian_filter((loc_raster == imp_id).astype(np.float64), sigma=IMPASSABLE_SIGMA_PX)
+        dome = gaussian_filter(
+            (loc_raster == imp_id).astype(np.float64), sigma=IMPASSABLE_SIGMA_PX * scale
+        )
         max_dome = float(np.max(dome))
         if max_dome > 0.0:
             elev += IMPASSABLE_PEAK * (dome / max_dome)
 
     # Deterministic multi-octave smooth noise for organic 3D topography
     rng = np.random.default_rng(19002100)
-    n1 = gaussian_filter(rng.standard_normal((h, w)), sigma=14.0)
-    n2 = gaussian_filter(rng.standard_normal((h, w)), sigma=5.0)
-    noise = (n1 / (np.std(n1) + 1e-6)) * 0.045 + (n2 / (np.std(n2) + 1e-6)) * 0.020
+    n1 = gaussian_filter(rng.standard_normal((h, w)), sigma=14.0 * scale)
+    n2 = gaussian_filter(rng.standard_normal((h, w)), sigma=5.0 * scale)
+    n3 = gaussian_filter(rng.standard_normal((h, w)), sigma=2.0 * scale)
+    noise = (
+        (n1 / (np.std(n1) + 1e-6)) * 0.042
+        + (n2 / (np.std(n2) + 1e-6)) * 0.020
+        + (n3 / (np.std(n3) + 1e-6)) * 0.010
+    )
     elev = np.clip(elev + noise, 0.02, 1.0)
 
     # Smooth taper right at shoreline so 3D coastlines meet ocean water cleanly without cliffs
-    shore_taper = np.clip(coast_dist / 4.5, 0.0, 1.0)
+    shore_taper = np.clip(coast_dist / (4.5 * scale), 0.0, 1.0)
     elev = elev * shore_taper
-    elev = gaussian_filter(elev, sigma=1.1)
+    elev = gaussian_filter(elev, sigma=1.1 * scale)
     elev[~land] = 0.0
 
     # Normalize land peaks to full 16-bit dynamic range
@@ -138,9 +146,10 @@ def build_borders_sdf(loc_raster: np.ndarray, state_raster: np.ndarray) -> np.nd
     # Exact signed coast distance: 0 (128) right at coastline corners, >128 inland, <128 ocean.
     signed_coast = d_coast_in - d_coast_out
 
-    r_ch = np.clip(np.round((d_loc / 16.0) * 255.0), 0, 255).astype(np.uint8)
-    g_ch = np.clip(np.round((d_state / 18.0) * 255.0), 0, 255).astype(np.uint8)
-    b_ch = np.clip(np.round(128.0 + (signed_coast / 28.0) * 127.0), 0, 255).astype(
-        np.uint8
-    )
+    scale = w / 1024.0
+    r_ch = np.clip(np.round((d_loc / (16.0 * scale)) * 255.0), 0, 255).astype(np.uint8)
+    g_ch = np.clip(np.round((d_state / (18.0 * scale)) * 255.0), 0, 255).astype(np.uint8)
+    b_ch = np.clip(
+        np.round(128.0 + (signed_coast / (28.0 * scale)) * 127.0), 0, 255
+    ).astype(np.uint8)
     return np.stack([r_ch, g_ch, b_ch], axis=-1)

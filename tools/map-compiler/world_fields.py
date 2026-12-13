@@ -6,7 +6,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 NO_LOCATION_ID = 0xFFFF
-SDF_WRAP_PAD = 48
+SDF_WRAP_PAD = 96
 
 # Major real-world mountain belts: (lon1, lat1, lon2, lat2, half_width_deg, amplitude)
 # Coordinates use wrapped longitude distance + cos(lat) foreshortening for spherical fidelity.
@@ -129,11 +129,12 @@ def build_world_borders_sdf(full_ids: np.ndarray) -> np.ndarray:
     signed_coast = d_in - d_out
     d_coast = np.abs(signed_coast)
 
-    r_ch = np.clip(np.round((d_intl / 14.0) * 255.0), 0, 255).astype(np.uint8)
-    g_ch = np.clip(np.round((d_coast / 24.0) * 255.0), 0, 255).astype(np.uint8)
-    b_ch = np.clip(np.round(128.0 + (signed_coast / 32.0) * 127.0), 0, 255).astype(
-        np.uint8
-    )
+    scale = full_ids.shape[1] / 4096.0
+    r_ch = np.clip(np.round((d_intl / (14.0 * scale)) * 255.0), 0, 255).astype(np.uint8)
+    g_ch = np.clip(np.round((d_coast / (24.0 * scale)) * 255.0), 0, 255).astype(np.uint8)
+    b_ch = np.clip(
+        np.round(128.0 + (signed_coast / (32.0 * scale)) * 127.0), 0, 255
+    ).astype(np.uint8)
     return np.stack([r_ch, g_ch, b_ch], axis=-1)
 
 
@@ -151,7 +152,8 @@ def build_world_heightmap(land_4k: np.ndarray) -> np.ndarray:
     land_cov = land_4k.reshape(h, 2, w, 2).mean(axis=(1, 3))
     land = land_cov >= 0.25
 
-    coast_dist = wrapped_edt(land, pad=64)
+    scale = w / 2048.0
+    coast_dist = wrapped_edt(land, pad=int(round(64 * scale)))
 
     # Pixel-center equirectangular lon/lat grid
     lon = -180.0 + ((np.arange(w, dtype=np.float64) + 0.5) / w) * 360.0
@@ -161,7 +163,7 @@ def build_world_heightmap(land_4k: np.ndarray) -> np.ndarray:
     cos_lat = np.maximum(np.cos(np.deg2rad(lat2d)), 0.18)
 
     # Smooth continental interior dome
-    elev = 0.06 + 0.22 * (1.0 - np.exp(-coast_dist / 26.0))
+    elev = 0.06 + 0.22 * (1.0 - np.exp(-coast_dist / (26.0 * scale)))
 
     # Real-world mountain belts (wrapped longitude + spherical cos(lat) width scaling)
     for x1, y1, x2, y2, width_deg, amp in MOUNTAIN_BELTS:
@@ -185,9 +187,9 @@ def build_world_heightmap(land_4k: np.ndarray) -> np.ndarray:
     # Deterministic horizontally-periodic multi-octave smooth noise
     rng = np.random.default_rng(20260412)
     raw = rng.standard_normal((h, w))
-    n1 = gaussian_filter(raw, sigma=18.0, mode=("nearest", "wrap"))
-    n2 = gaussian_filter(rng.standard_normal((h, w)), sigma=6.5, mode=("nearest", "wrap"))
-    n3 = gaussian_filter(rng.standard_normal((h, w)), sigma=2.5, mode=("nearest", "wrap"))
+    n1 = gaussian_filter(raw, sigma=18.0 * scale, mode=("nearest", "wrap"))
+    n2 = gaussian_filter(rng.standard_normal((h, w)), sigma=6.5 * scale, mode=("nearest", "wrap"))
+    n3 = gaussian_filter(rng.standard_normal((h, w)), sigma=2.5 * scale, mode=("nearest", "wrap"))
     noise = (
         (n1 / (float(np.std(n1)) + 1e-6)) * 0.055
         + (n2 / (float(np.std(n2)) + 1e-6)) * 0.030
@@ -196,9 +198,9 @@ def build_world_heightmap(land_4k: np.ndarray) -> np.ndarray:
     elev = np.clip(elev + noise, 0.03, 1.8)
 
     # Soft coastal taper so shorelines meet sea level cleanly without harsh cliffs
-    shore_taper = np.clip(coast_dist / 5.5, 0.0, 1.0)
+    shore_taper = np.clip(coast_dist / (5.5 * scale), 0.0, 1.0)
     elev = elev * (0.20 + 0.80 * shore_taper)
-    elev = gaussian_filter(elev, sigma=1.1, mode=("nearest", "wrap"))
+    elev = gaussian_filter(elev, sigma=1.1 * scale, mode=("nearest", "wrap"))
     elev[~land] = 0.0
 
     # Gentle compression curve so mid-elevations read richly without clipping peaks

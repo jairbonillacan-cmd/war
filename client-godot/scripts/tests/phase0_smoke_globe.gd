@@ -188,15 +188,21 @@ static func verify_camera_controls(cam: Node) -> String:
 	if absf(actual_dlon - (anchor.x - second.x)) > 0.08:
 		return "MMB 1:1 pan accumulation bug: actual=%.4f expected=%.4f" % [actual_dlon, anchor.x - second.x]
 
-	# RMB must not pan.
+	# Immediate RMB tap must not start panning (reserved for quick move orders; hold/drag pans).
 	var lon_before: float = float(cam.call("get_focus_lon_deg"))
 	var rmb := InputEventMouseButton.new()
 	rmb.button_index = MOUSE_BUTTON_RIGHT
 	rmb.pressed = true
 	rmb.position = Vector2(640.0, 360.0)
 	cam.call("_unhandled_input", rmb)
-	if bool(cam.get("_is_panning")) or not is_equal_approx(float(cam.call("get_focus_lon_deg")), lon_before):
-		return "Right-click must NOT start panning (reserved for Phase 3 orders)"
+	var rmb_started_pan := bool(cam.get("_is_panning"))
+	var rmb_up := InputEventMouseButton.new()
+	rmb_up.button_index = MOUSE_BUTTON_RIGHT
+	rmb_up.pressed = false
+	rmb_up.position = Vector2(640.0, 360.0)
+	cam.call("_unhandled_input", rmb_up)
+	if rmb_started_pan or not is_equal_approx(float(cam.call("get_focus_lon_deg")), lon_before):
+		return "Immediate right-click tap must NOT start panning (reserved for move orders)"
 
 	# Zoom-to-cursor lock across deep close-up (0.75/1.5), flat (10.0), mid (20.0), and antimeridian (+179.5).
 	for zc in [[-99.15, 19.30, 1.5], [-102.0, 23.5, 10.0], [-102.0, 23.5, 20.0], [179.5, 10.0, 20.0]]:

@@ -11,8 +11,8 @@ from scipy.ndimage import binary_dilation, label
 
 from world_fields import NO_LOCATION_ID
 
-WORLD_W = 4096
-WORLD_H = 2048
+WORLD_W = 8192
+WORLD_H = 4096
 
 MAJOR_COUNTRY_CHECKS: list[tuple[str, int, int]] = [
     ("USA", -9850, 3980),

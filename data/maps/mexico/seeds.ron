@@ -3,8 +3,8 @@
     lon_max: -86.5,
     lat_min: 14.0,
     lat_max: 33.0,
-    width: 1024,
-    height: 664,
+    width: 2048,
+    height: 1328,
     // All 32 official INEGI Mexican States grouped into the 8 PRD v3.2 Regional Blocs (macro_region_id 0..7)
     states: [
         // Bloc 0: Northeast (Monterrey)
@@ -64,8 +64,8 @@
         (key: "loc_toluca", state_key: "state_edomex", lon: -99.65, lat: 19.29, terrain: 1, capital: true),
         (key: "loc_texcoco", state_key: "state_edomex", lon: -98.88, lat: 19.65, terrain: 4, capital: false),
         // Puebla (state 4)
-        (key: "loc_puebla", state_key: "state_puebla", lon: -98.20, lat: 19.04, terrain: 4, capital: true),
-        (key: "loc_tehuacan", state_key: "state_puebla", lon: -97.39, lat: 18.46, terrain: 1, capital: false),
+        (key: "loc_puebla", state_key: "state_puebla", lon: -98.02, lat: 19.12, terrain: 4, capital: true),
+        (key: "loc_tehuacan", state_key: "state_puebla", lon: -97.39, lat: 18.30, terrain: 1, capital: false),
         (key: "loc_huauchinango", state_key: "state_puebla", lon: -97.95, lat: 20.18, terrain: 5, capital: false),
         // Hidalgo (state 5)
         (key: "loc_pachuca", state_key: "state_hidalgo", lon: -98.76, lat: 20.10, terrain: 1, capital: true),

@@ -18,6 +18,7 @@ var _headline_btn: Button = null
 var _log_btn: Button = null
 var _log_panel: PanelContainer = null
 var _log_box: VBoxContainer = null
+var _bar_panel: PanelContainer = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -26,7 +27,17 @@ func _ready() -> void:
 	_build_ui()
 	UiStore.events_updated.connect(func(_e: Dictionary, _v: int) -> void: _refresh())
 	UiStore.language_changed.connect(func(_l: String) -> void: _refresh())
+	UiStore.drawer_state_changed.connect(_on_drawer_state_changed)
 	_refresh()
+
+func _on_drawer_state_changed(is_open: bool) -> void:
+	var left_x := 488.0 if is_open else 68.0
+	if _bar_panel != null:
+		_bar_panel.offset_left = left_x
+		_bar_panel.offset_right = left_x + 612.0
+	if _log_panel != null:
+		_log_panel.offset_left = left_x
+		_log_panel.offset_right = left_x + 612.0
 
 func _bar_style() -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
@@ -45,6 +56,7 @@ func _bar_style() -> StyleBoxFlat:
 
 func _build_ui() -> void:
 	var bar := PanelContainer.new()
+	_bar_panel = bar
 	bar.anchor_left = 0.0
 	bar.anchor_right = 0.0
 	bar.anchor_top = 1.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_root.tscn" id="2_hud"]
@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="17_menu"]
 [ext_resource type="Script" path="res://scripts/ui/scenario_select.gd" id="18_select"]
 [ext_resource type="Script" path="res://scripts/ui/pause_save_modal.gd" id="19_pause"]
+[ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="20_load"]
+[ext_resource type="Script" path="res://scripts/ui/campaign_briefing_modal.gd" id="21_brief"]
 
 [sub_resource type="Environment" id="Environment_kuro"]
 background_mode = 1
@@ -200,3 +202,25 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("16_splash")
+
+[node name="LoadingScreen" type="Control" parent="FrontendLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("20_load")
+
+[node name="CampaignBriefingModal" type="ColorRect" parent="FrontendLayer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("21_brief")

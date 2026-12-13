@@ -20,6 +20,8 @@ const GLOBE_TRANSITION_START_ALT: float = 11.5
 const GLOBE_TRANSITION_END_ALT: float = 27.0
 const SMOOTH_SPEED: float = 11.0
 const DRAG_CLICK_THRESHOLD_PX: float = 6.0
+const RMB_PAN_HOLD_MS: int = 160
+const RMB_PAN_DRAG_PX: float = 8.0
 const ZOOM_IN_FACTOR: float = 0.82
 const ZOOM_OUT_FACTOR: float = 1.2195122
 const VIEW_EPSILON: float = 1e-5
@@ -48,6 +50,8 @@ var _left_pressed: bool = false
 var _marquee_dragging: bool = false
 var _right_press_pos: Vector2 = Vector2.ZERO
 var _right_pressed: bool = false
+var _right_press_ms: int = 0
+var _rmb_panning: bool = false
 var _last_hover_loc: int = -2
 var _pending_hover_pos: Vector2 = Vector2.ZERO
 var _hover_dirty: bool = false
@@ -81,7 +85,7 @@ func set_menu_orbit(enabled: bool) -> void:
 
 func frame_mexico_selection() -> void:
 	_menu_orbit = false
-	set_view_geo_immediate(-96.5, 22.8, 10.6)
+	set_view_geo_immediate(-105.0, 22.8, 10.2)
 
 func set_view_geo_immediate(lon_deg: float, lat_deg: float, altitude: float) -> void:
 	var wrapped_lon := _wrap_lon_deg(lon_deg)
@@ -132,7 +136,10 @@ func _clear_hover() -> void:
 		UiStore.set_hover_location(-1)
 
 func _reset_pointer_state() -> void:
+	if _is_panning or _rmb_panning:
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	_is_panning = false
+	_rmb_panning = false
 	_pan_has_anchor = false
 	_left_pressed = false
 	_right_pressed = false
@@ -142,7 +149,28 @@ func _reset_pointer_state() -> void:
 			_corps_overlay.call("set_marquee", false)
 	_hover_dirty = false
 
+func _begin_pan(screen_pos: Vector2) -> void:
+	_is_panning = true
+	_target_lon_deg = _current_lon_deg
+	_target_lat_deg = _current_lat_deg
+	_target_altitude = _current_altitude
+	_pan_anchor_geo = _pick_screen_to_lon_lat(screen_pos)
+	_pan_has_anchor = (not is_nan(_pan_anchor_geo.x)) and absf(_pan_anchor_geo.y) <= 75.0
+	Input.set_default_cursor_shape(Input.CURSOR_MOVE)
+
+func _end_pan() -> void:
+	_is_panning = false
+	_rmb_panning = false
+	_pan_has_anchor = false
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+
 func _process(delta: float) -> void:
+	if _right_pressed and not _is_panning and not _rmb_panning and not _console_open and not _input_locked:
+		if (Time.get_ticks_msec() - _right_press_ms) >= RMB_PAN_HOLD_MS:
+			var vp_rmb := get_viewport()
+			var rmb_pos := vp_rmb.get_mouse_position() if vp_rmb != null else _right_press_pos
+			_rmb_panning = true
+			_begin_pan(rmb_pos)
 	if _menu_orbit and not UiStore.reduced_motion:
 		_target_lon_deg = _wrap_lon_deg(_target_lon_deg + 0.6 * maxf(delta, 0.0))
 	if not _console_open and not _input_locked:
@@ -242,15 +270,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom_to_cursor(mb.position, ZOOM_OUT_FACTOR)
 			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
-			_is_panning = mb.pressed
-			if _is_panning:
-				_target_lon_deg = _current_lon_deg
-				_target_lat_deg = _current_lat_deg
-				_target_altitude = _current_altitude
-				_pan_anchor_geo = _pick_screen_to_lon_lat(mb.position)
-				_pan_has_anchor = (not is_nan(_pan_anchor_geo.x)) and absf(_pan_anchor_geo.y) <= 75.0
+			if mb.pressed:
+				_begin_pan(mb.position)
 			else:
-				_pan_has_anchor = false
+				_end_pan()
 			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
@@ -293,9 +316,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mb.pressed:
 				_right_pressed = true
 				_right_press_pos = mb.position
+				_right_press_ms = Time.get_ticks_msec()
+				_rmb_panning = false
 			elif _right_pressed:
+				var was_panning := _rmb_panning
 				_right_pressed = false
-				if mb.position.distance_to(_right_press_pos) <= DRAG_CLICK_THRESHOLD_PX and not UiStore.selected_corps_cache.is_empty():
+				if was_panning:
+					_end_pan()
+					get_viewport().set_input_as_handled()
+				elif mb.position.distance_to(_right_press_pos) <= DRAG_CLICK_THRESHOLD_PX and not UiStore.selected_corps_cache.is_empty():
 					var target_loc := _pick_screen_pos(mb.position)
 					if target_loc >= 0:
 						var append_q := Input.is_key_pressed(KEY_SHIFT)
@@ -312,6 +341,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if _right_pressed and not _is_panning and not _rmb_panning and mm.position.distance_to(_right_press_pos) > RMB_PAN_DRAG_PX:
+			_rmb_panning = true
+			_begin_pan(_right_press_pos)
 		if _is_panning:
 			_handle_mmb_drag(mm)
 			get_viewport().set_input_as_handled()

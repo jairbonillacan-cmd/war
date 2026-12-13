@@ -68,7 +68,7 @@ def rasterize_states(geojson_path: Path, cfg: dict) -> np.ndarray:
                     for i in range(len(px_ring))
                 )
             )
-            if area < 4.0 and len(raw_polys) > 1:
+            if area < 4.0 * ((w / 1024.0) ** 2) and len(raw_polys) > 1:
                 continue
             total_area += area
             kept_rings.append(px_ring)
@@ -187,15 +187,17 @@ def carve_impassables(
     def apply_capital_protection(mask: np.ndarray) -> None:
         for px, py in cap_set:
             if 0 <= py < h and 0 <= px < w:
-                mask[max(0, py - 2) : min(h, py + 3), max(0, px - 2) : min(w, px + 3)] = False
+                pad = max(2, int(round(2.0 * (w / 1024.0))))
+                mask[max(0, py - pad) : min(h, py + pad + 1), max(0, px - pad) : min(w, px + pad + 1)] = False
 
+    scale = w / 1024.0
     for offset, imp in enumerate(cfg["impassables"]):
         imp_id = base_id + offset
         s_idx = state_key_to_idx[imp["state_key"]]
         impassable_states.append(s_idx)
 
         cx, cy = lonlat_to_px(imp["lon"], imp["lat"], cfg)
-        rad = float(imp["radius_px"])
+        rad = float(imp["radius_px"]) * scale
         # Elongated NW-SE cordillera ellipse matching Mexico's Sierra Madre orientation
         dx = xx - cx
         dy = yy - cy

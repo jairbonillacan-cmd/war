@@ -26,7 +26,9 @@ const TERRAIN_TEXTURES: Dictionary = {
 }
 
 const INSPECTOR_TARGET_W: float = 388.0
-const INSPECTOR_BOTTOM_OFFSET: float = -38.0
+const INSPECTOR_LEFT_CLOSED: float = 68.0
+const INSPECTOR_LEFT_OPEN: float = 488.0
+const INSPECTOR_BOTTOM_OFFSET: float = -66.0
 const REVEAL_SLIDE_PX: float = 8.0
 const REVEAL_DURATION_S: float = 0.14
 
@@ -55,15 +57,19 @@ var _fill_high: StyleBoxFlat = null
 var _fill_mid: StyleBoxFlat = null
 var _fill_low: StyleBoxFlat = null
 var _reveal_tween: Tween = null
+var _drawer_open: bool = false
 
 func _ready() -> void:
 	visible = false
-	offset_left = 68.0
-	offset_right = 68.0 + INSPECTOR_TARGET_W
+	offset_left = INSPECTOR_LEFT_CLOSED
+	offset_right = INSPECTOR_LEFT_CLOSED + INSPECTOR_TARGET_W
 	UiStore.drawer_state_changed.connect(func(is_open: bool) -> void:
-		var left_x := 488.0 if is_open else 68.0
+		_drawer_open = is_open
+		var left_x := INSPECTOR_LEFT_OPEN if _drawer_open else INSPECTOR_LEFT_CLOSED
 		offset_left = left_x
-		offset_right = left_x + INSPECTOR_TARGET_W
+		offset_right = left_x + maxf(INSPECTOR_TARGET_W, size.x)
+		if visible:
+			_fit_bottom_anchor()
 	)
 	_fill_high = _make_bar_fill(Color(0.298, 0.686, 0.478, 0.96))
 	_fill_mid = _make_bar_fill(Color(0.878, 0.643, 0.267, 0.96))
@@ -265,13 +271,14 @@ func _play_reveal_tween() -> void:
 func _fit_bottom_anchor() -> void:
 	if not visible:
 		return
+	var base_x := INSPECTOR_LEFT_OPEN if _drawer_open else INSPECTOR_LEFT_CLOSED
 	var target_w := INSPECTOR_TARGET_W
-	offset_left = 16.0
-	offset_right = 16.0 + target_w
+	offset_left = base_x
+	offset_right = base_x + target_w
 	size.x = target_w
 	var min_sz := get_combined_minimum_size()
 	target_w = maxf(target_w, min_sz.x)
-	offset_right = 16.0 + target_w
+	offset_right = base_x + target_w
 	offset_bottom = INSPECTOR_BOTTOM_OFFSET
 	offset_top = INSPECTOR_BOTTOM_OFFSET - min_sz.y
 	size = Vector2(target_w, min_sz.y)

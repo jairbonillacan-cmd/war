@@ -1,7 +1,7 @@
 extends Node3D
 
-## Stage B Hardened Focus-Centered Tangent-Plane 3D Globe <-> Flat Map Renderer (ADR-004).
-## Owns the 256x128 Earth mesh, dual-resolution World (4096x2048) + Mexico (1024x664) textures,
+## Stage B+EU5 Focus-Centered Tangent-Plane 3D Globe <-> Flat Map Renderer (ADR-004).
+## Owns the 384x192 Earth mesh, dual-resolution World (8192x4096) + Mexico (2048x1328) textures,
 ## unified 280-entry Color LUT, all-zoom picking bridge, and dirty-gated 3-tier Label3D cache.
 
 const GlobeProj = preload("res://scripts/map/globe_projection.gd")
@@ -43,6 +43,7 @@ var _focus_lon_deg: float = -102.0
 var _focus_lat_deg: float = 23.5
 var _altitude: float = 9.5
 var _globe_factor: float = 0.0
+var _map_mode: int = 0
 var _cam_pos: Vector3 = Vector3(0.0, 9.5, 3.0)
 var _view_initialized: bool = false
 
@@ -72,6 +73,9 @@ func _ready() -> void:
 	UiStore.lut_updated.connect(_on_lut_updated)
 	UiStore.labels_updated.connect(_on_labels_updated)
 	UiStore.language_changed.connect(_on_language_changed)
+	UiStore.top_bar_updated.connect(_on_top_bar_updated)
+	if not UiStore.top_bar_cache.is_empty():
+		_on_top_bar_updated(UiStore.top_bar_cache)
 	if not UiStore.map_lut_cache.is_empty():
 		var count: int = int(UiStore.top_bar_cache.get("location_count", UiStore.map_lut_cache.size() / 12))
 		_on_lut_updated(UiStore.map_lut_cache, count, UiStore.last_lut_version)
@@ -88,15 +92,16 @@ func _read_map_bounds() -> void:
 func _build_map_mesh() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2.0, 2.0)
-	plane.subdivide_width = 256
-	plane.subdivide_depth = 128
+	plane.subdivide_width = 384
+	plane.subdivide_depth = 192
 
 	_shader_mat = ShaderMaterial.new()
 	_shader_mat.shader = load("res://shaders/map_surface.gdshader")
 	for kv in [
 		["globe_radius", GLOBE_RADIUS], ["height_scale", HEIGHT_SCALE],
 		["focus_lon_deg", _focus_lon_deg], ["focus_lat_deg", _focus_lat_deg],
-		["globe_factor", _globe_factor], ["has_world_layer", false], ["has_paper_grain", false],
+		["globe_factor", _globe_factor], ["camera_altitude", _altitude], ["map_mode", _map_mode],
+		["has_world_layer", false], ["has_paper_grain", false],
 		["mexico_lon_min", _mex_lon_min], ["mexico_lon_max", _mex_lon_max],
 		["mexico_lat_min", _mex_lat_min], ["mexico_lat_max", _mex_lat_max],
 	]:
@@ -120,7 +125,7 @@ func _resolve_dir(reported_key: String, sentinel_file: String, rel_subpath: Stri
 	return ""
 
 ## Loads 16-bit heightmap.r16 (preferred, ADR-004 / R-11) for zero-banding fragment hillshade.
-func load_heightmap_from_dir(map_dir: String, expected_w: int = 1024, expected_h: int = 664) -> Image:
+func load_heightmap_from_dir(map_dir: String, expected_w: int = 2048, expected_h: int = 1328) -> Image:
 	var r16_path := map_dir.path_join("heightmap.r16")
 	if FileAccess.file_exists(r16_path) and expected_w > 0 and expected_h > 0:
 		var raw_bytes := FileAccess.get_file_as_bytes(r16_path)
@@ -151,17 +156,23 @@ func load_heightmap_from_dir(map_dir: String, expected_w: int = 1024, expected_h
 	_heightmap_is_16bit = false
 	return png_img
 
+func _create_mipmapped_tex(img: Image) -> ImageTexture:
+	var copy: Image = img.duplicate()
+	if not copy.has_mipmaps():
+		copy.generate_mipmaps()
+	return ImageTexture.create_from_image(copy)
+
 func _load_static_map_textures() -> void:
 	var info := UiStore.get_map_info()
 	var map_dir := _resolve_dir("map_dir", "map_ids.png", "data/maps/mexico")
 	if not map_dir.is_empty():
 		var ids_img := Image.load_from_file(map_dir.path_join("map_ids.png"))
-		var height_img := load_heightmap_from_dir(map_dir, int(info.get("width", 1024)), int(info.get("height", 664)))
+		var height_img := load_heightmap_from_dir(map_dir, int(info.get("width", 2048)), int(info.get("height", 1328)))
 		var sdf_img := Image.load_from_file(map_dir.path_join("borders_sdf.png"))
 		if ids_img != null and height_img != null and sdf_img != null:
 			_shader_mat.set_shader_parameter("mexico_ids_tex", ImageTexture.create_from_image(ids_img))
 			_shader_mat.set_shader_parameter("mexico_heightmap_tex", ImageTexture.create_from_image(height_img))
-			_shader_mat.set_shader_parameter("mexico_borders_sdf_tex", ImageTexture.create_from_image(sdf_img))
+			_shader_mat.set_shader_parameter("mexico_borders_sdf_tex", _create_mipmapped_tex(sdf_img))
 		else:
 			push_error("Failed to load compiled Mexico map textures from: %s" % map_dir)
 
@@ -172,8 +183,8 @@ func _load_static_map_textures() -> void:
 		var w_h := Image.load_from_file(world_dir.path_join("world_heightmap.png"))
 		if w_ids != null and w_sdf != null and w_h != null:
 			_shader_mat.set_shader_parameter("world_ids_tex", ImageTexture.create_from_image(w_ids))
-			_shader_mat.set_shader_parameter("world_borders_sdf_tex", ImageTexture.create_from_image(w_sdf))
-			_shader_mat.set_shader_parameter("world_heightmap_tex", ImageTexture.create_from_image(w_h))
+			_shader_mat.set_shader_parameter("world_borders_sdf_tex", _create_mipmapped_tex(w_sdf))
+			_shader_mat.set_shader_parameter("world_heightmap_tex", _create_mipmapped_tex(w_h))
 			_shader_mat.set_shader_parameter("has_world_layer", true)
 			_world_layer_loaded = true
 		else:
@@ -225,9 +236,17 @@ func set_camera_view(focus_lon_deg: float, focus_lat_deg: float, altitude: float
 		_shader_mat.set_shader_parameter("focus_lon_deg", _focus_lon_deg)
 		_shader_mat.set_shader_parameter("focus_lat_deg", _focus_lat_deg)
 		_shader_mat.set_shader_parameter("globe_factor", _globe_factor)
+		_shader_mat.set_shader_parameter("camera_altitude", _altitude)
 	if gf_changed:
 		globe_factor_changed.emit(_globe_factor)
 	_update_label_transforms()
+
+func _on_top_bar_updated(data: Dictionary) -> void:
+	var next_mode := clampi(int(data.get("map_mode", 0)), 0, 2)
+	if next_mode != _map_mode:
+		_map_mode = next_mode
+		if _shader_mat != null:
+			_shader_mat.set_shader_parameter("map_mode", _map_mode)
 
 func set_zoom_progress(progress: float) -> void:
 	set_camera_view(_focus_lon_deg, _focus_lat_deg, lerpf(4.0, 38.0, clampf(progress, 0.0, 1.0)), progress)

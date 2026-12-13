@@ -261,8 +261,8 @@ mod tests {
         assert_eq!(info.location_count, 280);
         assert_eq!(info.mexico_location_count, 84);
         assert_eq!(info.world_country_count, 196);
-        assert_eq!(info.world_width, 4096);
-        assert_eq!(info.world_height, 2048);
+        assert_eq!(info.world_width, 8192);
+        assert_eq!(info.world_height, 4096);
         assert_eq!(bridge.pick_location_at_lon_lat(-98.32, 39.08), 269);
         assert_eq!(bridge.pick_location_at_lon_lat(-140.0, 0.0), -1); // Pacific ocean
         assert_eq!(bridge.pick_location_at_lon_lat(0.0, -95.0), -1);

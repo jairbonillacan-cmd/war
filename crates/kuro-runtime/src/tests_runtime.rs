@@ -204,8 +204,8 @@ fn runtime_exposes_280_world_overlay_geo_picking_and_foreign_focus() {
     assert_eq!(info.mexico_location_count, 84);
     assert_eq!(info.world_country_count, 196);
     assert_eq!(info.state_count, 32);
-    assert_eq!(info.world_width, 4096);
-    assert_eq!(info.world_height, 2048);
+    assert_eq!(info.world_width, 8192);
+    assert_eq!(info.world_height, 4096);
     assert_eq!(info.mexico_lon_min_x100, -11_850);
     assert_eq!(info.mexico_lon_max_x100, -8_650);
     assert_eq!(info.mexico_lat_min_x100, 1_400);

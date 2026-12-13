@@ -42,10 +42,10 @@ NE50M_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
     "master/geojson/ne_50m_admin_0_countries.geojson"
 )
-WORLD_W = 4096
-WORLD_H = 2048
-MIN_COUNTRY_PX = 3
-MEXICO_DILATE_PX = 3.0
+WORLD_W = 8192
+WORLD_H = 4096
+MIN_COUNTRY_PX = 4
+MEXICO_DILATE_PX = 6.0
 
 
 def ensure_ne50m_geojson(dst: Path) -> Path:

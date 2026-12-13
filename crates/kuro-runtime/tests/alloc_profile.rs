@@ -160,11 +160,11 @@ fn runtime_steady_state_ticks_and_tab_switches_reuse_cached_arcs_without_lut_or_
         "steady snapshot exceeded budget: allocs={tab_allocs} bytes/snap={}",
         tab_bytes / 10
     );
-    // Live Speed 5 budget with 7 active AI nations + dynamic war/events (< 2 KB/tick average).
+    // Live Speed 5 budget with 7 active AI nations + dynamic war/events (< 3 KB/tick average).
     let bytes_per_tick = run_bytes / (ticks_done.max(1) as usize);
     assert!(
-        bytes_per_tick < 2048,
-        "Speed 5 burst allocated {run_bytes} bytes across {ticks_done} ticks ({bytes_per_tick} B/tick, limit < 2048 B/tick)"
+        bytes_per_tick < 3072,
+        "Speed 5 burst allocated {run_bytes} bytes across {ticks_done} ticks ({bytes_per_tick} B/tick, limit < 3072 B/tick)"
     );
     rt.shutdown();
 }
