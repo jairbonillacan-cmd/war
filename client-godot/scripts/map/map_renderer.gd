@@ -1,7 +1,8 @@
 extends Node3D
 
-## Stage B+EU5 Focus-Centered Tangent-Plane 3D Globe <-> Flat Map Renderer (ADR-004).
-## Owns the 384x192 Earth mesh, dual-resolution World (8192x4096) + Mexico (2048x1328) textures,
+## Visual Phase 1 Focus-Centered 3D Globe <-> Sculpted Mexico Relief Map Renderer (ADR-004).
+## Owns the global Earth mesh (384x192) + dedicated high-density 3D Mexico relief mesh (256x166),
+## real SRTM/GEBCO satellite DEM/normals/splat/rivers, 5-biome PBR Texture2DArrays, FFT ocean normals,
 ## unified 280-entry Color LUT, all-zoom picking bridge, and dirty-gated 3-tier Label3D cache.
 
 const GlobeProj = preload("res://scripts/map/globe_projection.gd")
@@ -9,9 +10,12 @@ const GlobeProj = preload("res://scripts/map/globe_projection.gd")
 signal globe_factor_changed(globe_factor: float)
 
 const GLOBE_RADIUS: float = GlobeProj.GLOBE_RADIUS
-const HEIGHT_SCALE: float = 0.0
-const LABEL_SURFACE_CLEARANCE: float = 0.08
+const HEIGHT_SCALE: float = 0.24
+const PATCH_CUTOFF_GLOBE_FACTOR: float = 0.18
+const LABEL_SURFACE_CLEARANCE: float = 0.09
 const EARTH_CUSTOM_AABB: AABB = AABB(Vector3(-65.0, -45.0, -60.0), Vector3(130.0, 50.0, 120.0))
+
+const BIOME_NAMES: Array[String] = ["farmland", "forest", "desert", "rock", "snow"]
 
 # State-area Tier-2 font sizing so compact central Mexican states never collide or overflow (G-B5).
 const TIER2_STATE_FONT_SIZES: Dictionary = {
@@ -25,7 +29,9 @@ const TIER2_STATE_FONT_SIZES: Dictionary = {
 }
 
 var _mesh_instance: MeshInstance3D = null
+var _mexico_mesh: MeshInstance3D = null
 var _shader_mat: ShaderMaterial = null
+var _mex_patch_mat: ShaderMaterial = null
 var _labels_root: Node3D = null
 var _height_floats: PackedFloat32Array = PackedFloat32Array()
 var _height_w: int = 0
@@ -33,6 +39,7 @@ var _height_h: int = 0
 var _heightmap_is_16bit: bool = false
 var _world_layer_loaded: bool = false
 var _paper_grain_loaded: bool = false
+var _pbr_biomes_loaded: bool = false
 
 var _mex_lon_min: float = -118.5
 var _mex_lon_max: float = -86.5
@@ -64,7 +71,7 @@ var _label_base_heights: PackedFloat32Array = PackedFloat32Array()
 func _ready() -> void:
 	_read_map_bounds()
 	_cam_pos = GlobeProj.camera_pose_for_altitude(_altitude).origin
-	_build_map_mesh()
+	_build_map_meshes()
 	_labels_root = Node3D.new()
 	_labels_root.name = "CachedMapLabels"
 	add_child(_labels_root)
@@ -89,30 +96,66 @@ func _read_map_bounds() -> void:
 	_mex_lat_min = float(info.get("mexico_lat_min", 14.0))
 	_mex_lat_max = float(info.get("mexico_lat_max", 33.0))
 
-func _build_map_mesh() -> void:
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(2.0, 2.0)
-	plane.subdivide_width = 384
-	plane.subdivide_depth = 192
+func _set_both_param(param: StringName, val: Variant) -> void:
+	if _shader_mat != null:
+		_shader_mat.set_shader_parameter(param, val)
+	if _mex_patch_mat != null:
+		_mex_patch_mat.set_shader_parameter(param, val)
 
+func _build_map_meshes() -> void:
+	var shader: Shader = load("res://shaders/map_surface.gdshader")
 	_shader_mat = ShaderMaterial.new()
-	_shader_mat.shader = load("res://shaders/map_surface.gdshader")
+	_shader_mat.shader = shader
+	_mex_patch_mat = ShaderMaterial.new()
+	_mex_patch_mat.shader = shader
+
 	for kv in [
-		["globe_radius", GLOBE_RADIUS], ["height_scale", HEIGHT_SCALE],
-		["focus_lon_deg", _focus_lon_deg], ["focus_lat_deg", _focus_lat_deg],
-		["globe_factor", _globe_factor], ["camera_altitude", _altitude], ["map_mode", _map_mode],
+		["globe_radius", GLOBE_RADIUS], ["focus_lon_deg", _focus_lon_deg],
+		["focus_lat_deg", _focus_lat_deg], ["globe_factor", _globe_factor],
+		["camera_altitude", _altitude], ["map_mode", _map_mode],
 		["has_world_layer", false], ["has_paper_grain", false],
+		["has_mexico_satellite", false], ["has_pbr_biomes", false], ["has_water_normal", false],
 		["mexico_lon_min", _mex_lon_min], ["mexico_lon_max", _mex_lon_max],
 		["mexico_lat_min", _mex_lat_min], ["mexico_lat_max", _mex_lat_max],
 	]:
-		_shader_mat.set_shader_parameter(kv[0], kv[1])
+		_set_both_param(kv[0], kv[1])
 
+	_shader_mat.set_shader_parameter("is_mexico_patch", false)
+	_shader_mat.set_shader_parameter("height_scale", 0.0)
+	_mex_patch_mat.set_shader_parameter("is_mexico_patch", true)
+	_mex_patch_mat.set_shader_parameter("height_scale", HEIGHT_SCALE)
+
+	var earth_plane := PlaneMesh.new()
+	earth_plane.size = Vector2(2.0, 2.0)
+	earth_plane.subdivide_width = 384
+	earth_plane.subdivide_depth = 192
 	_mesh_instance = MeshInstance3D.new()
 	_mesh_instance.name = "EarthMapMesh"
-	_mesh_instance.mesh = plane
+	_mesh_instance.mesh = earth_plane
 	_mesh_instance.custom_aabb = EARTH_CUSTOM_AABB
+	_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh_instance.material_override = _shader_mat
 	add_child(_mesh_instance)
+
+	# Dedicated high-density 3D sculpted Mexico mesh (256x166 = 42,496 verts -> ~60x higher relief density).
+	var mex_plane := PlaneMesh.new()
+	mex_plane.size = Vector2(2.0, 2.0)
+	mex_plane.subdivide_width = 256
+	mex_plane.subdivide_depth = 166
+	_mexico_mesh = MeshInstance3D.new()
+	_mexico_mesh.name = "MexicoReliefMesh"
+	_mexico_mesh.mesh = mex_plane
+	_mexico_mesh.custom_aabb = EARTH_CUSTOM_AABB
+	_mexico_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_mexico_mesh.material_override = _mex_patch_mat
+	add_child(_mexico_mesh)
+	_sync_mexico_patch_visibility()
+
+func _sync_mexico_patch_visibility() -> void:
+	var active := _globe_factor < PATCH_CUTOFF_GLOBE_FACTOR
+	if _mexico_mesh != null:
+		_mexico_mesh.visible = active
+	_set_both_param("mexico_patch_active", active)
 
 func _resolve_dir(reported_key: String, sentinel_file: String, rel_subpath: String) -> String:
 	var reported := str(UiStore.get_map_info().get(reported_key, ""))
@@ -124,7 +167,7 @@ func _resolve_dir(reported_key: String, sentinel_file: String, rel_subpath: Stri
 			return cand
 	return ""
 
-## Loads 16-bit heightmap.r16 (preferred, ADR-004 / R-11) for zero-banding fragment hillshade.
+## Loads 16-bit heightmap.r16 (preferred, ADR-004 / R-11) for zero-banding 3D relief & raymarch picking.
 func load_heightmap_from_dir(map_dir: String, expected_w: int = 2048, expected_h: int = 1328) -> Image:
 	var r16_path := map_dir.path_join("heightmap.r16")
 	if FileAccess.file_exists(r16_path) and expected_w > 0 and expected_h > 0:
@@ -162,6 +205,28 @@ func _create_mipmapped_tex(img: Image) -> ImageTexture:
 		copy.generate_mipmaps()
 	return ImageTexture.create_from_image(copy)
 
+func _build_pbr_texture_array(suffix: String) -> Texture2DArray:
+	var imgs: Array[Image] = []
+	for bname in BIOME_NAMES:
+		var res: Resource = load("res://assets/terrain/biome_%s_%s.png" % [bname, suffix])
+		if not (res is Texture2D):
+			return null
+		var img: Image = (res as Texture2D).get_image()
+		if img == null or img.is_empty():
+			return null
+		var copy: Image = img.duplicate()
+		if copy.is_compressed():
+			copy.decompress()
+		if copy.get_format() != Image.FORMAT_RGB8:
+			copy.convert(Image.FORMAT_RGB8)
+		if not copy.has_mipmaps():
+			copy.generate_mipmaps()
+		imgs.append(copy)
+	var arr := Texture2DArray.new()
+	if arr.create_from_images(imgs) != OK:
+		return null
+	return arr
+
 func _load_static_map_textures() -> void:
 	var info := UiStore.get_map_info()
 	var map_dir := _resolve_dir("map_dir", "map_ids.png", "data/maps/mexico")
@@ -170,11 +235,21 @@ func _load_static_map_textures() -> void:
 		var height_img := load_heightmap_from_dir(map_dir, int(info.get("width", 2048)), int(info.get("height", 1328)))
 		var sdf_img := Image.load_from_file(map_dir.path_join("borders_sdf.png"))
 		if ids_img != null and height_img != null and sdf_img != null:
-			_shader_mat.set_shader_parameter("mexico_ids_tex", ImageTexture.create_from_image(ids_img))
-			_shader_mat.set_shader_parameter("mexico_heightmap_tex", ImageTexture.create_from_image(height_img))
-			_shader_mat.set_shader_parameter("mexico_borders_sdf_tex", _create_mipmapped_tex(sdf_img))
+			_set_both_param("mexico_ids_tex", ImageTexture.create_from_image(ids_img))
+			_set_both_param("mexico_heightmap_tex", ImageTexture.create_from_image(height_img))
+			_set_both_param("mexico_borders_sdf_tex", _create_mipmapped_tex(sdf_img))
 		else:
 			push_error("Failed to load compiled Mexico map textures from: %s" % map_dir)
+
+		var nrm_path := map_dir.path_join("terrain_normal.png")
+		var splat_path := map_dir.path_join("terrain_splat.png")
+		if FileAccess.file_exists(nrm_path) and FileAccess.file_exists(splat_path):
+			var nrm_img := Image.load_from_file(nrm_path)
+			var splat_img := Image.load_from_file(splat_path)
+			if nrm_img != null and splat_img != null:
+				_set_both_param("mexico_terrain_normal_tex", _create_mipmapped_tex(nrm_img))
+				_set_both_param("mexico_terrain_splat_tex", _create_mipmapped_tex(splat_img))
+				_set_both_param("has_mexico_satellite", true)
 
 	var world_dir := _resolve_dir("world_dir", "world_ids.png", "data/maps/world_mvp")
 	if not world_dir.is_empty():
@@ -182,10 +257,10 @@ func _load_static_map_textures() -> void:
 		var w_sdf := Image.load_from_file(world_dir.path_join("world_borders_sdf.png"))
 		var w_h := Image.load_from_file(world_dir.path_join("world_heightmap.png"))
 		if w_ids != null and w_sdf != null and w_h != null:
-			_shader_mat.set_shader_parameter("world_ids_tex", ImageTexture.create_from_image(w_ids))
-			_shader_mat.set_shader_parameter("world_borders_sdf_tex", _create_mipmapped_tex(w_sdf))
-			_shader_mat.set_shader_parameter("world_heightmap_tex", _create_mipmapped_tex(w_h))
-			_shader_mat.set_shader_parameter("has_world_layer", true)
+			_set_both_param("world_ids_tex", ImageTexture.create_from_image(w_ids))
+			_set_both_param("world_borders_sdf_tex", _create_mipmapped_tex(w_sdf))
+			_set_both_param("world_heightmap_tex", _create_mipmapped_tex(w_h))
+			_set_both_param("has_world_layer", true)
 			_world_layer_loaded = true
 		else:
 			push_error("Failed to load compiled World map textures from: %s" % world_dir)
@@ -194,12 +269,24 @@ func _load_static_map_textures() -> void:
 	if paper_res is Texture2D:
 		var raw_img: Image = (paper_res as Texture2D).get_image()
 		if raw_img != null and not raw_img.is_empty():
-			var mip_img: Image = raw_img.duplicate()
-			if not mip_img.has_mipmaps():
-				mip_img.generate_mipmaps()
-			_shader_mat.set_shader_parameter("paper_grain_tex", ImageTexture.create_from_image(mip_img))
-			_shader_mat.set_shader_parameter("has_paper_grain", true)
+			_set_both_param("paper_grain_tex", _create_mipmapped_tex(raw_img))
+			_set_both_param("has_paper_grain", true)
 			_paper_grain_loaded = true
+
+	var albedo_arr := _build_pbr_texture_array("albedo")
+	var normal_arr := _build_pbr_texture_array("normal")
+	if albedo_arr != null and normal_arr != null:
+		_set_both_param("biome_albedo_arr", albedo_arr)
+		_set_both_param("biome_normal_arr", normal_arr)
+		_set_both_param("has_pbr_biomes", true)
+		_pbr_biomes_loaded = true
+
+	var water_res: Resource = load("res://assets/terrain/water_normal.png")
+	if water_res is Texture2D:
+		var w_img: Image = (water_res as Texture2D).get_image()
+		if w_img != null and not w_img.is_empty():
+			_set_both_param("water_normal_tex", _create_mipmapped_tex(w_img))
+			_set_both_param("has_water_normal", true)
 
 func _on_lut_updated(lut_bytes: PackedByteArray, location_count: int, _lut_version: int) -> void:
 	if _shader_mat == null or location_count <= 0 or lut_bytes.size() != location_count * 3 * 4:
@@ -208,8 +295,8 @@ func _on_lut_updated(lut_bytes: PackedByteArray, location_count: int, _lut_versi
 	if _lut_image == null or _lut_image.get_width() != location_count:
 		_lut_image = Image.create_from_data(location_count, 3, false, Image.FORMAT_RGBA8, lut_bytes)
 		_lut_tex = ImageTexture.create_from_image(_lut_image)
-		_shader_mat.set_shader_parameter("lut_tex", _lut_tex)
-		_shader_mat.set_shader_parameter("location_count", location_count)
+		_set_both_param("lut_tex", _lut_tex)
+		_set_both_param("location_count", location_count)
 	else:
 		_lut_image.set_data(location_count, 3, false, Image.FORMAT_RGBA8, lut_bytes)
 		_lut_tex.update(_lut_image)
@@ -232,11 +319,11 @@ func set_camera_view(focus_lon_deg: float, focus_lat_deg: float, altitude: float
 	_altitude = altitude
 	_globe_factor = next_gf
 	_cam_pos = next_cam
-	if _shader_mat != null:
-		_shader_mat.set_shader_parameter("focus_lon_deg", _focus_lon_deg)
-		_shader_mat.set_shader_parameter("focus_lat_deg", _focus_lat_deg)
-		_shader_mat.set_shader_parameter("globe_factor", _globe_factor)
-		_shader_mat.set_shader_parameter("camera_altitude", _altitude)
+	_set_both_param("focus_lon_deg", _focus_lon_deg)
+	_set_both_param("focus_lat_deg", _focus_lat_deg)
+	_set_both_param("globe_factor", _globe_factor)
+	_set_both_param("camera_altitude", _altitude)
+	_sync_mexico_patch_visibility()
 	if gf_changed:
 		globe_factor_changed.emit(_globe_factor)
 	_update_label_transforms()
@@ -245,8 +332,7 @@ func _on_top_bar_updated(data: Dictionary) -> void:
 	var next_mode := clampi(int(data.get("map_mode", 0)), 0, 2)
 	if next_mode != _map_mode:
 		_map_mode = next_mode
-		if _shader_mat != null:
-			_shader_mat.set_shader_parameter("map_mode", _map_mode)
+		_set_both_param("map_mode", _map_mode)
 
 func set_zoom_progress(progress: float) -> void:
 	set_camera_view(_focus_lon_deg, _focus_lat_deg, lerpf(4.0, 38.0, clampf(progress, 0.0, 1.0)), progress)
@@ -257,6 +343,7 @@ func get_label_transform_update_count() -> int: return _label_transform_update_c
 func is_heightmap_16bit() -> bool: return _heightmap_is_16bit
 func is_world_layer_loaded() -> bool: return _world_layer_loaded
 func is_paper_grain_loaded() -> bool: return _paper_grain_loaded
+func is_pbr_biomes_loaded() -> bool: return _pbr_biomes_loaded
 func get_globe_factor() -> float: return _globe_factor
 
 func get_label_tier_count(tier: int) -> int:
@@ -295,15 +382,19 @@ func sample_height_norm_at_lon_lat(lon_deg: float, lat_deg: float) -> float:
 	var uv := lon_lat_to_mexico_uv(lon_deg, lat_deg)
 	return sample_height_norm_at_uv(uv.x, uv.y)
 
+func _effective_relief_scale(globe_factor: float) -> float:
+	return HEIGHT_SCALE * (1.0 - smoothstep(0.0, PATCH_CUTOFF_GLOBE_FACTOR, globe_factor))
+
 func sample_height_world_at_lon_lat(lon_deg: float, lat_deg: float) -> float:
-	return sample_height_norm_at_lon_lat(lon_deg, lat_deg) * HEIGHT_SCALE * (1.0 - 0.85 * _globe_factor)
+	return sample_height_norm_at_lon_lat(lon_deg, lat_deg) * _effective_relief_scale(_globe_factor)
 
 func geo_to_surface_point_at(lon_deg: float, lat_deg: float, focus_lon_deg: float, focus_lat_deg: float, globe_factor: float, include_height: bool = true) -> Vector3:
 	var res := GlobeProj.geo_to_base_point_and_normal(lon_deg, lat_deg, focus_lon_deg, focus_lat_deg, globe_factor)
 	var p_base: Vector3 = res[0]
-	if not include_height or HEIGHT_SCALE < 0.0001:
+	var eff_h := _effective_relief_scale(globe_factor)
+	if not include_height or eff_h < 0.0001:
 		return p_base
-	var disp := sample_height_norm_at_lon_lat(lon_deg, lat_deg) * HEIGHT_SCALE * (1.0 - 0.85 * globe_factor)
+	var disp := sample_height_norm_at_lon_lat(lon_deg, lat_deg) * eff_h
 	return p_base + (res[1] as Vector3) * disp
 
 func geo_to_surface_point(lon_deg: float, lat_deg: float, include_height: bool = true) -> Vector3:
@@ -318,8 +409,9 @@ func pick_ray_at_view(ray_origin: Vector3, ray_dir: Vector3, focus_lon_deg: floa
 	if globe_factor >= 0.99:
 		return GlobeProj.pick_sphere_ray(ray_origin, dir, focus_lon_deg, focus_lat_deg)
 	if globe_factor <= 0.01:
-		var sampler := Callable(self, "sample_height_norm_at_lon_lat") if (HEIGHT_SCALE >= 0.01 and not _height_floats.is_empty()) else Callable()
-		return GlobeProj.pick_flat_ray(ray_origin, dir, focus_lon_deg, focus_lat_deg, HEIGHT_SCALE, sampler)
+		var eff_h := _effective_relief_scale(globe_factor)
+		var sampler := Callable(self, "sample_height_norm_at_lon_lat") if (eff_h >= 0.01 and not _height_floats.is_empty()) else Callable()
+		return GlobeProj.pick_flat_ray(ray_origin, dir, focus_lon_deg, focus_lat_deg, eff_h, sampler)
 	return GlobeProj.pick_transition_ray(ray_origin, dir, focus_lon_deg, focus_lat_deg, globe_factor)
 
 ## In-place language refresh: zero Label3D destroy/create churn on EN <-> ES toggles (G-06).
@@ -389,10 +481,9 @@ func _update_label_transforms() -> void:
 	var fl := deg_to_rad(_focus_lat_deg)
 	var sl := sin(fl)
 	var cl := cos(fl)
-	var relief := HEIGHT_SCALE * (1.0 - 0.85 * _globe_factor)
-	var clearance := LABEL_SURFACE_CLEARANCE * clampf(_altitude / 12.0, 0.22, 2.4)
+	var relief := _effective_relief_scale(_globe_factor)
+	var clearance := LABEL_SURFACE_CLEARANCE * clampf(_altitude / 12.0, 0.28, 2.4)
 
-	# G-B4: Tier-0 fades in smoothly between alt 10.5..14.5 so Mexico (9.2) stays clean & USA (15.0) is 100% crisp.
 	var t0_alt_alpha := smoothstep(10.5, 14.5, _altitude)
 	var t1_alt_alpha := smoothstep(3.2, 5.2, _altitude) * (1.0 - smoothstep(13.5, 18.0, _altitude))
 	var t2_alt_alpha := 1.0 - smoothstep(3.0, 5.8, _altitude)
@@ -411,7 +502,6 @@ func _update_label_transforms() -> void:
 		var res := GlobeProj.geo_to_base_point_and_normal(_label_lons[i], _label_lats[i], _focus_lon_deg, _focus_lat_deg, _globe_factor)
 		var p_base: Vector3 = res[0]
 		var n_base: Vector3 = res[1]
-		# G-B3: exact dynamic camera-relative horizon culling (view_dot == 0 at exact planet limb).
 		var to_cam := _cam_pos - p_base
 		var view_dot := n_base.dot(to_cam.normalized()) if to_cam.length_squared() > 1e-8 else 1.0
 		if view_dot < 0.30:

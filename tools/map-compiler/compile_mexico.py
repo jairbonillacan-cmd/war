@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw
 
 from map_fields import build_borders_sdf, build_heightmap
 from map_graph import extract_dual_mesh_edges, verify_map_ids_parity, write_map_meta_ron
+from mexico_satellite import build_satellite_terrain_pack
 from map_inputs import (
     BIT_RAIL,
     NO_LOCATION_ID,
@@ -233,7 +234,14 @@ def main() -> None:
     state_raster = rasterize_states(geojson_path, cfg)
     loc_raster, capital_pixels = build_voronoi_locations(state_raster, cfg)
     impassable_states = carve_impassables(loc_raster, state_raster, capital_pixels, cfg)
-    height_u16 = build_heightmap(state_raster, loc_raster, cfg)
+    raw_gis_dir = repo_root / "data" / "raw_gis"
+    sat_pack = build_satellite_terrain_pack(raw_gis_dir, state_raster, cfg)
+    if sat_pack is not None:
+        height_u16, terrain_normal_rgb, terrain_splat_rgba = sat_pack
+    else:
+        height_u16 = build_heightmap(state_raster, loc_raster, cfg)
+        terrain_normal_rgb = None
+        terrain_splat_rgba = None
     borders_sdf = build_borders_sdf(loc_raster, state_raster)
     edges = extract_dual_mesh_edges(loc_raster, cfg, terrain_costs, impassable_terrain_id)
 
@@ -261,10 +269,14 @@ def main() -> None:
     Image.fromarray(rgba, mode="RGBA").save(png_path, optimize=True)
     verify_map_ids_parity(r16_path, png_path, (h, w), total_locs)
 
-    # 3. Raw `heightmap.r16` (16-bit u16 LE) + 8-bit preview `heightmap.png`
+    # 3. Raw `heightmap.r16` (16-bit u16 LE) + 8-bit preview `heightmap.png` + real satellite normal & splat
     (out_dir / "heightmap.r16").write_bytes(height_u16.astype("<u2").tobytes())
     height_u8 = (height_u16 >> 8).astype(np.uint8)
     Image.fromarray(height_u8, mode="L").save(out_dir / "heightmap.png", optimize=True)
+    if terrain_normal_rgb is not None:
+        Image.fromarray(terrain_normal_rgb, mode="RGB").save(out_dir / "terrain_normal.png", optimize=True)
+    if terrain_splat_rgba is not None:
+        Image.fromarray(terrain_splat_rgba, mode="RGBA").save(out_dir / "terrain_splat.png", optimize=True)
 
     # 4. Precomputed 3-channel SDF `borders_sdf.png`
     Image.fromarray(borders_sdf, mode="RGB").save(out_dir / "borders_sdf.png", optimize=True)

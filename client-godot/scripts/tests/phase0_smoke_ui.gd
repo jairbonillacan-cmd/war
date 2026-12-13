@@ -112,6 +112,8 @@ static func verify_live_ui(
 ) -> String:
 	if not bool(map_renderer.call("is_paper_grain_loaded")):
 		return "Stage C MapRenderer failed to load cartographic paper_grain.png"
+	if not bool(map_renderer.call("is_pbr_biomes_loaded")):
+		return "Visual Phase 1 MapRenderer failed to load 5-biome PBR Texture2DArrays"
 
 	# Verify CompassRose visibility & opacity vs globe_factor (hidden on 3D globe, visible on flat map).
 	var compass: TextureRect = hud_root.get_node("%CompassRose") as TextureRect
